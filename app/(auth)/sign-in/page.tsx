@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Mail, Eye, EyeOff } from 'lucide-react';
 import { Lock } from '@/components/animate-ui/icons/lock';
-import { ChevronRight } from '@/components/animate-ui/icons/chevron-right';
 
 import { authClient } from '@/lib/auth-client';
+import { AuthSubmitButton, GoogleAuthButton } from '@/components/auth/AuthButtons';
 import { FormBanner } from '@/components/auth/AuthField';
 import { AuthSegmentedTabs } from '@/components/auth/AuthSegmentedTabs';
 import { authContainerVariants, authItemVariants } from '@/lib/motion-theme';
@@ -29,7 +29,9 @@ export default function SignInPage() {
     return '';
   });
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(false);
   const [touched, setTouched] = useState<{ email?: boolean }>({});
+  const isBusy = loading || socialLoading;
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -61,37 +63,43 @@ export default function SignInPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     setLoading(true);
     setError('');
 
-    const { data: signInData, error: signInError } = await authClient.signIn.email({
-      email,
-      password,
-    });
+    try {
+      const { data: signInData, error: signInError } = await authClient.signIn.email({
+        email,
+        password,
+      });
 
-    if (signInError) {
-      setError(signInError.message || 'Invalid email or password');
-      setLoading(false);
-      return;
-    }
-
-    const user = signInData?.user as { emailVerified?: boolean } | undefined;
-    if (user && !user.emailVerified) {
-      try {
-        await fetch('/api/auth/otp/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-      } catch (e) {
-        console.error('Failed to trigger OTP on sign in:', e);
+      if (signInError) {
+        setError(signInError.message || 'Invalid email or password');
+        setLoading(false);
+        return;
       }
-      router.push(`/verify-email?email=${encodeURIComponent(email)}&unverified=true`);
-      return;
-    }
 
-    const targetUrl = getSafeRedirectUrl();
-    window.location.href = targetUrl;
+      const user = signInData?.user as { emailVerified?: boolean } | undefined;
+      if (user && !user.emailVerified) {
+        try {
+          await fetch('/api/auth/otp/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+        } catch (e) {
+          console.error('Failed to trigger OTP on sign in:', e);
+        }
+        router.push(`/verify-email?email=${encodeURIComponent(email)}&unverified=true`);
+        return;
+      }
+
+      const targetUrl = getSafeRedirectUrl();
+      window.location.href = targetUrl;
+    } catch {
+      setError('An unexpected error occurred. Please try again.');
+      setLoading(false);
+    }
   };
 
   return (
@@ -121,37 +129,13 @@ export default function SignInPage() {
 
       {/* ── Google Social Button (Full Pill) ── */}
       <motion.div variants={authItemVariants} className="pt-2">
-        <button
-          type="button"
-          onClick={async () => {
-            await authClient.signIn.social({
-              provider: 'google',
-              errorCallbackURL: '/sign-in',
-            });
-          }}
-          className="w-full flex items-center justify-center gap-3 py-3.5 px-5 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 font-medium shadow-xs hover:border-zinc-300 dark:border-white/10 dark:bg-[#141414] dark:hover:bg-[#1f1f1f] dark:text-white dark:hover:border-white/20 text-sm transition-all cursor-pointer active:scale-[0.99]"
-        >
-          {/* Multi-Color Google G Logo */}
-          <svg className="size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.36 7.34 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.97 0 12s.46 3.84 1.26 5.42l4.02-3.15z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.25 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-            />
-          </svg>
-          <span>Continue with Google</span>
-        </button>
+        <GoogleAuthButton
+          errorCallbackURL="/sign-in"
+          disabled={loading}
+          loading={socialLoading}
+          onLoadingChange={setSocialLoading}
+          onError={setError}
+        />
       </motion.div>
 
       {/* ── Divider ── */}
@@ -191,7 +175,7 @@ export default function SignInPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, email: true }))}
-              disabled={loading}
+              disabled={isBusy}
               className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-base md:text-sm py-1"
             />
           </div>
@@ -213,13 +197,15 @@ export default function SignInPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              disabled={loading}
+              disabled={isBusy}
               className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-base md:text-sm py-1 pr-9"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-white transition-colors cursor-pointer"
+              disabled={isBusy}
+              aria-pressed={showPassword}
+              className="absolute right-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -239,20 +225,12 @@ export default function SignInPage() {
 
         {/* Large Rounded Emerald CTA Button */}
         <motion.div variants={authItemVariants} className="pt-4">
-          <button
-            type="submit"
-            disabled={loading || !email || !password}
-            className="w-full rounded-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:active:bg-emerald-500 dark:text-black font-bold py-3.5 px-6 h-12 flex items-center justify-center gap-1.5 text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all cursor-pointer disabled:bg-zinc-100 disabled:text-zinc-400 disabled:border disabled:border-zinc-200 disabled:shadow-none disabled:cursor-not-allowed dark:disabled:bg-zinc-800/80 dark:disabled:text-zinc-500 dark:disabled:border-white/5 active:scale-[0.99]"
-          >
-            {loading ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : (
-              <>
-                <span>Sign In</span>
-                <ChevronRight size={16} animateOnHover className="stroke-[2.5]" />
-              </>
-            )}
-          </button>
+          <AuthSubmitButton
+            loading={loading}
+            disabled={socialLoading || !email || !password}
+            label="Sign In"
+            loadingLabel="Signing in..."
+          />
         </motion.div>
       </form>
 

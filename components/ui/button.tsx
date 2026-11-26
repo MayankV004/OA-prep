@@ -58,12 +58,16 @@ function Button({
   variant = "default",
   size = "default",
   loading = false,
+  loadingText,
   children,
   disabled,
   nativeButton,
   ...props
 }: ButtonPrimitive.Props &
-  VariantProps<typeof buttonVariants> & { loading?: boolean }) {
+  VariantProps<typeof buttonVariants> & {
+    loading?: boolean;
+    loadingText?: React.ReactNode;
+  }) {
   
   // Base UI defaults nativeButton to true. If render is provided, and nativeButton isn't explicitly set, default to false.
   const isNative = nativeButton ?? (props.render ? false : true);
@@ -79,11 +83,18 @@ function Button({
       {...props}
     >
       {loading ? (
-        <>
-          {/* Label stays in flow so the button never changes size. */}
-          <span className="invisible contents">{children}</span>
-          <Loader2 className="absolute animate-spin" aria-hidden />
-        </>
+        loadingText ? (
+          <>
+            <Loader2 className="animate-spin" aria-hidden />
+            <span>{loadingText}</span>
+          </>
+        ) : (
+          <>
+            {/* Label stays in flow so the button never changes size. */}
+            <span className="invisible contents">{children}</span>
+            <Loader2 className="absolute animate-spin" aria-hidden />
+          </>
+        )
       ) : (
         children
       )}

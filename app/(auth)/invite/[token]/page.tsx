@@ -21,6 +21,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [error, setError] = useState('');
 
   const { data: invite, isLoading, error: fetchError } = useQuery({
@@ -105,7 +106,12 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         <Button
           size="xl"
           className="mt-7 w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-xs border-none cursor-pointer"
-          onClick={() => router.push('/sign-in')}
+          loading={isNavigating}
+          loadingText="Redirecting..."
+          onClick={() => {
+            setIsNavigating(true);
+            router.push('/sign-in');
+          }}
         >
           Go to sign in
         </Button>
@@ -155,6 +161,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
           size="xl"
           className="w-full bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-xs border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           loading={isSubmitting}
+          loadingText="Accepting invite..."
           disabled={!password}
         >
           Accept invite

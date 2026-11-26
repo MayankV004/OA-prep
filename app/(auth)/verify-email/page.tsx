@@ -268,13 +268,14 @@ function VerifyEmailForm() {
               ))}
             </div>
 
-            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+            <motion.div whileHover={loading ? undefined : { scale: 1.01 }} whileTap={loading ? undefined : { scale: 0.98 }}>
               <Button
                 type="submit"
                 size="lg"
                 className="w-full h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold shadow-md shadow-primary/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 loading={loading}
-                disabled={otp.some((d) => !d) || loading}
+                loadingText="Verifying..."
+                disabled={otp.some((d) => !d) || loading || resending}
               >
                 Verify & Enter Cockpit
               </Button>
@@ -293,12 +294,13 @@ function VerifyEmailForm() {
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resendCooldown > 0 || resending}
+                disabled={resendCooldown > 0 || resending || loading}
+                aria-busy={resending || undefined}
                 className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
               >
                 {resending ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" /> Sending...
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Sending...
                   </>
                 ) : resendCooldown > 0 ? (
                   <span className="font-mono text-[11px] text-muted-foreground">
@@ -306,7 +308,7 @@ function VerifyEmailForm() {
                   </span>
                 ) : (
                   <>
-                    <RefreshCw className="size-3.5" /> Resend code
+                    <RefreshCw className="size-3.5" aria-hidden="true" /> Resend code
                   </>
                 )}
               </button>
