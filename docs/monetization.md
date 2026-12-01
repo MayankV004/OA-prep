@@ -1,376 +1,161 @@
 # BigO — Monetization Strategy & Feature Specification
 
-> **Document Status:** Implemented Architecture & Production Operations (Phases 1–3 Live)  
-> **Author:** Senior Technical Lead / Engineering  
-> **Target Audience:** Engineering, Product, Stakeholders  
+> **Document Status:** Phases 1–3 Live on Cashfree + Mock Dev Adapter · Phase 4 (B2B Campus) Future Roadmap  
+> **Primary Modules:** `lib/payments/*`, `lib/entitlements.ts`, `models/{subscription,pricingPlan,promoCode,processedWebhookEvent}.ts`
 
 ---
 
 ## 1. Executive Summary & Market Mechanics
 
-Engineering candidates and college students preparing for technical placements operate under extreme time pressure and high emotional stakes. A successful placement changes an engineer's lifetime earnings trajectory ($20k–$150k+ initial salary). 
+Engineering candidates preparing for campus placements and off-campus technical interviews value:
+1. **Eliminating test-day surprises** via timed corporate OA simulations with hidden test cases and proctoring constraints.
+2. **Faster debugging & revision loops** via in-browser code execution, failure verdicts (`TLE`, `WA`, `partial`), and AI-structured revision notes.
+3. **Structured high-signal curricula** covering `19` core DSA patterns (`878` problems), `100` non-standard problems, and CS core flashcards.
 
-However, tech candidates will **not** pay for:
-- Basic problem lists or progress checkboxes (readily available on LeetCode / NeetCode / Striver for free).
-- Static notes that can be found in free documentation or YouTube videos.
-
-Tech candidates **will readily pay** for:
-1. **Eliminating test-day surprises** (real-world simulation of company OAs with exact timers, platform interfaces, and hidden testcases).
-2. **Instant feedback loops on failing code** (discovering why code passed 11/15 testcases with TLE/WA without spending 3 hours stuck).
-3. **Recent, high-probability test questions** (questions asked by target companies in campus/off-campus drives in the last 30–60 days).
-4. **Placement readiness guarantees** (custom crash roadmaps based on weakness diagnosis).
-
-This document outlines the **Freemium + OA Season Pass + B2B Campus** monetization architecture for BigO.
+BigO uses a **Freemium + Subscription + 75-Day OA Season Pass** model powered by **Cashfree Payments** (INR and USD).
 
 ---
 
 ## 2. Product Tier Structure & Entitlement Matrix
 
+Static default plan definitions live in [`lib/payments/types.ts`](../lib/payments/types.ts) and can be dynamically overridden in MongoDB via [`models/pricingPlan.ts`](../models/pricingPlan.ts) and `/admin/billing/pricing`:
+
 ```mermaid
 flowchart TD
     subgraph Free ["Free Tier"]
-        F1["Core DSA Patterns (12+)"]
-        F2["Standard Problem Tracker"]
-        F3["Community Notes & Flashcards"]
-        F4["CP Contest Radar"]
+        F1["19 Core DSA Patterns (878 Problems)"]
+        F2["100 Non-Standard Problems & CP Radar"]
+        F3["Core CS Notes, Cheat Sheets & Flashcards"]
+        F4["1 Free Diagnostic OA Pack + 10 Default AI Credits"]
     end
 
-    subgraph Pro ["BigO Pro ($14/mo or $89/yr)"]
-        P1["Full Company Tagged Question Bank"]
-        P2["AI Edge-Case Debugger (50 runs/mo)"]
-        P3["In-Browser Code Execution Engine"]
-        P4["System Design & Advanced Modules"]
-        P5["All Company OA Mock Sims"]
+    subgraph Pro ["BigO Pro (₹1,199/$14 mo or ₹7,499/$89 yr)"]
+        P1["Unlimited Pro Company OA Packs"]
+        P2["AI Revision Notes Engine (NVIDIA NIM -> Groq -> HF)"]
+        P3["In-Browser Monaco Code Execution Sandbox"]
+        P4["All System Design & Advanced CS Tracks"]
+        P5["100 / 1,500 AI Credits per Cycle"]
     end
 
-    subgraph Pass ["OA Season Pass ($39 One-time / 75 Days)"]
-        O1["Targeted for Placement Semester"]
-        O2["All Pro Features for 75 Days"]
-        O3["Target Company Crash Curricula"]
+    subgraph Pass ["OA Season Pass (₹3,299/$39 One-Time / 75 Days)"]
+        O1["Full Pro Access for 75 Days"]
+        O2["No Recurring Auto-Charge"]
+        O3["250 AI Credits + Target Company OA Packs"]
     end
 
-    subgraph B2B ["BigO Campus (Institutional License)"]
-        C1["Bulk Student Seats ($1,500 - $6,000/yr)"]
-        C2["Placement Cell (TPO) Admin Dashboard"]
-        C3["Batch Readiness Analytics & Heatmaps"]
-        C4["Host Custom Campus Mock Assessments"]
+    subgraph B2B ["BigO Campus (Future Phase 4 Roadmap)"]
+        C1["Institutional Seat Provisioning (Reserved enum: 'campus')"]
+        C2["TPO Cohort Readiness Analytics (Planned)"]
     end
 
     Free --> Pro
     Free --> Pass
-    Free --> B2B
+    Free -.-> B2B
 ```
 
-### Entitlement Comparison Table
+### Default Plan Comparison (`lib/payments/types.ts` + `lib/entitlements.ts`)
 
-| Feature / Capability | Free Tier | BigO Pro (Subscription) | OA Season Pass (One-off) | BigO Campus (B2B) |
-|---|:---:|:---:|:---:|:---:|
-| **DSA Patterns & Core CS Notes** | ✅ Full Access | ✅ Full Access | ✅ Full Access | ✅ Full Access |
-| **Personal Heatmap & Progress** | ✅ Standard | ✅ Advanced Analytics | ✅ Advanced Analytics | ✅ Advanced + TPO Synced |
-| **Curated Recent OA Questions (Last 60 Days)** | 🔒 Locked (Preview 2) | ✅ Full Library | ✅ Full Library | ✅ Full Library |
-| **Company-Specific Mock OA Simulator** | 🔒 1 Free Demo Test | ✅ Unlimited | ✅ Unlimited | ✅ Unlimited + Custom Tests |
-| **AI Edge-Case & Failing Input Generator** | 3 queries / day | 100 queries / mo | 250 queries / pass | Custom Campus Quota |
-| **In-Browser Code Execution Sandbox** | 🔒 External Link only | ✅ Unlimited Executions | ✅ Unlimited Executions | ✅ Unlimited Executions |
-| **Advanced System Design & DevOps** | 🔒 Summary only | ✅ Full Deep Dives | ✅ Full Deep Dives | ✅ Full Deep Dives |
-| **TPO / Cohort Performance Dashboard** | ❌ None | ❌ None | ❌ None | ✅ Institutional Dashboard |
-
----
-
-## 3. Core Monetization Feature Specifications
-
-### 3.1 Feature: Real-World Timed OA Simulator
-
-The #1 reason candidates fail Online Assessments (HackerRank, CodeSignal, Mercer Mettl, Glider) is **test environment anxiety** and **harsh time constraints**.
-
-#### Key Capabilities:
-- **Platform Emulation Modes**: Toggle interface layouts to emulate HackerRank, CodeSignal, and LeetCode contest UIs.
-- **Strict Proctoring Emulation**:
-  - Fullscreen lock toggle with exit warnings.
-  - Tab-switching detection counter (simulates strict corporate OAs).
-  - Copy-paste blocking and timed section cut-offs.
-- **Company Packs**: Pre-configured tests matching current hiring patterns:
-  - *Amazon SDE-1*: 2 Problems (Medium-Hard) + 15 min Leadership Principles questionnaire (90 mins).
-  - *Uber / Atlassian*: 3 Problems with high-volume testcases and strict memory limits (75 mins).
-  - *Fintech / HFT (Tower, DE Shaw, Optiver)*: 2 Fast Algorithmic + 1 Concurrency/SQL (60 mins).
-- **Post-Assessment Performance Diagnostic**:
-  - Percentile score vs. other BigO candidates.
-  - Time spent per problem breakdown.
-  - Space/time complexity estimation and hidden edge cases missed.
+| Plan / Capability | Free (`plan: 'free'`) | Pro Monthly (`pro_monthly`) | Pro Annual (`pro_annual`) | OA Season Pass (`oa_pass`) |
+| --- | :---: | :---: | :---: | :---: |
+| **Default INR / USD Price** | ₹0 / $0 | ₹1,199 / $14 (`month`) | ₹7,499 / $89 (`year`) | ₹3,299 / $39 (`75_days`, one-time) |
+| **Billing Mode** | N/A | Recurring Subscription | Recurring Subscription | One-Time Order |
+| **Default AI Notes Quota** | `10` credits (`Subscription` default) | `100` credits | `1,500` credits | `250` credits |
+| **DSA Patterns, CS Notes & Contests** | Full Access | Full Access | Full Access | Full Access |
+| **Universal Diagnostic OA** | Included (`isProOnly: false`) | Included | Included | Included |
+| **Pro Company OAs** (`isProOnly: true`) | Locked | Unlimited | Unlimited | Unlimited (75d) |
+| **AI Revision Notes (`/api/problems/ai-notes`)** | Gated (`403 UPGRADE_REQUIRED`) | Included | Included | Included |
 
 ---
 
-### 3.2 Feature: "Why Did My Code Fail?" AI Edge-Case Debugger
+## 3. Implemented Monetization Features
 
-When students get `11/15 testcases passed` in a test run, standard platforms hide the testcases. Candidates waste hours guessing or looking at editorial spoilers.
+### 3.1 Timed Company OA Simulator (`/oa`)
+- `6` seeded timed company assessments (`free-universal-diagnostic-oa`, Amazon SDE-1, Google SWE, Uber L3, Microsoft SDE, Atlassian Backend) managed via `/admin/content/assessments`.
+- Monaco Editor (C++, Python, Java), HTML5 fullscreen prompts, visibility/tab-blur tracking, clipboard blocking, and client-side BlazeFace/COCO-SSD/FFT proctoring (`ProctorCameraPip.tsx`).
+- Post-exam reports at `/oa/[slug]/report/[submissionId]` with pass/fail ratios, pattern diagnostics (`mastered`, `needs_practice`, `failed`), percentile score, cheating risk %, and AI/deterministic forensic narrative.
 
-#### Workflow:
-1. Candidate pastes their failing code and selects the problem.
-2. The AI Engine analyzes the AST and algorithmic constraints using a structured LLM prompt.
-3. Instead of giving the full solution, it returns:
-   - **The exact minimal failing input** (e.g., `nums = [0, 0, -1]`, `k = 0`).
-   - **The failure category**: Off-by-one boundary, 32-bit integer overflow, recursion depth limit, or non-optimal $O(N^2)$ inner loop causing TLE.
-   - **A Socratic guiding hint** to fix the issue independently.
-4. **Token Control**: Metered via Redis token bucket and stored in `AiCreditLog`.
+### 3.2 Pro-Gated AI Revision Notes (`POST /api/problems/ai-notes`)
+- Enforces `getUserEntitlement(userId)` (`isPro` or `admin`), rejecting free accounts with HTTP `403`.
+- Decrements `aiCreditsUsed` against `aiCreditsQuota` directly on `Subscription` (`models/subscription.ts`).
+- Failover chain across **NVIDIA NIM** → **Groq** → **Hugging Face** → deterministic template generating Approach, C++/Java/Python code blocks, Edge Cases, and Big-O complexity.
 
----
+### 3.3 Dynamic Pricing & Promo Code Engine
+- **Dynamic Plans (`models/pricingPlan.ts`)**: Admin updates at `/admin/billing/pricing` (`PUT /api/admin/pricing`) update INR/USD prices, badges, feature lists, and `aiCredits` without code redeployment via `getDynamicPlans()`.
+- **Promo Engine (`models/promoCode.ts`)**: `POST /api/promo/validate` (`15` req/min IP limit) validates percentage or flat discounts, expirations, plan applicability, and `maxRedemptions`. `PromoCode.redemptionCount` is incremented atomically in `lib/payments/fulfillment.ts` upon actual plan activation.
 
-### 3.3 Feature: Fresh 30–60 Day Company OA Question Bank
+### 3.4 Sandboxed Code Runner (`lib/runner/`)
+- Local Docker Piston (`docker-compose.runner.yml`) → Judge0 (`JUDGE0_API_URL` / RapidAPI) → deterministic heuristic fallback (`mock-fallback.ts`).
+- Rate-limited to `12` runs/min per user on `POST /api/oa/execute` using fixed-window Upstash Redis counters (`lib/rate-limit.ts`).
 
-Placement drives run in seasonal waves (July–November for campus placements; Jan–April for off-campus/internships).
-
-#### Architecture:
-- A new section under `/oa` or `/company`:
-  - Filter by Company, Role (Intern / New Grad / SDE-1), and Date Verified.
-  - Problem difficulty distribution and most recurring pattern variations (e.g., "70% of recent Google India OAs tested Graph Dijkstra + Bitmask DP").
-  - Premium paywall lock on questions less than 90 days old.
-
----
-
-### 3.4 Feature: Native In-Browser Code Runner (Judge0 / Piston)
-
-Allowing candidates to compile and execute their code directly inside BigO without switching to external sites dramatically increases session retention and perceived platform value.
-
-#### Architecture:
-- Code Editor: `@monaco-editor/react` with Vim/Sublime keybindings and theme synchronization.
-- Backend Execution Engine:
-  - Self-hosted **Judge0 CE** (or managed API) or **Piston**.
-  - Multi-language support: C++20, Java 21, Python 3.12, TypeScript/JavaScript.
-  - Resource isolation: Dockerized container execution with 2s CPU timeout and 256MB RAM constraints.
+### 3.5 B2B Campus Status (Future Roadmap)
+- `models/subscription.ts` and `lib/entitlements.ts` include `'campus'` in `PlanType` and paid entitlement checks.
+- Multi-tenant institutional portals (`Organization`, TPO cohorts, dedicated campus portals) are **not currently active** in the codebase and remain scoped for future Phase 4 expansion.
 
 ---
 
-### 3.5 Feature: B2B Campus Placement Cell (TPO) Dashboard
+## 4. Technical Architecture & Cashfree Integration
 
-Selling institutional licenses to engineering colleges and coding academies provides predictable, lump-sum annual revenue ($1,500 – $6,000 per college per year).
+### 4.1 Implemented Data Models
+- **`Subscription` (`models/subscription.ts`)**: `userId` (unique), `plan` (`'free' | 'pro_monthly' | 'pro_annual' | 'oa_pass' | 'campus'`), `status` (`'active' | 'canceled' | 'past_due' | 'expired' | 'trialing'`), `provider` (`'cashfree' | 'mock' | 'manual'`), `customerId`, `subscriptionId`, `currentPeriodStart`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `aiCreditsQuota`, `aiCreditsUsed`, `metadata`.
+- **`ProcessedWebhookEvent` (`models/processedWebhookEvent.ts`)**: Stores SHA-256 raw-body digests (`eventId` unique) with a 90-day TTL for Cashfree webhook replay deduplication.
+- **`Assessment` & `AssessmentSubmission` (`models/assessment.ts`, `models/assessmentSubmission.ts`)**: Store company OA templates, hidden test cases, `problemResults`, `patternDiagnostic`, telemetry counters, and `cheatingRiskPercentage` / `integrityVerdict`.
 
-#### Capabilities:
-- **Multi-Tenant College Organization Model**: Unique college subdomain or invite portal (e.g., `bigoprep.tech/campus/mit`).
-- **Batch Leaderboard & Readiness Score**: TPOs can see which students are placement-ready (80%+ pattern mastery) and which need remedial training.
-- **Custom Internal Contests**: TPOs can curate tests from BigO's problem bank and conduct college-wide mock selection rounds with automated scoring.
-
----
-
-## 4. Technical Architecture & Database Schema Additions
-
-### 4.1 Schema Extensions
-
-#### 1. `Subscription` Collection (`models/subscription.ts`)
-```typescript
-import { Schema, model, models, Types } from 'mongoose';
-
-export type PlanType = 'free' | 'pro_monthly' | 'pro_annual' | 'oa_pass' | 'campus';
-export type SubscriptionStatus = 'active' | 'canceled' | 'past_due' | 'expired' | 'trialing';
-
-const subscriptionSchema = new Schema(
-  {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    organizationId: { type: Schema.Types.ObjectId, ref: 'Organization' }, // Optional B2B link
-    plan: {
-      type: String,
-      enum: ['free', 'pro_monthly', 'pro_annual', 'oa_pass', 'campus'],
-      default: 'free',
-      required: true,
-    },
-    status: {
-      type: String,
-      enum: ['active', 'canceled', 'past_due', 'expired', 'trialing'],
-      default: 'active',
-      required: true,
-    },
-    provider: { type: String, enum: ['cashfree', 'mock', 'manual'], required: true },
-    customerId: { type: String, required: true },
-    subscriptionId: { type: String }, // Gateway subscription reference ID
-    orderId: { type: String },        // For one-time payments (OA Pass)
-    currentPeriodStart: { type: Date, default: Date.now },
-    currentPeriodEnd: { type: Date, required: true },
-    cancelAtPeriodEnd: { type: Boolean, default: false },
-    aiCreditsQuota: { type: Number, default: 10 },
-    aiCreditsUsed: { type: Number, default: 0 },
-  },
-  { timestamps: true }
-);
-
-subscriptionSchema.index({ userId: 1, status: 1 });
-export const Subscription = models.Subscription || model('Subscription', subscriptionSchema);
-```
-
-#### 2. `MockAssessment` Collection (`models/mockAssessment.ts`)
-```typescript
-const mockAssessmentSchema = new Schema(
-  {
-    title: { type: String, required: true },
-    slug: { type: String, required: true, unique: true },
-    company: { type: String, required: true, index: true },
-    difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'], required: true },
-    durationMinutes: { type: Number, required: true, default: 90 },
-    problemIds: [{ type: Schema.Types.ObjectId, ref: 'Problem' }],
-    instructions: { type: String, default: '' },
-    isProOnly: { type: Boolean, default: true },
-    active: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-```
-
-#### 3. `AssessmentSubmission` Collection (`models/assessmentSubmission.ts`)
-```typescript
-const assessmentSubmissionSchema = new Schema(
-  {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    assessmentId: { type: Schema.Types.ObjectId, ref: 'MockAssessment', required: true },
-    startTime: { type: Date, required: true },
-    endTime: { type: Date },
-    tabSwitchCount: { type: Number, default: 0 },
-    score: { type: Number, default: 0 },
-    maxScore: { type: Number, default: 100 },
-    results: [
-      {
-        problemId: { type: Schema.Types.ObjectId, ref: 'Problem' },
-        code: { type: String },
-        language: { type: String },
-        passedCases: { type: Number },
-        totalCases: { type: Number },
-        timeTakenSeconds: { type: Number },
-      },
-    ],
-    status: { type: String, enum: ['in_progress', 'completed', 'timed_out', 'abandoned'], default: 'in_progress' },
-  },
-  { timestamps: true }
-);
-```
-
----
-
-### 4.2 Payment Gateway Architecture
+### 4.2 Cashfree Payment & Webhook Lifecycle
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User
-    participant Frontend as Next.js App
-    participant API as /api/checkout
-    participant Gateway as Cashfree
-    participant Webhook as /api/webhooks/payment
-    participant DB as MongoDB (Subscription)
-    participant Redis as Upstash Cache
+    participant Frontend as /pricing Page
+    participant API as POST /api/checkout
+    participant Verify as POST /api/checkout/verify-session
+    participant Cashfree as Cashfree PG / Subscriptions API
+    participant Webhook as POST /api/webhooks/cashfree
+    participant DB as MongoDB (Subscription & ProcessedWebhookEvent)
 
-    User->>Frontend: Selects "BigO Pro" or "OA Season Pass"
-    Frontend->>API: POST /api/checkout (plan, currency)
-    API->>Gateway: Create Checkout Session / Order
-    Gateway-->>API: Return Checkout URL or Order ID
-    API-->>Frontend: Redirect / Open Gateway Modal
-    User->>Gateway: Complete Payment (Card, UPI, NetBanking)
-    Gateway-->>User: Success Receipt
-    Gateway->>Webhook: Webhook: checkout.session.completed / payment.captured
-    Note over Webhook: Verify HMAC Signature
-    Webhook->>DB: Upsert Subscription (status='active', currentPeriodEnd)
-    Webhook->>Redis: Invalidate user entitlement cache
-    Webhook-->>Gateway: HTTP 200 OK
-    User->>Frontend: Redirect to /dashboard?payment=success
+    User->>Frontend: Selects Plan (INR or USD) + Optional Promo Code
+    Frontend->>API: POST /api/checkout { plan, currency, promoCode }
+    API->>Cashfree: Create /orders (oa_pass) or /subscriptions (pro_monthly/annual)
+    Cashfree-->>API: payment_session_id or subscription_session_id
+    API-->>Frontend: Returns session ID + gateway mode
+    User->>Cashfree: Completes payment via Cashfree JS SDK v3
+    Cashfree-->>Frontend: Redirects to /pricing return URL with orderId / subscriptionId
+    Frontend->>Verify: POST /api/checkout/verify-session
+    Verify->>Cashfree: Server GET /orders/:id or /subscriptions/:id
+    Verify->>DB: activateSubscription() & increment PromoCode.redemptionCount
+    Cashfree->>Webhook: Async webhook (PAYMENT_SUCCESS_WEBHOOK / SUBSCRIPTION_*)
+    Webhook->>Webhook: Verify HMAC-SHA256 & 10-min timestamp + deduplicate SHA-256 body
+    Webhook->>DB: Idempotent Subscription update / renewal / cancel-at-period-end
 ```
 
-#### Multi-Gateway Strategy:
-- **International Users (USD and other enabled currencies)**: Cashfree International Payments; merchant account approval and tax/settlement configuration are required.
-- **Indian Market (INR)**: Razorpay or Cashfree (critical for UPI, domestic debit cards, and net banking support where global credit card checkout conversion drops by >60%).
+- **Cancellation Flow (`POST /api/subscription/cancel`)**: Calls Cashfree's manage-subscription cancellation endpoint and sets `cancelAtPeriodEnd: true` while preserving `isPro` entitlement until `currentPeriodEnd`.
+- **Multi-Currency Pricing**: INR and USD amounts are configured explicitly per plan (no automatic FX conversion).
 
----
+### 4.3 Entitlement Enforcement (`lib/entitlements.ts`)
 
-### 4.3 Entitlement Guard Layer
-
-Create a reusable entitlement verification helper to wrap API routes and Server Actions:
-
-```typescript
-// lib/entitlements.ts
-import { Subscription } from '@/models/subscription';
-import { ApiError } from '@/lib/errors';
-
-export async function checkUserEntitlement(userId: string) {
-  const sub = await Subscription.findOne({
-    userId,
-    status: 'active',
-    currentPeriodEnd: { $gt: new Date() },
-  }).lean();
-
-  const isPro = Boolean(sub && ['pro_monthly', 'pro_annual', 'oa_pass', 'campus'].includes(sub.plan));
-  return { isPro, plan: sub?.plan || 'free', creditsRemaining: (sub?.aiCreditsQuota || 10) - (sub?.aiCreditsUsed || 0) };
+```ts
+export async function getUserEntitlement(userId: string): Promise<UserEntitlement> {
+  // Resolves Subscription by ObjectId/string userId
+  const isExpired = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd) < new Date() : false;
+  const isPaidPlan = ['pro_monthly', 'pro_annual', 'oa_pass', 'campus'].includes(sub.plan);
+  const isStatusEntitled =
+    sub.status === 'active' || (sub.status === 'canceled' && sub.cancelAtPeriodEnd);
+  const isPro = isPaidPlan && isStatusEntitled && !isExpired;
+  // Also resolves isAdmin from user.role === 'admin'
 }
 
-export async function requirePro(userId: string) {
-  const entitlement = await checkUserEntitlement(userId);
-  if (!entitlement.isPro) {
-    throw new ApiError(403, 'UPGRADE_REQUIRED: This feature is only available on BigO Pro.');
-  }
+export async function requirePro(userId: string): Promise<UserEntitlement> {
+  const entitlement = await getUserEntitlement(userId);
+  if (!entitlement.isPro) throw { status: 403, code: 'UPGRADE_REQUIRED', ... };
   return entitlement;
 }
 ```
 
 ---
 
-## 5. Phase-Wise Implementation Roadmap
+## 5. Implementation Status Roadmap
 
-```mermaid
-gantt
-    title Monetization Rollout Roadmap & Implementation Status
-    dateFormat  YYYY-MM-DD
-    section Phase 1: Core Billing [COMPLETED]
-    Subscription Schema & DB Design       :done, p1_1, 2026-09-01, 4d
-    Cashfree Checkout & Subscription APIs :done, p1_2, after p1_1, 4d
-    Webhook Listeners & Signature Verify  :done, p1_3, after p1_2, 3d
-    Pricing Page & Paywall Modal UI       :done, p1_4, after p1_2, 4d
-    section Phase 2: OA Simulator [COMPLETED]
-    Mock Assessment Schema & Seeding      :done, p2_1, after p1_4, 4d
-    Timed Proctor Simulation & HUD        :done, p2_2, after p2_1, 5d
-    Scorecard & Diagnostic Report         :done, p2_3, after p2_2, 4d
-    section Phase 3: Code Runner & Promos [COMPLETED]
-    In-Browser Monaco Code Runner         :done, p3_1, after p2_3, 5d
-    Judge0 / Docker Piston Harness        :done, p3_2, after p3_1, 4d
-    Dynamic Pricing & Promo Code Engine   :done, p3_3, after p3_2, 3d
-    Admin Billing KPI & Revenue Analytics :done, p3_4, after p3_3, 3d
-    section Phase 4: B2B Campus [PLANNED]
-    Multi-tenant Organization Model       :p4_1, 2026-10-01, 7d
-    TPO Cohort Analytics Dashboard        :p4_2, after p4_1, 7d
-```
-
-### Phase 1: Billing Foundation & Entitlement Layer (Completed)
-- Integrated `Subscription` collection with user-level unique indexing.
-- Implemented Cashfree hosted checkout, subscription mandates, and cryptographically verified webhook handlers (`/api/webhooks/cashfree`) with cancellation API support.
-- Built clean responsive `/pricing` page with dynamic pricing plan fetching.
-- Built entitlement access checks (`withAuth` and subscription plan guards).
-- Added zero-friction mock upgrade simulator (`/api/checkout/mock-confirm`) for local offline testing.
-
-### Phase 2: Company OA Simulator & Proctoring (Completed)
-- Timed assessment runner engine with countdown timers, fullscreen lockdown, tab-switch monitoring, and copy-paste interception.
-- Seeded verified top company OA problem sets (`scripts/seed-assessments.ts`) for Google, Amazon, Uber, Microsoft, etc.
-- Post-assessment diagnostic scorecards with percentile curves and pattern mastery verdicts (`/oa/[slug]/report/[submissionId]`).
-- Client-side dual-engine neural proctoring with TensorFlow.js (BlazeFace + COCO-SSD) and Groq Llama-3.3 forensic evaluation reports.
-
-### Phase 3: Code Execution Runner, Dynamic Pricing & Promos (Completed)
-- Embedded Monaco code editor with multi-language starter templates (C++, Python, Java).
-- Deployed isolated code runner infrastructure with local Docker Piston container (`docker-compose.runner.yml`), cloud Judge0, and heuristic fallback.
-- Added competitive programming testcase parser (`lib/cp/testcaseParser.ts`) supporting LeetCode-style argument assignments.
-- Built dynamic pricing plan database collection (`pricing_plans`) allowing administrators to update pricing, badges, and features without redeployment.
-- Built promotional code validation engine (`promo_codes`, `POST /api/promo/validate`) supporting percentage and fixed discounts, expiration dates, and plan restrictions.
-- Built administrative billing dashboard (`/admin/billing`) featuring MRR, ARR, active subscriber breakdowns, 6-month historical revenue charts (`RevenueTrendChart.tsx`), and manual plan grant/revocation.
-
-### Phase 4: B2B Campus & Institutional Licensing (Next Milestone)
-- Multi-tenant university support with branded onboarding URLs.
-- Admin portal for Training & Placement Officers (TPO) to view student batch readiness heatmaps.
-- Capability for colleges to run customized campus-wide mock placement assessments on BigO infrastructure.
-
----
-
-## 6. Unit Economics & Infrastructure Cost Estimation
-
-| Component | Cost Structure | Mitigation Strategy |
-|---|---|---|
-| **LLM Forensic Activity Reports** | ~$0.003 – $0.008 per submission (Groq Llama-3.3-70B) | High-speed Groq inference API; deterministic fallback evaluator when offline. Strict credit allowances per tier. |
-| **Code Execution (Piston/Judge0)** | Self-hosted Docker container ($5–$15/mo VPS) or Pay-as-you-go Judge0 | Sliding-window rate limiting (12 runs/min per user); smart regex/heuristic fallback for standard syntax checks. |
-| **Payment Gateway Fees** | Cashfree merchant-account pricing | Passed as standard cost of doing business. Annual plans and 75-day passes maximize lifetime margin. |
-| **Object Evidence Storage (R2)** | $0.015/GB/month + zero egress fees (Cloudflare R2) | WebP compression ($<25\text{ KB}$ per infraction snapshot); 60-day auto-purge TTL. |
-| **Gross Margin Target** | **88% – 94%** | Highly optimized serverless and edge compute footprint. |
-
----
-
-## 7. Operational Status
-
-Phases 1, 2, and 3 are fully operational in production. Next strategic focus is campus placement cell outreach (Phase 4).
+- **Phase 1 — Billing Foundation (Live)**: `Subscription`, `PricingPlan`, `PromoCode`, `ProcessedWebhookEvent`, Cashfree order & subscription checkout, HMAC webhooks, cancellation API, `/api/checkout/mock-confirm` dev simulator.
+- **Phase 2 — Company OA Simulator & Proctoring (Live)**: Timed Monaco exam room, client-side BlazeFace/COCO-SSD/FFT proctoring, hidden test suite grading, diagnostic scorecards, and `/admin/proctoring` adjudication.
+- **Phase 3 — Code Runner & Admin Billing (Live)**: Docker Piston / Judge0 runner chain, `/admin/billing` MRR/ARR & 6-month revenue charts, manual grant/revoke controls, and dynamic INR/USD plan management.
+- **Phase 4 — B2B Campus (Planned)**: Dedicated institutional multi-tenancy and TPO batch analytics remain future roadmap items.

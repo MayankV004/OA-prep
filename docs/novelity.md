@@ -1,4 +1,10 @@
-## Novelty angles for BigO
+# Platform Novelty & Future Differentiation Angles — BigO
+
+> **Status Note:** This document captures product differentiation ideas and strategic concepts for BigO. Items **#2** (OA environment fidelity: fullscreen, tab-switch tracking, clipboard lock) and **#8** (post-OA diagnostic scorecards, pattern verdicts, and integrity narratives) are **partially implemented** in `/oa/[slug]/test` and `/oa/[slug]/report/[submissionId]`. Items **#1** and **#3–#7** remain **future roadmap concepts**.
+
+---
+
+## Novelty Angles for BigO
 
 ### 1. Failure forensics, not just progress %
 Every prep tool shows streaks and completion bars. None diagnose *why* you're failing — they just track *that* you failed.
@@ -6,11 +12,11 @@ Every prep tool shows streaks and completion bars. None diagnose *why* you're fa
 - Surface a dashboard like "you fail binary search boundary conditions 60% of the time" instead of a generic accuracy %
 - Auto-suggest the next 3 problems that specifically drill the failure mode, not just the next problem in the pattern list
 
-### 2. OA environment fidelity
+### 2. OA environment fidelity *(Partially Implemented)*
 Real OAs have fullscreen lock, tab-switch detection, copy-paste restrictions, and countdown pressure — most prep tools skip this.
-- Replicate actual constraints companies use: tab-switch warnings/logging, disabled copy-paste, fullscreen enforcement
+- Replicate actual constraints companies use: tab-switch warnings/logging, disabled copy-paste, fullscreen enforcement *(Implemented in `app/(app)/oa/[slug]/test/page.tsx`)*
 - Time-boxed sessions with no pause, matching real proctoring stress
-- Crowdsource actual reported OA questions per company/drive cycle instead of generic problem banks
+- Crowdsource actual reported OA questions per company/drive cycle instead of generic problem banks *(Future)*
 
 ### 3. Reasoning capture, not just code correctness
 Interviews grade how you explain your approach, not just whether the code passes.
@@ -22,7 +28,7 @@ Interviews grade how you explain your approach, not just whether the code passes
 Generic roadmaps ignore that placement prep is a countdown against real dates.
 - Let users input their actual campus drive schedule and auto-generate a week-by-week plan working backward from each date
 - Weight the plan toward the pattern/CS-core mix historically asked by that specific company
-- Send a "you're behind pace for the TCS drive on X date" nudge instead of a passive streak counter
+- Send a "you're behind pace for the drive on X date" nudge instead of a passive streak counter
 
 ### 5. Live competitive mock rooms
 Real OA day has social/time pressure from sitting in a hall with classmates. Solo practice never replicates that.
@@ -42,10 +48,8 @@ Passing test cases isn't the bar in a real interview — handling follow-up ques
 - Score follow-up answers separately from the original solution
 - Flag when someone clearly memorized a pattern but can't reason about edge-case variations
 
-### 8. Post-OA session replay & debrief
-The OA workspace currently only tells you pass/fail. The real learning is in *how* you got there.
-- Auto-generate a per-session report: time spent per question, where you got stuck, how your path diverged from the optimal approach
-- Show a replay of your own edit history on a problem, not just the final diff
-- Highlight the specific moment you went down a wrong path, so you can recognize that instinct next time
+### 8. Post-OA session replay & debrief *(Partially Implemented)*
+- **Currently Implemented**: Per-submission scorecards with problem pass ratios, percentile scores, `patternDiagnostic` verdicts (`mastered`, `needs_practice`, `failed`), and behavioral forensic narratives at `/oa/[slug]/report/[submissionId]`.
+- **Planned Expansion**: Interactive keystroke/edit-history timeline replay highlighting the exact moment a candidate diverged from an optimal approach.
 
-**Highest leverage first:** #1 and #8 use data you're already capturing (submissions, code, pass/fail) — mostly analysis layer, no new infra. #2 and #7 are cheap-ish and close real gaps competitors ignore. #5 and #6 need real user traffic to be worth anything, so they're better once you have users.
+**Highest leverage next:** Deepening **#1** and **#8** leverages submission, testcase, and telemetry data already captured in `AssessmentSubmission` without requiring major infrastructure changes.
