@@ -69,6 +69,60 @@ describe('Auth & Role API Route Gate (lib/auth.ts)', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('rejects requests from unverified email accounts with 403 EMAIL_NOT_VERIFIED', async () => {
+    mockGetSession.mockResolvedValue({
+      user: {
+        id: 'usr_unverified',
+        email: 'unverified@test.com',
+        emailVerified: false,
+        disabled: false,
+        role: 'user',
+      },
+      session: { id: 'sess_unverified' },
+    } as any);
+
+    const req = new Request('http://localhost:3000/api/protected', {
+      headers: { cookie: 'session_token=unverified_tok' },
+    });
+    const handler = vi.fn();
+
+    const response = await withAuth(req, handler);
+    expect(response.status).toBe(403);
+
+    const body = await response.json();
+    expect(body.error.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('preserves explicit 4xx client errors thrown inside withAuth', async () => {
+    const loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    mockGetSession.mockResolvedValue({
+      user: {
+        id: 'usr_404',
+        email: 'user@test.com',
+        emailVerified: true,
+        disabled: false,
+        role: 'user',
+      },
+      session: { id: 'sess_404' },
+    } as any);
+
+    const req = new Request('http://localhost:3000/api/missing', {
+      headers: { cookie: 'session_token=tok_404' },
+    });
+
+    const response = await withAuth(req, async () => {
+      throw { status: 404, message: 'Assessment not found' };
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: { code: '404', message: 'Assessment not found' },
+    });
+
+    loggerErrorSpy.mockRestore();
+  });
+
   it('allows authenticated users to execute handler', async () => {
     mockGetSession.mockResolvedValue({
       user: {
