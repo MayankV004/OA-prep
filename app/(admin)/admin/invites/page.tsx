@@ -75,9 +75,13 @@ export default function AdminInvitesPage() {
   // resolved to an empty list and the table rendered blank. Read the array
   // directly, but keep the envelope fallback so a later backend change to
   // `{ data: [...] }` does not break this page again.
-  const invites: Invite[] = Array.isArray(data)
-    ? (data as Invite[])
-    : ((data as { data?: Invite[] } | undefined)?.data ?? []);
+  const invites = useMemo<Invite[]>(
+    () =>
+      Array.isArray(data)
+        ? (data as Invite[])
+        : ((data as { data?: Invite[] } | undefined)?.data ?? []),
+    [data]
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();

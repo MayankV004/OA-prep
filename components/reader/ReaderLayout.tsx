@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Clock, Calendar, BookOpen, Share2, Check, ChevronRight, ChevronLeft, Type, AlignLeft } from 'lucide-react';
+import { ArrowLeft, Clock, Calendar, BookOpen, Share2, Check, ChevronRight, ChevronLeft, AlignLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { MarkdownView } from '@/components/markdown/View';

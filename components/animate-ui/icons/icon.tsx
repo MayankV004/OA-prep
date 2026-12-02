@@ -423,9 +423,13 @@ function AnimateIcon({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localAnimate, controls]);
 
-  const childProps = (
-    React.isValidElement(children) ? (children as React.ReactElement).props : {}
-  ) as AnyProps;
+  const childProps = React.useMemo(
+    () =>
+      (React.isValidElement(children)
+        ? (children as React.ReactElement).props
+        : {}) as AnyProps,
+    [children],
+  );
 
   const handleMouseEnter = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {

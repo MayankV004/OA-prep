@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Camera, CameraOff, Mic, MicOff, AlertCircle, Eye, Shield, ShieldAlert, Smartphone, Users, BookOpen, Minimize2, Maximize2 } from 'lucide-react';
+import { CameraOff, Mic, Eye, ShieldAlert, Smartphone, Users, BookOpen, Minimize2, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   ProctorViolationEvent,

@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Compass,
   Code2,
-  Sparkles,
   Terminal,
   Activity,
   Layers,

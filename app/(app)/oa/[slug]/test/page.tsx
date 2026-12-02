@@ -20,7 +20,6 @@ import {
   FileDown,
   FileUp,
   FileText,
-  Code2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProctorCameraPip, type ProctorViolationEvent } from '@/components/oa/ProctorCameraPip';

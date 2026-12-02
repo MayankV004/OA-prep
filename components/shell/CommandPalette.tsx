@@ -10,7 +10,6 @@ import {
   Layers,
   Moon,
   Percent,
-  Plus,
   Search,
   Server,
   ShieldAlert,
@@ -161,23 +160,21 @@ function CommandPalette({
   }, [commands, query]);
 
   // A free-text query can always fall through to the full search page.
-  const fullTextCommand: Command | null = query.trim()
-    ? {
-        id: 'search:full',
-        label: `Search all content for “${query.trim()}”`,
-        group: 'Search',
-        icon: Search,
-        hint: 'Enter',
-        // TODO: backend — /search currently ignores a ?q= param; wire it up to
-        // prefill the query server-side.
-        run: () => go(`/search?q=${encodeURIComponent(query.trim())}`),
-      }
-    : null;
-
-  const items = React.useMemo(
-    () => (fullTextCommand ? [fullTextCommand, ...results] : results),
-    [fullTextCommand, results]
-  );
+  const items = React.useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return results;
+    const fullTextCommand: Command = {
+      id: 'search:full',
+      label: `Search all content for “${trimmed}”`,
+      group: 'Search',
+      icon: Search,
+      hint: 'Enter',
+      // TODO: backend — /search currently ignores a ?q= param; wire it up to
+      // prefill the query server-side.
+      run: () => go(`/search?q=${encodeURIComponent(trimmed)}`),
+    };
+    return [fullTextCommand, ...results];
+  }, [go, query, results]);
 
   // Reset state each time the palette opens.
   const [prevOpen, setPrevOpen] = React.useState(open);

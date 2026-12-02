@@ -7,7 +7,6 @@ import { formatDistanceToNow, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';

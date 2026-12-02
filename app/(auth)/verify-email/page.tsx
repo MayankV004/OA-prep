@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, CheckCircle2, Loader2, ArrowLeft, RefreshCw } from 'lucide-react';
@@ -12,7 +12,6 @@ import { authContainerVariants, authItemVariants, motionTheme } from '@/lib/moti
 import { useToast } from '@/components/ui/toast';
 
 function VerifyEmailForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
 
@@ -134,7 +133,7 @@ function VerifyEmailForm() {
       setTimeout(() => {
         window.location.href = '/dashboard';
       }, 900);
-    } catch (err: any) {
+    } catch {
       setError('An unexpected error occurred. Please try again.');
       setLoading(false);
     }
@@ -169,7 +168,7 @@ function VerifyEmailForm() {
       setResendCooldown(60);
       setOtp(Array(6).fill(''));
       inputRefs.current[0]?.focus();
-    } catch (err: any) {
+    } catch {
       setError('Could not resend verification code.');
     } finally {
       setResending(false);

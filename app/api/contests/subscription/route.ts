@@ -5,7 +5,6 @@ import { User } from '@/models/user';
 import { ContestSubscription } from '@/models/contestSubscription';
 import { Contest } from '@/models/contest';
 import { ContestAlertLog } from '@/models/contestAlertLog';
-import { enqueueEmail } from '@/lib/qstash';
 import { sendContestAlertEmail } from '@/lib/email';
 import { generateGoogleCalendarUrl } from '@/lib/contests/calendar';
 import { env } from '@/lib/config';
@@ -60,7 +59,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAuth(req, async ({ userId, role }) => {
+  return withAuth(req, async ({ userId }) => {
     await connectDB();
     const uid = new mongoose.Types.ObjectId(userId);
     const body = await req.json().catch(() => ({}));

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { withAuth } from '@/lib/auth';
 import { dbConnect } from '@/lib/db';
 import { PricingPlan } from '@/models/pricingPlan';
-import { seedDefaultPricingPlans, getDynamicPlans } from '@/lib/payments';
+import { seedDefaultPricingPlans } from '@/lib/payments';
 import { z } from 'zod';
 
 const updatePlanSchema = z.object({

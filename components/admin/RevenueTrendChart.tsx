@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { TrendingUp, DollarSign, Calendar, ArrowUpRight } from 'lucide-react';
+import { DollarSign, Calendar, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface RevenuePoint {

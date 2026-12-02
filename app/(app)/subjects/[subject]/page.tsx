@@ -1,19 +1,16 @@
 'use client';
 
-import { use, useMemo } from 'react';
+import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Edit,
   FileText,
   Layers,
   Clock,
-  Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
 import { MarkdownView } from '@/components/markdown/View';
 
@@ -21,7 +18,6 @@ import { authClient } from '@/lib/auth-client';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
 
 interface SubjectGroup {

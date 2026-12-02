@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { toast as sonnerToast } from 'sonner';
-import { Toaster } from './sonner';
 
 export { Toaster } from './sonner';
 export { toast } from 'sonner';

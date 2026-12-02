@@ -12,11 +12,9 @@ import {
   Layers,
   Plus,
   Save,
-  Shield,
   Trash2,
   Eye,
   EyeOff,
-  Sparkles,
   Timer,
   BookOpen,
   FileUp,
@@ -24,11 +22,9 @@ import {
   FileText,
   RefreshCw,
   Terminal,
-  UploadCloud,
 } from 'lucide-react';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

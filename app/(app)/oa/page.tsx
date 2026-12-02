@@ -4,7 +4,6 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ShieldCheck,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
@@ -13,7 +12,6 @@ import {
   Clock,
   Code2,
   Target,
-  Sparkles,
   Trophy,
   Flame,
   ShieldAlert,

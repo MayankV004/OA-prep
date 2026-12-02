@@ -7,17 +7,12 @@ import { motion } from 'framer-motion';
 import {
   Check,
   ShieldCheck,
-  CheckCircle2,
   HeartHandshake,
   Percent,
   Tag,
   X,
   Loader2,
-  Sparkles,
   Zap,
-  HelpCircle,
-  ChevronDown,
-  ArrowRight,
   Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -93,7 +88,7 @@ function PricingContent() {
 
       setAppliedPromo(data);
        toast.success(`Promo code ${data.code} applied! Saved ${currency === 'INR' ? '₹' : '$'}${data.discountAmount}`);
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to validate promo code');
     } finally {
       setIsValidatingPromo(false);

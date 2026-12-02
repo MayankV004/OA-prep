@@ -5,7 +5,7 @@ import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { getUserEntitlement } from '@/lib/entitlements';
 
-export async function GET(req: Request) {
+export async function GET(_req: Request) {
   try {
     await dbConnect();
 

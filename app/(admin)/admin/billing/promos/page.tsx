@@ -5,23 +5,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Calendar,
-  Check,
   Copy,
   Percent,
   Plus,
-  Power,
-  Shield,
-  Tag,
   Trash2,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading } from '@/components/ui/typography';
 import {
   Dialog,
   DialogContent,

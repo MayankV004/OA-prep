@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Terminal, Cpu, Compass, Search, Home } from 'lucide-react';
+import { ArrowLeft, BookOpen, Terminal, Cpu, Compass, Home } from 'lucide-react';
 import { BigOLogo } from '@/components/ui/big-o-logo';
 
 export const metadata = {

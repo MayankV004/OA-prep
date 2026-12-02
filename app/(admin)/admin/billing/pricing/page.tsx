@@ -5,17 +5,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Check,
-  CreditCard,
   DollarSign,
   Plus,
   Save,
   Sparkles,
-  Tags,
   Trash2,
-  Undo2,
 } from 'lucide-react';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading } from '@/components/ui/typography';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

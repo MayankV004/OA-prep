@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import { dbConnect } from '@/lib/db';
 import { Subscription, type ISubscription, type PlanType, type SubscriptionStatus } from '@/models/subscription';
-import { User } from '@/models/user';
 import { withAuth } from '@/lib/auth';
 
 export interface UserEntitlement {

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, Cookie, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 
 const STORAGE_KEY = 'BIGO_COOKIE_CONSENT_V1';
 

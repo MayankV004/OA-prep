@@ -13,7 +13,7 @@ interface FooterProps {
   showCallout?: boolean;
 }
 
-export function Footer({ className, variant = 'app', showCallout = true }: FooterProps) {
+export function Footer({ className, variant: _variant = 'app', showCallout = true }: FooterProps) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackType, setFeedbackType] = useState<'bug' | 'feedback'>('feedback');
 

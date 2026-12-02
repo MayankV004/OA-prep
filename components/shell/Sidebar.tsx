@@ -3,11 +3,10 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Code2, PanelLeftClose, PanelLeftOpen, Search, X, ArrowRight } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Search, X, ArrowRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { SidebarNav } from './SidebarNav';
 import { UserMenu } from './UserMenu';
 import { useSidebar } from './use-sidebar';

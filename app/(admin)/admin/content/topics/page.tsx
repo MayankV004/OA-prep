@@ -2,10 +2,9 @@
 
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Edit, Image as ImageIcon, FileText, Upload, BookOpen, Layers } from 'lucide-react';
+import { Plus, Trash2, Edit, Image as ImageIcon, FileText, Upload, BookOpen } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { MarkdownView } from '@/components/markdown/View';
-import remarkGfm from 'remark-gfm';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';

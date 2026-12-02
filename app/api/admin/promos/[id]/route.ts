@@ -3,7 +3,6 @@ import { withAuth } from '@/lib/auth';
 import { dbConnect } from '@/lib/db';
 import { PromoCode } from '@/models/promoCode';
 import { z } from 'zod';
-import mongoose from 'mongoose';
 
 type Ctx = { params: Promise<{ id: string }> };
 

@@ -76,9 +76,10 @@ export default function SubjectTopicPage({
     enabled: Boolean(subject?._id || subjectSlug),
   });
 
-  const allTopics: TopicNote[] = Array.isArray(allTopicsData)
-    ? allTopicsData
-    : allTopicsData?.data || [];
+  const allTopics = useMemo<TopicNote[]>(
+    () => (Array.isArray(allTopicsData) ? allTopicsData : allTopicsData?.data || []),
+    [allTopicsData]
+  );
 
   // Compute Next and Previous Topics
   const { prevTopic, nextTopic } = useMemo(() => {

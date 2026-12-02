@@ -8,7 +8,7 @@ import Link from 'next/link';
 import dbConnect from '@/lib/db';
 import { Pattern } from '@/models';
 import { MarkdownView } from '@/components/markdown/View';
-import { ArrowLeft, Code2, BookOpen, Layers, Terminal } from 'lucide-react';
+import { ArrowLeft, BookOpen, Terminal } from 'lucide-react';
 
 export const revalidate = 60;
 

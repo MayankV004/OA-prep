@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useMemo, memo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ExternalLink,
@@ -70,6 +71,7 @@ const ProblemRow = memo(function ProblemRow({
   onMarkRevised?: (id: string) => void;
   onSaveNotes: (id: string, notes: string) => Promise<void>;
 }) {
+  const router = useRouter();
   const [notesOpen, setNotesOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [draft, setDraft] = useState(userNotes);
@@ -84,7 +86,7 @@ const ProblemRow = memo(function ProblemRow({
         description: 'Upgrade to unlock instant multi-language revision notes, edge-case cards, and code toggles.',
         action: {
           label: 'Upgrade to Pro',
-          onClick: () => { window.location.href = '/pricing'; },
+          onClick: () => { router.push('/pricing'); },
         },
       });
       return;
@@ -109,7 +111,7 @@ const ProblemRow = memo(function ProblemRow({
         toast.error(errData.error?.message || 'Pro subscription required to generate AI notes.', {
           action: {
             label: 'Upgrade to Pro',
-            onClick: () => { window.location.href = '/pricing'; },
+            onClick: () => { router.push('/pricing'); },
           },
         });
         return;

@@ -8,13 +8,7 @@ import {
   CreditCard,
   Plus,
   Shield,
-  UserCheck,
   Percent,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  User,
-  Key,
   TrendingUp,
   DollarSign,
 } from 'lucide-react';
@@ -24,8 +18,8 @@ import { DataTable, type Column } from '@/components/admin/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Skeleton, SkeletonRows } from '@/components/ui/skeleton';
-import { Heading, Metric, PageHeading, Text } from '@/components/ui/typography';
+import { SkeletonRows } from '@/components/ui/skeleton';
+import { Metric, PageHeading, Text } from '@/components/ui/typography';
 import {
   Dialog,
   DialogContent,

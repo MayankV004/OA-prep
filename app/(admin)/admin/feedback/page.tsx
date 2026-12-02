@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   XCircle,
   ExternalLink,
   Filter,
@@ -30,7 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { FeedbackItemDTO as FeedbackItem, FeedbackStats } from '@/types/feedback';
+import { FeedbackItemDTO as FeedbackItem } from '@/types/feedback';
 
 function SummaryCard({
   label,

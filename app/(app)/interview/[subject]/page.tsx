@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState, useMemo, useEffect } from 'react';
+import { use, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -8,15 +8,11 @@ import {
   ArrowLeft,
   ChevronDown,
   Plus,
-  HelpCircle,
   Search,
-  BookOpen,
   Copy,
   Check,
   Eye,
   Sparkles,
-  Layers,
-  GraduationCap,
   Star,
   Zap,
   ListFilter,
@@ -24,8 +20,6 @@ import {
 } from 'lucide-react';
 import { MarkdownView } from '@/components/markdown/View';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
 import {
   Dialog,
   DialogContent,

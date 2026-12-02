@@ -102,7 +102,7 @@ function DataTable<T>({
   const [selected, setSelected] = React.useState<string[]>([]);
   const [hiddenColumnIds, setHiddenColumnIds] = React.useState<string[]>([]);
 
-  const rows = data ?? [];
+  const rows = React.useMemo(() => data ?? [], [data]);
   const selectable = Boolean(bulkActions);
 
   // Reset paging and selection whenever the underlying result set changes.

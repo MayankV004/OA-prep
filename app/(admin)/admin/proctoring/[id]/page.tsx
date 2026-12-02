@@ -12,9 +12,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
-  ExternalLink,
   Eye,
-  FileCode2,
   Image as ImageIcon,
   Mic,
   Monitor,
@@ -26,8 +24,6 @@ import {
   Smartphone,
   Sparkles,
   Users,
-  X,
-  XCircle,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -36,7 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import type { ITelemetryEvent } from '@/models/assessmentSubmission';

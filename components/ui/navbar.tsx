@@ -19,7 +19,6 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { ChevronDown } from '@/components/animate-ui/icons/chevron-down';
-import { ChevronRight } from '@/components/animate-ui/icons/chevron-right';
 import { ArrowRight } from '@/components/animate-ui/icons/arrow-right';
 import { authClient } from '@/lib/auth-client';
 import { UserMenu } from '@/components/shell/UserMenu';

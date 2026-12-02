@@ -9,12 +9,9 @@ import {
   ExternalLink,
   Trash2,
   Edit2,
-  Compass,
-  Lightbulb,
   Trophy,
   Puzzle,
   Boxes,
-  Network,
   RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,9 +19,9 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading } from '@/components/ui/typography';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import {
   Dialog,

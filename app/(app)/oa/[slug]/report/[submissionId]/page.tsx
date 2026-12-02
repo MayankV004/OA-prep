@@ -4,10 +4,6 @@ import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Clock,
   ShieldCheck,
   ShieldAlert,
   ArrowRight,
@@ -22,9 +18,7 @@ import {
   Eye,
   Lock,
   FileDown,
-  Printer,
   Calendar,
-  Award,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';

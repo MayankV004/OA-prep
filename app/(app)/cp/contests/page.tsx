@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { PageHeading, Heading, Text } from '@/components/ui/typography';
+import { Heading, Text } from '@/components/ui/typography';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +19,6 @@ import {
   Radio,
   Clock,
   Globe,
-  Sparkles,
   Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -109,7 +108,7 @@ export default function ContestsPage() {
     },
   });
 
-  const contests = data?.contests || [];
+  const contests = useMemo(() => data?.contests || [], [data]);
 
   // Filter by search & tab
   const filteredContests = useMemo(() => {

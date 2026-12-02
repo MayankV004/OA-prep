@@ -3,8 +3,7 @@
 import { use } from 'react';
 import Link from 'next/link';
 import { ProblemTable } from '@/components/problem/ProblemTable';
-import { ArrowLeft, Compass, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Compass } from 'lucide-react';
 import { getNonStandardCategoryBySlug, slugToBucketName } from '@/lib/non-standard-dsa';
 
 export default function NonStandardBucketPage({ params }: { params: Promise<{ bucket: string }> }) {

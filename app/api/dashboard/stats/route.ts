@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { withAuth } from '@/lib/auth';
-import { Activity, UserProgress } from '@/models';
+import { Activity } from '@/models';
 import dbConnect from '@/lib/db';
 import mongoose from 'mongoose';
 

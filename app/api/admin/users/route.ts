@@ -1,8 +1,6 @@
 import { NextRequest } from 'next/server';
 import { withRole } from '@/lib/auth';
-import { User, Activity } from '@/models';
-import { userUpdateSchema } from '@/lib/zod';
-import { recordActivity } from '@/lib/activity';
+import { User } from '@/models';
 import dbConnect from '@/lib/db';
 
 import mongoose from 'mongoose';

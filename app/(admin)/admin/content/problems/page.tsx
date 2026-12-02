@@ -2,18 +2,14 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { ExternalLink, ListChecks } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { Heading, PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 
 interface Problem {

@@ -87,7 +87,7 @@ export default function AdminUsersPage() {
     },
   });
 
-  const users = data?.data ?? [];
+  const users = useMemo(() => data?.data ?? [], [data]);
   const activeCount = users.filter((u) => !u.disabled).length;
   const adminCount = users.filter((u) => u.role === 'admin').length;
 

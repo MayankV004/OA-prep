@@ -6,22 +6,18 @@ import { motion } from 'framer-motion';
 import {
   Bug,
   MessageSquare,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
   Loader2,
-  HelpCircle,
   Clock,
   ShieldAlert,
   Send,
-  ExternalLink,
 } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { useToast } from '@/components/ui/toast';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
 

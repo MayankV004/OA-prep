@@ -1,10 +1,7 @@
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
 import { Invite } from '@/models';
-import { auth } from '@/lib/auth';
-import { acceptInviteSchema } from '@/lib/zod';
 import dbConnect from '@/lib/db';
-import { User } from '@/models';
 
 type Ctx = { params: Promise<{ token: string }> };
 

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PageHeading } from '@/components/ui/typography';
 import {
   BookOpen,
   Cpu,
@@ -16,8 +15,6 @@ import {
   Code2,
   ArrowRight,
   Search,
-  Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

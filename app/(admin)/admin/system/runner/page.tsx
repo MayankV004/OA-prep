@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Server,
   Activity,
   Cpu,
   Database,
@@ -12,7 +11,6 @@ import {
   RefreshCw,
   CheckCircle2,
   XCircle,
-  Clock,
   Terminal,
   Code2,
   BarChart3,
@@ -36,7 +34,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Heading, Metric, PageHeading, Text } from '@/components/ui/typography';
+import { PageHeading, Text } from '@/components/ui/typography';
 
 interface RunnerTelemetryResponse {
   runner: {

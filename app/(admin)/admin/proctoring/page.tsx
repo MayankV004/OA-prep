@@ -6,17 +6,10 @@ import Link from 'next/link';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
   Eye,
-  FileCheck2,
   RefreshCw,
-  Search,
-  Shield,
   ShieldAlert,
   ShieldCheck,
-  Smartphone,
-  Users,
 } from 'lucide-react';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';

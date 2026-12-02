@@ -3,13 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  Check,
   ChevronLeft,
   ChevronRight,
-  Eye,
   HelpCircle,
   Lightbulb,
   Maximize2,
@@ -19,8 +14,6 @@ import {
   Sparkles,
   Star,
   Trophy,
-  Volume2,
-  Zap,
 } from 'lucide-react';
 import { InterviewQuestion, FlashcardStatus } from '@/types/interview';
 import { MarkdownView } from '@/components/markdown/View';

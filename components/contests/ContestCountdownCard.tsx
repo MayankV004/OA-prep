@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Heading } from '@/components/ui/typography';
-import { Calendar, ExternalLink, Clock, ArrowUpRight, Sparkles } from 'lucide-react';
+import { Calendar, Clock, ArrowUpRight } from 'lucide-react';
 import { Timer } from '@/components/animate-ui/icons/timer';
 import { generateGoogleCalendarUrl } from '@/lib/contests/calendar';
 import { cn } from '@/lib/utils';

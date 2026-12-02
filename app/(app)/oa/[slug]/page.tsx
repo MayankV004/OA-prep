@@ -4,15 +4,11 @@ import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Timer,
   ShieldAlert,
   CheckCircle2,
   Clock,
   ArrowRight,
   Lock,
-  FileCode2,
-  Eye,
-  AlertTriangle,
 } from 'lucide-react';
 import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';

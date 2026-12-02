@@ -251,7 +251,7 @@ export async function fetchCodeChefProfile(handle: string): Promise<PlatformProf
       attendedContestsCount: 0,
       history: [],
     };
-  } catch (error: any) {
+  } catch {
     return { valid: true, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [] };
   }
 }

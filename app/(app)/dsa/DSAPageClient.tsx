@@ -181,9 +181,10 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: an
     staleTime: 15_000,
   });
 
-  const progressList: PatternStat[] = Array.isArray(progressResponse)
-    ? progressResponse
-    : progressResponse?.stats || [];
+  const progressList = useMemo<PatternStat[]>(
+    () => (Array.isArray(progressResponse) ? progressResponse : progressResponse?.stats || []),
+    [progressResponse]
+  );
 
   const apiLastPracticed: LastPracticedInfo | null = progressResponse?.lastPracticed || null;
   const lastPracticed: LastPracticedInfo | null = apiLastPracticed || localLastPattern;

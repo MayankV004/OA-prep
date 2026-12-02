@@ -56,7 +56,7 @@ export async function GET() {
         },
       }
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json({
       patternCount: 19,
       variationCount: '172',

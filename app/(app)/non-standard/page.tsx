@@ -17,8 +17,6 @@ import {
   Search,
   X,
   ArrowRight,
-  CheckCircle2,
-  Sparkles,
   Check,
   Code2,
 } from 'lucide-react';

@@ -4,7 +4,6 @@ import { Problem, PatternProblem, NonStandardProblem, CpProblem, UserProgress } 
 import { problemWriteSchema } from '@/lib/zod';
 import { recordActivity } from '@/lib/activity';
 import dbConnect from '@/lib/db';
-import { z } from 'zod';
 
 import mongoose from 'mongoose';
 

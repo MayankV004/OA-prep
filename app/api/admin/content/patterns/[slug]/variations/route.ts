@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { withAuth } from '@/lib/auth';
 import { Pattern } from '@/models';
 import dbConnect from '@/lib/db';

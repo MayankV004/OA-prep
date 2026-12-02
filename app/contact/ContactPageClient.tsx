@@ -21,7 +21,6 @@ import {
 import { Navbar } from '@/components/ui/navbar';
 import { Footer } from '@/components/shell/Footer';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { FeedbackModal } from '@/components/feedback/FeedbackModal';
 import { useToast } from '@/components/ui/toast';
