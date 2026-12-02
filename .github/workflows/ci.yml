@@ -37,8 +37,8 @@ jobs:
       - name: 2. ESLint Check
         run: npm run lint
 
-      - name: 3. Run Unit & Integration Tests (Vitest)
-        run: npm run test
+      - name: 3. Run Unit & Integration Tests with Coverage (Vitest)
+        run: npm run test:coverage
 
       - name: 4. Production Build Verification
         env:
