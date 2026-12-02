@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
@@ -39,9 +39,7 @@ interface PricingPlanData {
   isActive: boolean;
 }
 
-export default function AdminPricingPage() {
-  const queryClient = useQueryClient();
-  const [plans, setPlans] = useState<Record<CheckoutPlanKey, PricingPlanData>>({
+const DEFAULT_PLANS: Record<CheckoutPlanKey, PricingPlanData> = {
     pro_monthly: {
       planKey: 'pro_monthly',
       name: 'BigO Pro (Monthly)',
@@ -98,7 +96,11 @@ export default function AdminPricingPage() {
       aiCredits: 250,
       isActive: true,
     },
-  });
+};
+
+export default function AdminPricingPage() {
+  const queryClient = useQueryClient();
+  const [drafts, setDrafts] = useState<Partial<Record<CheckoutPlanKey, PricingPlanData>>>({});
 
   const { data, isLoading } = useQuery<{ data: PricingPlanData[] }>({
     queryKey: ['admin', 'pricing'],
@@ -109,16 +111,16 @@ export default function AdminPricingPage() {
     },
   });
 
-  useEffect(() => {
+  const plans = useMemo<Record<CheckoutPlanKey, PricingPlanData>>(() => {
+    const merged: Record<CheckoutPlanKey, PricingPlanData> = { ...DEFAULT_PLANS };
     if (data?.data && Array.isArray(data.data)) {
-      const mapped: any = { ...plans };
       for (const p of data.data) {
-        if (p.planKey && mapped[p.planKey]) {
-          mapped[p.planKey] = {
-            ...mapped[p.planKey],
+        if (p.planKey && merged[p.planKey]) {
+          merged[p.planKey] = {
+            ...merged[p.planKey],
             name: p.name,
             badge: p.badge || '',
-            priceInr: p.priceInr ?? mapped[p.planKey].priceInr,
+            priceInr: p.priceInr ?? merged[p.planKey].priceInr,
             priceUsd: p.priceUsd,
             period: p.period,
             mode: p.mode,
@@ -129,9 +131,13 @@ export default function AdminPricingPage() {
           };
         }
       }
-      setPlans(mapped);
     }
-  }, [data]);
+    return {
+      pro_monthly: drafts.pro_monthly ?? merged.pro_monthly,
+      pro_annual: drafts.pro_annual ?? merged.pro_annual,
+      oa_pass: drafts.oa_pass ?? merged.oa_pass,
+    };
+  }, [data, drafts]);
 
   const savePlanMutation = useMutation({
     mutationFn: async (plan: PricingPlanData) => {
@@ -146,6 +152,11 @@ export default function AdminPricingPage() {
     },
     onSuccess: (_, plan) => {
       toast.success(`Updated ${plan.name} pricing successfully`);
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[plan.planKey];
+        return next;
+      });
       queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] });
       queryClient.invalidateQueries({ queryKey: ['pricing'] });
     },
@@ -159,33 +170,39 @@ export default function AdminPricingPage() {
     field: keyof PricingPlanData,
     value: any
   ) => {
-    setPlans((prev) => ({
+    setDrafts((prev) => ({
       ...prev,
       [key]: {
-        ...prev[key],
+        ...(prev[key] ?? plans[key]),
         [field]: value,
       },
     }));
   };
 
   const handleAddFeature = (key: CheckoutPlanKey) => {
-    setPlans((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        features: [...prev[key].features, 'New premium feature benefit'],
-      },
-    }));
+    setDrafts((prev) => {
+      const base = prev[key] ?? plans[key];
+      return {
+        ...prev,
+        [key]: {
+          ...base,
+          features: [...base.features, 'New premium feature benefit'],
+        },
+      };
+    });
   };
 
   const handleRemoveFeature = (key: CheckoutPlanKey, idx: number) => {
-    setPlans((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        features: prev[key].features.filter((_, i) => i !== idx),
-      },
-    }));
+    setDrafts((prev) => {
+      const base = prev[key] ?? plans[key];
+      return {
+        ...prev,
+        [key]: {
+          ...base,
+          features: base.features.filter((_, i) => i !== idx),
+        },
+      };
+    });
   };
 
   const planKeys: CheckoutPlanKey[] = ['pro_monthly', 'pro_annual', 'oa_pass'];

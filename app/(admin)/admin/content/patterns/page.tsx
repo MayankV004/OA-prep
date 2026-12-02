@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo, useState, type SetStateAction } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Blocks, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -73,7 +73,7 @@ export default function AdminPatternsPage() {
 
   // Panel state: null = closed, 'new' = create, otherwise the slug being edited.
   const [panelSlug, setPanelSlug] = useState<string | null>(null);
-  const [form, setForm] = useState<PatternFormState>(EMPTY_FORM);
+  const [formDraft, setFormDraft] = useState<{ key: string; state: PatternFormState } | null>(null);
   const [confirming, setConfirming] = useState<Pattern | null>(null);
   const [bulkConfirm, setBulkConfirm] = useState<{
     slugs: string[];
@@ -108,27 +108,36 @@ export default function AdminPatternsPage() {
     enabled: isEditing,
   });
 
-  useEffect(() => {
-    if (isCreating) {
-      setForm(EMPTY_FORM);
-      return;
-    }
-    if (isEditing && detail) {
-      setForm({
-        title: detail.title ?? '',
-        slug: detail.slug ?? '',
-        description: detail.description ?? '',
-        timeComplexity: detail.timeComplexity ?? '',
-        spaceComplexity: detail.spaceComplexity ?? '',
-        useCases: (detail.useCases ?? []).join(', '),
-        concept: detail.concept ?? '',
-        templateCode: detail.templateCode ?? '',
-        explanation: detail.explanation ?? '',
-      });
-    }
+  const formKey = `${panelSlug ?? ''}:${isEditing ? detail?._id ?? 'loading' : 'new'}`;
+  const baseForm = useMemo<PatternFormState>(() => {
+    if (isCreating || !isEditing || !detail) return EMPTY_FORM;
+    return {
+      title: detail.title ?? '',
+      slug: detail.slug ?? '',
+      description: detail.description ?? '',
+      timeComplexity: detail.timeComplexity ?? '',
+      spaceComplexity: detail.spaceComplexity ?? '',
+      useCases: (detail.useCases ?? []).join(', '),
+      concept: detail.concept ?? '',
+      templateCode: detail.templateCode ?? '',
+      explanation: detail.explanation ?? '',
+    };
   }, [detail, isCreating, isEditing]);
 
-  const closePanel = () => setPanelSlug(null);
+  const form = formDraft?.key === formKey ? formDraft.state : baseForm;
+
+  const setForm = (updater: SetStateAction<PatternFormState>) => {
+    setFormDraft((prev) => {
+      const current = prev?.key === formKey ? prev.state : baseForm;
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { key: formKey, state: next };
+    });
+  };
+
+  const closePanel = () => {
+    setPanelSlug(null);
+    setFormDraft(null);
+  };
 
   const buildPayload = () => ({
     title: form.title.trim(),

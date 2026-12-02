@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useState, useRef } from 'react';
+import { use, useCallback, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -104,16 +104,7 @@ class Solution {
 }
 `;
 
-export default function AdminAssessmentEditorPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const router = useRouter();
-  const { id } = use(params);
-  const isNew = id === 'new';
-
-  const [formData, setFormData] = useState<AssessmentFormData>({
+const DEFAULT_ASSESSMENT_FORM: AssessmentFormData = {
     title: '',
     slug: '',
     company: '',
@@ -147,8 +138,18 @@ export default function AdminAssessmentEditorPage({
         ],
       },
     ],
-  });
+};
 
+export default function AdminAssessmentEditorPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const router = useRouter();
+  const { id } = use(params);
+  const isNew = id === 'new';
+
+  const [draftForm, setDraftForm] = useState<AssessmentFormData | null>(null);
   const [activeProblemIdx, setActiveProblemIdx] = useState(0);
   const [activeLangTab, setActiveLangTab] = useState<'cpp' | 'python' | 'java'>('cpp');
   const [testSuiteMode, setTestSuiteMode] = useState<'cards' | 'raw_txt'>('cards');
@@ -165,32 +166,43 @@ export default function AdminAssessmentEditorPage({
     enabled: !isNew,
   });
 
-  useEffect(() => {
-    if (existingData?.assessment) {
-      const a = existingData.assessment;
-      setFormData({
-        title: a.title || '',
-        slug: a.slug || '',
-        company: a.company || '',
-        role: a.role || '',
-        description: a.description || '',
-        durationMinutes: a.durationMinutes || 60,
-        passingScore: a.passingScore || 70,
-        isProOnly: Boolean(a.isProOnly),
-        difficulty: a.difficulty || 'Medium',
-        companyInstructions: a.companyInstructions?.length ? a.companyInstructions : [],
-        problems: a.problems?.length ? a.problems : [],
-      });
-    }
+  const initialFormData = useMemo<AssessmentFormData>(() => {
+    if (!existingData?.assessment) return DEFAULT_ASSESSMENT_FORM;
+    const a = existingData.assessment;
+    return {
+      title: a.title || '',
+      slug: a.slug || '',
+      company: a.company || '',
+      role: a.role || '',
+      description: a.description || '',
+      durationMinutes: a.durationMinutes || 60,
+      passingScore: a.passingScore || 70,
+      isProOnly: Boolean(a.isProOnly),
+      difficulty: a.difficulty || 'Medium',
+      companyInstructions: a.companyInstructions?.length ? a.companyInstructions : [],
+      problems: a.problems?.length ? a.problems : [],
+    };
   }, [existingData]);
 
-  // Synchronize raw text when entering raw_txt mode or switching problem
-  useEffect(() => {
-    const current = formData.problems[activeProblemIdx];
-    if (current && testSuiteMode === 'raw_txt') {
-      setRawTxtInput(formatTestCasesToText(current.testCases));
+  const formData = draftForm ?? initialFormData;
+
+  const setFormData = useCallback(
+    (updater: SetStateAction<AssessmentFormData>) => {
+      setDraftForm((prev) => {
+        const current = prev ?? initialFormData;
+        return typeof updater === 'function' ? updater(current) : updater;
+      });
+    },
+    [initialFormData]
+  );
+
+  const selectProblem = (idx: number, problemsList = formData.problems) => {
+    setActiveProblemIdx(idx);
+    const target = problemsList[idx];
+    if (target && testSuiteMode === 'raw_txt') {
+      setRawTxtInput(formatTestCasesToText(target.testCases));
     }
-  }, [activeProblemIdx, testSuiteMode]);
+  };
 
   const saveMutation = useMutation({
     mutationFn: async (payload: AssessmentFormData) => {
@@ -257,11 +269,12 @@ export default function AdminAssessmentEditorPage({
         { input: '3\n10 20 30', expectedOutput: '60', isHidden: true, explanation: 'Hidden boundary testcase' },
       ],
     };
+    const nextProblems = [...formData.problems, newProb];
     setFormData((prev) => ({
       ...prev,
       problems: [...prev.problems, newProb],
     }));
-    setActiveProblemIdx(formData.problems.length);
+    selectProblem(formData.problems.length, nextProblems);
   };
 
   const handleRemoveProblem = (idx: number) => {
@@ -271,7 +284,7 @@ export default function AdminAssessmentEditorPage({
     }
     const nextProblems = formData.problems.filter((_, i) => i !== idx);
     setFormData((prev) => ({ ...prev, problems: nextProblems }));
-    setActiveProblemIdx(Math.max(0, idx - 1));
+    selectProblem(Math.max(0, idx - 1), nextProblems);
   };
 
   const currentProblem = formData.problems[activeProblemIdx];
@@ -687,7 +700,7 @@ public class Solution {
               <div key={idx} className="flex items-center shrink-0">
                 <button
                   type="button"
-                  onClick={() => setActiveProblemIdx(idx)}
+                  onClick={() => selectProblem(idx)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     activeProblemIdx === idx
                       ? 'bg-emerald-500 text-black shadow-xs'

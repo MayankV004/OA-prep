@@ -36,6 +36,15 @@ interface FlashcardDeckProps {
   onSwitchToListMode: () => void;
 }
 
+function hashDeckOrder(id: string, seed: number): number {
+  let h = seed ^ 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
 export function FlashcardDeck({
   questions,
   subjectName,
@@ -44,13 +53,17 @@ export function FlashcardDeck({
   onSwitchToListMode,
 }: FlashcardDeckProps) {
   // Deck State
-  const [deck, setDeck] = useState<InterviewQuestion[]>(questions);
+  const [localOverrides, setLocalOverrides] = useState<
+    Record<string, Partial<InterviewQuestion>>
+  >({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [isShuffled, setIsShuffled] = useState(false);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'due' | 'bookmarked' | 'unseen'>('all');
+  const [dueReferenceTs, setDueReferenceTs] = useState(() => Date.now());
   const [isCompleted, setIsCompleted] = useState(false);
 
   // Session stats
@@ -60,32 +73,42 @@ export function FlashcardDeck({
     againCount: 0,
   });
 
-  // Sync initial deck or filter
-  useEffect(() => {
-    let list = [...questions];
+  const deck = useMemo(() => {
+    let list = questions.map((q) =>
+      localOverrides[q._id] ? { ...q, ...localOverrides[q._id] } : q
+    );
     if (filterMode === 'bookmarked') {
       list = list.filter((q) => q.bookmarked);
     } else if (filterMode === 'due') {
-      const now = new Date();
       list = list.filter((q) => {
         if (q.status === 'unseen') return true;
         if (q.status === 'mastered') return false;
         if (!q.nextReviewAt) return true;
-        return new Date(q.nextReviewAt) <= now;
+        return new Date(q.nextReviewAt).getTime() <= dueReferenceTs;
       });
     } else if (filterMode === 'unseen') {
       list = list.filter((q) => !q.status || q.status === 'unseen');
     }
 
     if (isShuffled) {
-      list.sort(() => Math.random() - 0.5);
+      list.sort(
+        (a, b) => hashDeckOrder(a._id, shuffleSeed) - hashDeckOrder(b._id, shuffleSeed)
+      );
     }
-    setDeck(list);
-    setCurrentIndex(0);
-    setIsFlipped(false);
-    setShowHint(false);
-    setIsCompleted(false);
-  }, [questions, filterMode, isShuffled]);
+    return list;
+  }, [questions, localOverrides, filterMode, dueReferenceTs, isShuffled, shuffleSeed]);
+
+  const selectFilterMode = useCallback(
+    (mode: 'all' | 'due' | 'bookmarked' | 'unseen') => {
+      if (mode === 'due') setDueReferenceTs(Date.now());
+      setFilterMode(mode);
+      setCurrentIndex(0);
+      setIsFlipped(false);
+      setShowHint(false);
+      setIsCompleted(false);
+    },
+    []
+  );
 
   const currentCard = deck[currentIndex];
 
@@ -112,7 +135,13 @@ export function FlashcardDeck({
   }, [currentIndex]);
 
   const handleShuffleToggle = () => {
-    setIsShuffled((prev) => !prev);
+    const next = !isShuffled;
+    setIsShuffled(next);
+    if (next) setShuffleSeed((s) => s + 1);
+    setCurrentIndex(0);
+    setIsFlipped(false);
+    setShowHint(false);
+    setIsCompleted(false);
     toast.success(isShuffled ? 'Ordered by sequence' : 'Deck shuffled');
   };
 
@@ -132,9 +161,10 @@ export function FlashcardDeck({
     await onRateCard(currentCard._id, confidence, status);
 
     // Update local card state in deck
-    setDeck((prevDeck) =>
-      prevDeck.map((c, i) => (i === currentIndex ? { ...c, status, confidence } : c))
-    );
+    setLocalOverrides((prev) => ({
+      ...prev,
+      [currentCard._id]: { ...prev[currentCard._id], status, confidence },
+    }));
 
     // Advance to next card
     handleNext();
@@ -146,9 +176,10 @@ export function FlashcardDeck({
     const nextState = !currentCard.bookmarked;
     await onToggleBookmark(currentCard._id, currentCard.bookmarked || false);
 
-    setDeck((prevDeck) =>
-      prevDeck.map((c, i) => (i === currentIndex ? { ...c, bookmarked: nextState } : c))
-    );
+    setLocalOverrides((prev) => ({
+      ...prev,
+      [currentCard._id]: { ...prev[currentCard._id], bookmarked: nextState },
+    }));
   };
 
   // Keyboard Shortcuts
@@ -211,7 +242,7 @@ export function FlashcardDeck({
           </p>
         </div>
         <Button
-          onClick={() => setFilterMode('all')}
+          onClick={() => selectFilterMode('all')}
           variant="outline"
           className="text-xs border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
         >
@@ -302,7 +333,7 @@ export function FlashcardDeck({
         <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
           <button
             type="button"
-            onClick={() => setFilterMode('all')}
+            onClick={() => selectFilterMode('all')}
             className={cn(
               'text-2xs font-mono px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer',
               filterMode === 'all'
@@ -314,7 +345,7 @@ export function FlashcardDeck({
           </button>
           <button
             type="button"
-            onClick={() => setFilterMode('due')}
+            onClick={() => selectFilterMode('due')}
             className={cn(
               'text-2xs font-mono px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer',
               filterMode === 'due'
@@ -326,7 +357,7 @@ export function FlashcardDeck({
           </button>
           <button
             type="button"
-            onClick={() => setFilterMode('bookmarked')}
+            onClick={() => selectFilterMode('bookmarked')}
             className={cn(
               'text-2xs font-mono px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer',
               filterMode === 'bookmarked'

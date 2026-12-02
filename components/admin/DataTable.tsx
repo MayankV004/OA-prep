@@ -106,10 +106,13 @@ function DataTable<T>({
   const selectable = Boolean(bulkActions);
 
   // Reset paging and selection whenever the underlying result set changes.
-  React.useEffect(() => {
+  const resetKey = `${search ?? ''}:${rows.length}`;
+  const [prevResetKey, setPrevResetKey] = React.useState(resetKey);
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
     setPage(1);
     setSelected([]);
-  }, [search, rows.length]);
+  }
 
   const sorted = React.useMemo(() => {
     if (!sort) return rows;

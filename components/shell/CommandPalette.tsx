@@ -180,15 +180,20 @@ function CommandPalette({
   );
 
   // Reset state each time the palette opens.
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setQuery('');
+      setActive(0);
+    }
+  }
+
   React.useEffect(() => {
     if (!open) return;
-    setQuery('');
-    setActive(0);
     const raf = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(raf);
   }, [open]);
-
-  React.useEffect(() => setActive(0), [query]);
 
   // Keep the highlighted row in view while arrowing through a long list.
   React.useEffect(() => {
@@ -252,7 +257,10 @@ function CommandPalette({
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                }}
                 placeholder="Search pages and actions…"
                 aria-label="Search pages and actions"
                 role="combobox"
