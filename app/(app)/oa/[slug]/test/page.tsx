@@ -26,6 +26,8 @@ import { ProctorCameraPip, type ProctorViolationEvent } from '@/components/oa/Pr
 import { MarkdownView } from '@/components/markdown/View';
 import { toast } from 'sonner';
 import { downloadTextFile } from '@/lib/cp/testcaseParser';
+import { ApiError } from '@/lib/api/client';
+import { oaApi } from '@/lib/api/oa';
 
 // Dynamically import Monaco Editor to ensure zero SSR canvas issues
 const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
@@ -131,8 +133,8 @@ export default function AssessmentTestRunnerPage({
 
   // 1. Initialize assessment session
   useEffect(() => {
-    fetch(`/api/oa/assessments/${slug}/start`, { method: 'POST' })
-      .then((res) => res.json())
+    oaApi
+      .startAssessment<any>(slug)
       .then((data) => {
         if (data.alreadyCompleted) {
           isSubmittedRef.current = true;
@@ -412,23 +414,10 @@ export default function AssessmentTestRunnerPage({
         starterCode: currentProblem.starterCode?.[currentLanguage] || '',
       };
 
-      const res = await fetch('/api/oa/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        if (res.status === 429) {
-          setProctorWarning(data.message || 'Execution rate limit exceeded. Please wait a few seconds.');
-        } else {
-          setProctorWarning(data.message || 'Code execution error occurred.');
-        }
-        setIsRunningTests(false);
-        return;
-      }
+      const data = await oaApi.executeCode<{
+        compileError?: string;
+        results?: any[];
+      }>(payload);
 
       if (data.compileError) {
         setCompileError(data.compileError);
@@ -447,9 +436,17 @@ export default function AssessmentTestRunnerPage({
           return prev - 1;
         });
       }, 1000);
-    } catch (err: any) {
-      console.error('Run tests error:', err);
-      setProctorWarning('Failed to connect to code execution service.');
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        if (err.status === 429) {
+          setProctorWarning(err.message || 'Execution rate limit exceeded. Please wait a few seconds.');
+        } else {
+          setProctorWarning(err.message || 'Code execution error occurred.');
+        }
+      } else {
+        console.error('Run tests error:', err);
+        setProctorWarning('Failed to connect to code execution service.');
+      }
     } finally {
       setIsRunningTests(false);
     }
@@ -474,19 +471,10 @@ export default function AssessmentTestRunnerPage({
         starterCode: currentProblem.starterCode?.[currentLanguage] || '',
       };
 
-      const res = await fetch('/api/oa/execute', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        toast.error(data.message || 'Execution error');
-        setIsRunningCustom(false);
-        return;
-      }
+      const data = await oaApi.executeCode<{
+        compileError?: string;
+        results?: any[];
+      }>(payload);
 
       if (data.compileError) {
         setCompileError(data.compileError);
@@ -506,9 +494,13 @@ export default function AssessmentTestRunnerPage({
           return prev - 1;
         });
       }, 1000);
-    } catch (err: any) {
-      console.error('Run custom input error:', err);
-      toast.error('Failed to execute code with custom input.');
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        toast.error(err.message || 'Execution error');
+      } else {
+        console.error('Run custom input error:', err);
+        toast.error('Failed to execute code with custom input.');
+      }
     } finally {
       setIsRunningCustom(false);
     }
@@ -594,13 +586,12 @@ export default function AssessmentTestRunnerPage({
         },
       };
 
-      const res = await fetch(`/api/oa/assessments/${slug}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const data = await oaApi.submitAssessment<{
+        success: boolean;
+        submissionId?: string;
+        message?: string;
+      }>(slug, payload);
 
-      const data = await res.json();
       if (data.success) {
         isSubmittedRef.current = true;
         // Clear local drafts for this assessment
@@ -618,7 +609,11 @@ export default function AssessmentTestRunnerPage({
         setIsSubmitting(false);
       }
     } catch (err) {
-      console.error('Error submitting assessment:', err);
+      if (err instanceof ApiError) {
+        alert(err.message || 'Submission failed');
+      } else {
+        console.error('Error submitting assessment:', err);
+      }
       setIsSubmitting(false);
     }
   };

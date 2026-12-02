@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -13,6 +14,15 @@ import {
 import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';
 import { cn } from '@/lib/utils';
+import { ApiError } from '@/lib/api/client';
+import { oaApi } from '@/lib/api/oa';
+import { oaQueries } from '@/lib/queries/oa';
+
+interface AssessmentBriefingResponse {
+  success: boolean;
+  assessment?: any;
+  latestCompletedSubmission?: any;
+}
 
 export default function AssessmentBriefingPage({
   params,
@@ -22,25 +32,15 @@ export default function AssessmentBriefingPage({
   const { slug } = use(params);
   const router = useRouter();
 
-  const [assessment, setAssessment] = useState<any>(null);
-  const [latestSubmission, setLatestSubmission] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [agreedToProctor, setAgreedToProctor] = useState(true);
 
-  useEffect(() => {
-    fetch(`/api/oa/assessments/${slug}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setAssessment(data.assessment);
-          setLatestSubmission(data.latestCompletedSubmission);
-        }
-      })
-      .catch((err) => console.error('Error fetching briefing:', err))
-      .finally(() => setLoading(false));
-  }, [slug]);
+  const { data: briefingData, isLoading: loading } = useQuery(
+    oaQueries.detail<AssessmentBriefingResponse>(slug)
+  );
+  const assessment = briefingData?.success ? briefingData.assessment : null;
+  const latestSubmission = briefingData?.success ? briefingData.latestCompletedSubmission : null;
 
   const handleStart = async () => {
     if (assessment?.isLocked) {
@@ -50,10 +50,11 @@ export default function AssessmentBriefingPage({
 
     setStarting(true);
     try {
-      const res = await fetch(`/api/oa/assessments/${slug}/start`, {
-        method: 'POST',
-      });
-      const data = await res.json();
+      const data = await oaApi.startAssessment<{
+        success: boolean;
+        code?: string;
+        message?: string;
+      }>(slug);
 
       if (data.success) {
         router.push(`/oa/${slug}/test`);
@@ -63,7 +64,15 @@ export default function AssessmentBriefingPage({
         alert(data.message || 'Failed to start assessment. Please ensure you are logged in.');
       }
     } catch (err) {
-      console.error('Failed to start test:', err);
+      if (err instanceof ApiError) {
+        if (err.code === 'UPGRADE_REQUIRED') {
+          setPaywallOpen(true);
+        } else {
+          alert(err.message || 'Failed to start assessment. Please ensure you are logged in.');
+        }
+      } else {
+        console.error('Failed to start test:', err);
+      }
     } finally {
       setStarting(false);
     }

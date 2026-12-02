@@ -6,6 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, MailCheck } from 'lucide-react';
 
 import { authClient } from '@/lib/auth-client';
+import { authApi } from '@/lib/api/auth';
+import { authQueries } from '@/lib/queries/auth';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Heading, Text } from '@/components/ui/typography';
@@ -24,16 +26,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const [isNavigating, setIsNavigating] = useState(false);
   const [error, setError] = useState('');
 
-  const { data: invite, isLoading, error: fetchError } = useQuery({
-    queryKey: ['invite', token],
-    queryFn: async () => {
-      const res = await fetch(`/api/invites/${token}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || 'Invalid invite');
-      return json;
-    },
-    retry: false,
-  });
+  const { data: invite, isLoading, error: fetchError } = useQuery(
+    authQueries.invite<any>(token)
+  );
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,14 +41,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     setError('');
 
     try {
-      const res = await fetch(`/api/invites/${token}/accept`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || 'Failed to accept invite');
+      await authApi.acceptInvite(token, password);
 
       // Sign in automatically using the new credentials
       const { error: signInError } = await authClient.signIn.email({

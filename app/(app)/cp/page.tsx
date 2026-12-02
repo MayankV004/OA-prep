@@ -20,7 +20,8 @@ import { CpProfileOverviewCard, UserCpProfileData } from '@/components/cp/CpProf
 import { ContestHistoryTable, ContestHistoryRecord } from '@/components/cp/ContestHistoryTable';
 import { ContestAlertPreferencesModal } from '@/components/contests/ContestAlertPreferencesModal';
 import { Button } from '@/components/ui/button';
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
+import { STALE_TIMES } from '@/lib/query-keys';
+import { cpQueries } from '@/lib/queries/cp';
 
 const RatingProgressChart = dynamic(
   () => import('@/components/cp/RatingProgressChart').then((m) => m.RatingProgressChart),
@@ -52,13 +53,8 @@ const PLATFORM_SHORTCUTS = [
 ];
 
 export default function CPPage() {
-  const { data: perfData, isLoading } = useQuery<PerformanceData>({
-    queryKey: queryKeys.cp.performance(),
-    queryFn: async () => {
-      const res = await fetch('/api/cp/performance');
-      if (!res.ok) throw new Error('Failed to load performance data');
-      return res.json();
-    },
+  const { data: perfData, isLoading } = useQuery({
+    ...cpQueries.performance<PerformanceData>(),
     staleTime: STALE_TIMES.userSlow,
     placeholderData: (previousData) => previousData,
   });

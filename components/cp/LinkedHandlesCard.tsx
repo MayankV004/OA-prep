@@ -18,6 +18,9 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { cpApi } from '@/lib/api/cp';
+import { cpQueries } from '@/lib/queries/cp';
+import { queryKeys } from '@/lib/query-keys';
 
 interface UserCpProfileData {
   userId: string;
@@ -107,14 +110,9 @@ export function LinkedHandlesCard() {
   const [activeError, setActiveError] = useState<Record<string, string>>({});
   const [showGuide, setShowGuide] = useState(false);
 
-  const { data, isLoading } = useQuery<{ success: boolean; profile: UserCpProfileData }>({
-    queryKey: ['userCpHandles'],
-    queryFn: async () => {
-      const res = await fetch('/api/cp/handles');
-      if (!res.ok) throw new Error('Failed to load handles');
-      return res.json();
-    },
-  });
+  const { data, isLoading } = useQuery(
+    cpQueries.handles<{ success: boolean; profile: UserCpProfileData }>()
+  );
 
   const profile = data?.profile;
 
@@ -123,21 +121,19 @@ export function LinkedHandlesCard() {
     mutationFn: async ({ platform, handle }: { platform: string; handle: string }) => {
       setActiveError((prev) => ({ ...prev, [platform]: '' }));
       const cleanHandle = sanitizeHandleInput(handle);
-      const res = await fetch('/api/cp/handles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, handle: cleanHandle }),
+      const resData = await cpApi.linkHandle<{ success: boolean; error?: string }>({
+        platform,
+        handle: cleanHandle,
       });
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
+      if (!resData.success) {
         throw new Error(resData.error || 'Failed to verify handle');
       }
       return resData;
     },
     onSuccess: (_, variables) => {
       setInputHandles((prev) => ({ ...prev, [variables.platform]: '' }));
-      queryClient.invalidateQueries({ queryKey: ['userCpHandles'] });
-      queryClient.invalidateQueries({ queryKey: ['cpPerformance'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cp.handles() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cp.performance() });
     },
     onError: (err: Error, variables) => {
       setActiveError((prev) => ({ ...prev, [variables.platform]: err.message }));
@@ -146,18 +142,10 @@ export function LinkedHandlesCard() {
 
   // Unlink mutation
   const unlinkMutation = useMutation({
-    mutationFn: async ({ platform }: { platform: string }) => {
-      const res = await fetch('/api/cp/handles', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform }),
-      });
-      if (!res.ok) throw new Error('Failed to unlink handle');
-      return res.json();
-    },
+    mutationFn: ({ platform }: { platform: string }) => cpApi.unlinkHandle(platform),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['userCpHandles'] });
-      queryClient.invalidateQueries({ queryKey: ['cpPerformance'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cp.handles() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cp.performance() });
     },
   });
 

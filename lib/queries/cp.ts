@@ -19,14 +19,14 @@ export const cpQueries = {
 
   handles: <T = unknown>() =>
     queryOptions({
-      queryKey: ['cpHandles'] as const,
+      queryKey: queryKeys.cp.handles(),
       queryFn: () => cpApi.getHandles<T>(),
       staleTime: STALE_TIMES.userFast,
     }),
 
   subscription: <T = unknown>() =>
     queryOptions({
-      queryKey: ['contestSubscription'] as const,
+      queryKey: queryKeys.cp.subscription(),
       queryFn: () => cpApi.getContestSubscription<T>(),
       staleTime: STALE_TIMES.userFast,
     }),

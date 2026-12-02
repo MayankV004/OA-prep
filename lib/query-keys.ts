@@ -75,6 +75,11 @@ export const queryKeys = {
   },
   cp: {
     performance: () => ['cpPerformance'] as const,
+    handles: () => ['userCpHandles'] as const,
+    subscription: () => ['contestSubscription'] as const,
+  },
+  auth: {
+    invite: (token: string) => ['invite', token] as const,
   },
 
   // ── Pricing & Plans ───────────────────────────────────────────────────────
@@ -97,7 +102,7 @@ export const queryKeys = {
     status: () => ['feedback', 'status'] as const,
   },
   profile: {
-    me: () => ['profile', 'me'] as const,
+    me: () => ['userProfile'] as const,
     activity: (page: number = 1) => ['activity', page] as const,
   },
 

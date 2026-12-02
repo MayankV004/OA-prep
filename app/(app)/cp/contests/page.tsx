@@ -23,7 +23,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
+import { STALE_TIMES } from '@/lib/query-keys';
+import { cpApi } from '@/lib/api/cp';
+import { cpQueries } from '@/lib/queries/cp';
 
 const PLATFORMS = [
   { id: 'all', label: 'All Platforms' },
@@ -52,32 +54,19 @@ export default function ContestsPage() {
   }, []);
 
   // Fetch contests
-  const { data, isLoading, isRefetching } = useQuery<{
-    success: boolean;
-    count: number;
-    contests: ContestItemProps[];
-  }>({
-    queryKey: queryKeys.contests.list(selectedPlatform),
-    queryFn: async () => {
-      const url =
-        selectedPlatform === 'all'
-          ? '/api/contests?status=UPCOMING,RUNNING'
-          : `/api/contests?platform=${selectedPlatform}&status=UPCOMING,RUNNING`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Failed to fetch contests');
-      return res.json();
-    },
+  const { data, isLoading, isRefetching } = useQuery({
+    ...cpQueries.contests<{
+      success: boolean;
+      count: number;
+      contests: ContestItemProps[];
+    }>(selectedPlatform),
     staleTime: STALE_TIMES.shared,
     placeholderData: (previousData) => previousData,
   });
 
   // Manual sync mutation
   const syncMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch('/api/cron/contests-sync', { method: 'POST' });
-      if (!res.ok) throw new Error('Sync failed');
-      return res.json();
-    },
+    mutationFn: () => cpApi.syncContests(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contests'] });
       toast.success('Contests refreshed from LeetCode & Codeforces!');
@@ -89,11 +78,7 @@ export default function ContestsPage() {
 
   // Manual alert scan mutation
   const scanMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch('/api/cron/contest-alerts', { method: 'POST' });
-      if (!res.ok) throw new Error('Alert scan failed');
-      return res.json();
-    },
+    mutationFn: () => cpApi.scanContestAlerts(),
     onSuccess: (res) => {
       if (res.totalDispatched > 0) {
         toast.success(`Dispatched ${res.totalDispatched} contest alert emails!`);

@@ -8,6 +8,7 @@ import { Mail, Eye, EyeOff } from 'lucide-react';
 import { Lock } from '@/components/animate-ui/icons/lock';
 
 import { authClient } from '@/lib/auth-client';
+import { authApi } from '@/lib/api/auth';
 import { AuthSubmitButton, GoogleAuthButton } from '@/components/auth/AuthButtons';
 import { FormBanner } from '@/components/auth/AuthField';
 import { AuthSegmentedTabs } from '@/components/auth/AuthSegmentedTabs';
@@ -82,11 +83,7 @@ export default function SignInPage() {
       const user = signInData?.user as { emailVerified?: boolean } | undefined;
       if (user && !user.emailVerified) {
         try {
-          await fetch('/api/auth/otp/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
-          });
+          await authApi.sendOtp({ email });
         } catch (e) {
           console.error('Failed to trigger OTP on sign in:', e);
         }

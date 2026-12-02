@@ -8,6 +8,7 @@ import { User, Mail, Eye, EyeOff } from 'lucide-react';
 import { Lock } from '@/components/animate-ui/icons/lock';
 
 import { authClient } from '@/lib/auth-client';
+import { authApi } from '@/lib/api/auth';
 import { AuthSubmitButton, GoogleAuthButton } from '@/components/auth/AuthButtons';
 import { FormBanner, PasswordStrength } from '@/components/auth/AuthField';
 import { AuthSegmentedTabs } from '@/components/auth/AuthSegmentedTabs';
@@ -74,11 +75,7 @@ export default function SignUpPage() {
       }
 
       try {
-        await fetch('/api/auth/otp/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, name }),
-        });
+        await authApi.sendOtp({ email, name });
       } catch (e) {
         console.error('Failed to trigger initial OTP:', e);
       }

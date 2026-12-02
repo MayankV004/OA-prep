@@ -38,7 +38,8 @@ export const cpApi = {
     }),
 
   unlinkHandle: <T = unknown>(platform: string) =>
-    apiFetch<T>(`/api/cp/handles?platform=${encodeURIComponent(platform)}`, {
+    apiFetch<T>('/api/cp/handles', {
       method: 'DELETE',
+      json: { platform },
     }),
 };

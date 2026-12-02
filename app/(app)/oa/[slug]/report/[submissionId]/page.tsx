@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -23,6 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { oaQueries } from '@/lib/queries/oa';
 
 export default function AssessmentReportPage({
   params,
@@ -32,10 +34,13 @@ export default function AssessmentReportPage({
   const { slug, submissionId } = use(params);
   const router = useRouter();
 
-  const [report, setReport] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [expandedCodes, setExpandedCodes] = useState<Record<string, boolean>>({});
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+
+  const { data: reportData, isLoading: loading } = useQuery(
+    oaQueries.submission<{ success: boolean; report?: any }>(submissionId)
+  );
+  const report = reportData?.success ? reportData.report : null;
 
   // Trap back navigation: If the candidate tries to navigate back from the report, take them cleanly to /oa catalog instead of re-entering test
   useEffect(() => {
@@ -48,18 +53,6 @@ export default function AssessmentReportPage({
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [router]);
-
-  useEffect(() => {
-    fetch(`/api/oa/submissions/${submissionId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setReport(data.report);
-        }
-      })
-      .catch((err) => console.error('Failed to load submission report:', err))
-      .finally(() => setLoading(false));
-  }, [submissionId]);
 
   const toggleProblemCode = (problemId: string) => {
     setExpandedCodes((prev) => ({

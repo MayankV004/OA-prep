@@ -24,6 +24,9 @@ import {
   Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { cpApi } from '@/lib/api/cp';
+import { cpQueries } from '@/lib/queries/cp';
+import { queryKeys } from '@/lib/query-keys';
 
 interface SubscriptionData {
   enabled: boolean;
@@ -69,17 +72,9 @@ function PreferencesForm({
   const [testError, setTestError] = useState<string | null>(null);
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: Partial<SubscriptionData>) => {
-      const res = await fetch('/api/contests/subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('Failed to save preferences');
-      return res.json();
-    },
+    mutationFn: (payload: Partial<SubscriptionData>) => cpApi.saveContestSubscription(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contestSubscription'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cp.subscription() });
       toast.success(
         enabled
           ? `Contest alerts updated! Reminders will be sent to ${initialData.email}.`
@@ -93,18 +88,8 @@ function PreferencesForm({
   });
 
   const testMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch('/api/contests/subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'test', timezone }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || data.error || 'Failed to send test alert');
-      }
-      return data;
-    },
+    mutationFn: () =>
+      cpApi.saveContestSubscription<{ message?: string }>({ action: 'test', timezone }),
     onSuccess: (data) => {
       setTestSent(true);
       setTestError(null);
@@ -375,13 +360,8 @@ export function ContestAlertPreferencesModal({
   const isOpen = isControlled ? open : internalOpen;
   const setIsOpen = isControlled ? onOpenChange! : setInternalOpen;
 
-  const { data, isLoading } = useQuery<{ subscription: SubscriptionData }>({
-    queryKey: ['contestSubscription'],
-    queryFn: async () => {
-      const res = await fetch('/api/contests/subscription');
-      if (!res.ok) throw new Error('Failed to load alert preferences');
-      return res.json();
-    },
+  const { data, isLoading } = useQuery({
+    ...cpQueries.subscription<{ subscription: SubscriptionData }>(),
     enabled: isOpen,
   });
 

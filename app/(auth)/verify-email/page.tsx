@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, CheckCircle2, Loader2, ArrowLeft, RefreshCw } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
+import { ApiError } from '@/lib/api/client';
+import { authApi } from '@/lib/api/auth';
 import { Button } from '@/components/ui/button';
 import { FormBanner } from '@/components/auth/AuthField';
 import { authContainerVariants, authItemVariants, motionTheme } from '@/lib/motion-theme';
@@ -104,19 +106,7 @@ function VerifyEmailForm() {
     setError('');
 
     try {
-      const res = await fetch('/api/auth/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp: codeToVerify }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || 'Verification failed. Please try again.');
-        setLoading(false);
-        return;
-      }
+      await authApi.verifyOtp({ email, otp: codeToVerify });
 
       setSuccess(true);
       toast.add('Email Verified!', {
@@ -133,8 +123,12 @@ function VerifyEmailForm() {
       setTimeout(() => {
         window.location.href = '/dashboard';
       }, 900);
-    } catch {
-      setError('An unexpected error occurred. Please try again.');
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message || 'Verification failed. Please try again.'
+          : 'An unexpected error occurred. Please try again.'
+      );
       setLoading(false);
     }
   };
@@ -146,19 +140,7 @@ function VerifyEmailForm() {
     setError('');
 
     try {
-      const res = await fetch('/api/auth/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || 'Failed to resend code.');
-        setResending(false);
-        return;
-      }
+      await authApi.sendOtp({ email });
 
       toast.add('Verification Code Sent', {
         description: `A fresh code has been sent to ${email}.`,
@@ -168,8 +150,12 @@ function VerifyEmailForm() {
       setResendCooldown(60);
       setOtp(Array(6).fill(''));
       inputRefs.current[0]?.focus();
-    } catch {
-      setError('Could not resend verification code.');
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message || 'Failed to resend code.'
+          : 'Could not resend verification code.'
+      );
     } finally {
       setResending(false);
     }

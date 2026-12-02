@@ -23,6 +23,9 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { PLANS, type CheckoutPlanKey, type PaymentCurrency, type PlanPricingDetail } from '@/lib/payments/types';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { ApiError } from '@/lib/api/client';
+import { pricingApi } from '@/lib/api/pricing';
+import { pricingQueries } from '@/lib/queries/pricing';
 
 interface ValidatedPromo {
   code: string;
@@ -44,13 +47,9 @@ function PricingContent() {
   const { plan: currentPlan, isPro, checkout, isCheckingOut, cancelSubscription, isCancelingSubscription } = useSubscription();
 
   // Dynamic pricing fetch
-  const { data: pricingData } = useQuery<{ success: boolean; plans: Record<CheckoutPlanKey, PlanPricingDetail> }>({
-    queryKey: ['pricing'],
-    queryFn: async () => {
-      const res = await fetch('/api/pricing');
-      if (!res.ok) return { success: false, plans: PLANS };
-      return res.json();
-    },
+  const { data: pricingData } = useQuery({
+    ...pricingQueries.plans(),
+    queryFn: () => pricingApi.getPlans().catch(() => ({ success: false, plans: PLANS })),
     staleTime: 60 * 1000,
   });
 
@@ -70,26 +69,21 @@ function PricingContent() {
 
     setIsValidatingPromo(true);
     try {
-      const res = await fetch('/api/promo/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: promoInput.trim().toUpperCase(),
-          plan: activeProPlan.id,
-          currency,
-        }),
+      const data = await pricingApi.validatePromo({
+        code: promoInput.trim().toUpperCase(),
+        plan: activeProPlan.id,
+        currency,
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.valid) {
+      if (!data.valid) {
         toast.error(data.message || 'Invalid promo code');
         return;
       }
 
       setAppliedPromo(data);
-       toast.success(`Promo code ${data.code} applied! Saved ${currency === 'INR' ? '₹' : '$'}${data.discountAmount}`);
-    } catch {
-      toast.error('Failed to validate promo code');
+      toast.success(`Promo code ${data.code} applied! Saved ${currency === 'INR' ? '₹' : '$'}${data.discountAmount}`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to validate promo code');
     } finally {
       setIsValidatingPromo(false);
     }

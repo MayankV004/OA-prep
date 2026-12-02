@@ -35,6 +35,9 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { profileApi } from '@/lib/api/profile';
+import { profileQueries } from '@/lib/queries/profile';
+import { queryKeys } from '@/lib/query-keys';
 import { ContestAlertPreferencesModal } from '@/components/contests/ContestAlertPreferencesModal';
 import { LinkedHandlesCard } from '@/components/cp/LinkedHandlesCard';
 import { Button } from '@/components/ui/button';
@@ -303,14 +306,9 @@ export default function ProfilePage() {
   const [imgError, setImgError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { data, isLoading, error } = useQuery<ProfileData>({
-    queryKey: ['userProfile'],
-    queryFn: async () => {
-      const res = await fetch('/api/profile');
-      if (!res.ok) throw new Error('Failed to load profile');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    profileQueries.me<ProfileData>()
+  );
 
   const updateMutation = useMutation({
     mutationFn: async (payload: {
@@ -324,20 +322,11 @@ export default function ProfilePage() {
       portfolio?: string;
     }) => {
       setErrorMessage(null);
-      const res = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result?.error?.message || result?.message || 'Failed to update profile');
-      }
-      return result;
+      return profileApi.update<{ user?: Partial<ProfileData['user']> }>(payload);
     },
     onSuccess: (result: { user?: Partial<ProfileData['user']> }) => {
       if (result?.user) {
-        queryClient.setQueryData(['userProfile'], (prev: ProfileData | undefined) => {
+        queryClient.setQueryData(queryKeys.profile.me(), (prev: ProfileData | undefined) => {
           if (!prev) return prev;
           return {
             ...prev,
@@ -348,7 +337,7 @@ export default function ProfilePage() {
           };
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['userProfile'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile.me() });
       setIsEditing(false);
       setErrorMessage(null);
     },

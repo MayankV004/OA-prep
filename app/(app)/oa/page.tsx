@@ -20,7 +20,8 @@ import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
+import { STALE_TIMES } from '@/lib/query-keys';
+import { oaQueries } from '@/lib/queries/oa';
 
 interface ProblemSummary {
   id: string;
@@ -110,13 +111,8 @@ export default function OACatalogPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [paywallOpen, setPaywallOpen] = useState(false);
 
-  const { data, isLoading } = useQuery<OACatalogResponse>({
-    queryKey: queryKeys.oa.assessments(),
-    queryFn: async () => {
-      const res = await fetch('/api/oa/assessments');
-      if (!res.ok) throw new Error('Failed to fetch OA catalog');
-      return res.json();
-    },
+  const { data, isLoading } = useQuery({
+    ...oaQueries.assessments<OACatalogResponse>(),
     staleTime: STALE_TIMES.shared,
     placeholderData: (prev) => prev,
   });
