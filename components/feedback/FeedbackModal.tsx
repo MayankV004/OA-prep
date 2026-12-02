@@ -30,6 +30,27 @@ export function FeedbackModal({
   onOpenChange,
   defaultType = 'feedback',
 }: FeedbackModalProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg border border-border/80 bg-background/95 backdrop-blur-2xl shadow-e4 p-6 sm:p-7 rounded-3xl overflow-hidden">
+        {/* Specular Emerald Top Border Beam */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+        <FeedbackModalBody
+          key={open ? `open-${defaultType}` : 'closed'}
+          open={open}
+          onOpenChange={onOpenChange}
+          defaultType={defaultType}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FeedbackModalBody({
+  open,
+  onOpenChange,
+  defaultType = 'feedback',
+}: FeedbackModalProps) {
   const pathname = usePathname();
   const toast = useToast();
   const { data: session } = authClient.useSession();
@@ -47,28 +68,18 @@ export function FeedbackModal({
   const [errorMessage, setErrorMessage] = useState('');
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
 
-  // Sync user info and defaultType when modal opens
   useEffect(() => {
-    if (open) {
-      setType(defaultType);
-      setSubmitted(false);
-      setErrorMessage('');
-      if (session?.user) {
-        setEmail(session.user.email || '');
-        setName(session.user.name || '');
-      }
+    if (!open) return;
 
-      // Fetch remaining submissions today
-      fetch('/api/feedback')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && typeof data.remainingToday === 'number') {
-            setRemainingToday(data.remainingToday);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [open, defaultType, session]);
+    fetch('/api/feedback')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.remainingToday === 'number') {
+          setRemainingToday(data.remainingToday);
+        }
+      })
+      .catch(() => {});
+  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,10 +133,7 @@ export function FeedbackModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg border border-border/80 bg-background/95 backdrop-blur-2xl shadow-e4 p-6 sm:p-7 rounded-3xl overflow-hidden">
-        {/* Specular Emerald Top Border Beam */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+    <>
 
         {submitted ? (
           <div className="py-8 text-center space-y-4">
@@ -401,7 +409,6 @@ export function FeedbackModal({
             </form>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

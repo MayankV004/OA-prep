@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
@@ -25,6 +25,8 @@ import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
 
+const emptySubscribe = () => () => {};
+
 export default function FeedbackPage() {
   const toast = useToast();
   const { data: session } = authClient.useSession();
@@ -36,23 +38,21 @@ export default function FeedbackPage() {
   const [severity, setSeverity] = useState<FeedbackSeverity>('medium');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [pageUrl, setPageUrl] = useState('');
+  const [pageUrlOverride, setPageUrlOverride] = useState<string | null>(null);
+
+  const defaultPageUrl = useSyncExternalStore(
+    emptySubscribe,
+    () => window.location.href,
+    () => ''
+  );
+  const pageUrl = pageUrlOverride ?? defaultPageUrl;
 
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
 
-  // Sync session and initial values
   useEffect(() => {
-    if (session?.user) {
-      setEmail(session.user.email || '');
-      setName(session.user.name || '');
-    }
-    if (typeof window !== 'undefined') {
-      setPageUrl(window.location.href);
-    }
-
     fetch('/api/feedback')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -61,7 +61,7 @@ export default function FeedbackPage() {
         }
       })
       .catch(() => {});
-  }, [session]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -335,7 +335,7 @@ export default function FeedbackPage() {
                       id="p-url"
                       placeholder="E.g., /oa/amazon-sde-oa"
                       value={pageUrl}
-                      onChange={(e) => setPageUrl(e.target.value)}
+                      onChange={(e) => setPageUrlOverride(e.target.value)}
                       className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono text-xs"
                     />
                   </div>

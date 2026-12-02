@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { motion, type Variants } from 'framer-motion';
@@ -115,12 +115,45 @@ const itemVariants: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
 };
 
+const subscribeLastPattern = (callback: () => void) => {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === 'bigo_last_pattern') callback();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+};
+
+const getLastPatternSnapshot = () => {
+  try {
+    return window.localStorage.getItem('bigo_last_pattern');
+  } catch {
+    return null;
+  }
+};
+
+const getLastPatternServerSnapshot = () => null;
+
 export default function DSAPageClient({ initialPatterns }: { initialPatterns: any[] }) {
   const [searchQuery, setSearchQuery] = useState('');
+
   const [statusFilter, setStatusFilter] = useState<'all' | 'in-progress' | 'mastered' | 'unstarted'>('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [localLastPattern, setLocalLastPattern] = useState<LastPracticedInfo | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const rawLocalLastPattern = useSyncExternalStore(
+    subscribeLastPattern,
+    getLastPatternSnapshot,
+    getLastPatternServerSnapshot
+  );
+
+  const localLastPattern = useMemo<LastPracticedInfo | null>(() => {
+    if (!rawLocalLastPattern) return null;
+    try {
+      return JSON.parse(rawLocalLastPattern) as LastPracticedInfo;
+    } catch {
+      return null;
+    }
+  }, [rawLocalLastPattern]);
 
   // Keyboard shortcut listener for '/' to focus search
   useEffect(() => {
@@ -136,18 +169,6 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: an
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Read local fallback last pattern
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem('bigo_last_pattern');
-        if (stored) {
-          setLocalLastPattern(JSON.parse(stored));
-        }
-      } catch { }
-    }
   }, []);
 
   const { data: progressResponse } = useQuery<any>({

@@ -17,12 +17,16 @@ const OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
 ] as const;
 
+const emptySubscribe = () => () => {};
+
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-
   // The resolved theme is unknown until hydration, so the checkmark waits.
-  React.useEffect(() => setMounted(true), []);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   return (
     <DropdownMenu>
