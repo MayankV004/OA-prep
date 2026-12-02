@@ -57,16 +57,50 @@ const envSchema = z.object({
   NEXT_PUBLIC_ALLOW_COPY_PASTE: z.string().optional().default('false'),
 });
 
-function parseEnv() {
-  const result = envSchema.safeParse(process.env);
+export function parseEnv(
+  rawEnv: Record<string, string | undefined> = process.env
+): EnvConfig {
+  const result = envSchema.safeParse(rawEnv);
 
-  if (!result.success) {
-    console.warn('⚠️ Invalid or missing environment variables:', result.error.format());
-    // Fallback to unvalidated process.env with defaults
-    return envSchema.parse({});
+  if (result.success) {
+    return result.data;
   }
 
-  return result.data;
+  const invalidFields = Array.from(
+    new Set(
+      result.error.issues
+        .map((issue) => issue.path.join('.'))
+        .filter(Boolean)
+    )
+  );
+  const nodeEnv = rawEnv.NODE_ENV ?? process.env.NODE_ENV;
+
+  if (nodeEnv === 'production') {
+    throw new Error(
+      `Invalid environment configuration for fields: ${invalidFields.join(', ') || 'unknown'}`
+    );
+  }
+
+  console.warn(
+    `⚠️ Invalid environment variables (${invalidFields.join(', ')}), falling back per-field to defaults in non-production:`,
+    result.error.format()
+  );
+
+  // Per-field fallback in dev/test: preserve all valid env values and only default invalid keys
+  const recovered: Record<string, unknown> = {};
+  const shape = envSchema.shape;
+
+  for (const key of Object.keys(shape) as Array<keyof typeof shape>) {
+    const fieldSchema = shape[key];
+    const parsedField = fieldSchema.safeParse(rawEnv[key]);
+    if (parsedField.success) {
+      recovered[key] = parsedField.data;
+    } else {
+      recovered[key] = fieldSchema.parse(undefined);
+    }
+  }
+
+  return recovered as EnvConfig;
 }
 
 export const env = parseEnv();
