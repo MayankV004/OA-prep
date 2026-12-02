@@ -23,7 +23,21 @@ const eslintConfig = defineConfig([
       }],
       "@typescript-eslint/no-require-imports": "warn"
     }
-  }
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}"],
+    ignores: ["app/api/**"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message:
+            "Use apiFetch (or a typed helper in lib/api/* + lib/queries/*) instead of raw fetch() in UI code.",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
