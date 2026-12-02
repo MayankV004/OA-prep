@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
 

@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Plus, FileCode2, RotateCcw } from 'lucide-react';
-import { motion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'motion/react';
 import { CheatsheetCard } from './CheatsheetCard';
 import type { Cheatsheet } from '@/types/cheatsheet';
 

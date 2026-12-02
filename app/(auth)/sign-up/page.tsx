@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { User, Mail, Eye, EyeOff } from 'lucide-react';
 import { Lock } from '@/components/animate-ui/icons/lock';
 

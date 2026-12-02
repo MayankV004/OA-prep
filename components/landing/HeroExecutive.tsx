@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Code2, Zap } from 'lucide-react';
 import { ArrowRight } from '@/components/animate-ui/icons/arrow-right';
 import { Timer } from '@/components/animate-ui/icons/timer';

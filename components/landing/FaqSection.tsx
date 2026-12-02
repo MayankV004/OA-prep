@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { ChevronDown } from '@/components/animate-ui/icons/chevron-down';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { ScrollReveal } from '@/components/ui/scroll-reveal';
 import { cn } from '@/lib/utils';
 

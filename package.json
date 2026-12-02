@@ -14,7 +14,7 @@
     "seed:nonstandard": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/seed-non-standard-problems.ts",
     "seed:patterns": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/seed-mongo-patterns.ts",
     "seed:assessments": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/seed-assessments.ts",
-    "seed:interview": "tsx scripts/seed-interview-questions.ts",
+    "seed:interview": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/seed-interview-questions.ts",
     "restore:progress": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' scripts/restore-user-progress.ts"
   },
   "dependencies": {
@@ -42,7 +42,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "framer-motion": "^13.1.0",
     "lenis": "^1.3.26",
     "lucide-react": "^1.30.0",
     "mermaid": "^11.17.0",

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useInView, useScroll, useTransform, useSpring, Variants } from 'framer-motion';
+import { motion, useInView, useScroll, useTransform, useSpring, Variants } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 interface ScrollRevealProps {
