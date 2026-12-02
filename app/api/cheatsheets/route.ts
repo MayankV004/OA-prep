@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withAuth, withRole } from '@/lib/auth';
 import { Cheatsheet } from '@/models';
 import { cheatSheetWriteSchema } from '@/lib/zod';
 import { recordActivity } from '@/lib/activity';
@@ -26,11 +26,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAuth(req, async ({ userId, role }) => {
+  return withRole(req, 'admin', async ({ userId }) => {
     await dbConnect();
-    if (role !== 'admin') {
-      throw { status: 403, message: 'Forbidden: Only administrators can create cheat sheets' };
-    }
 
     const body = await req.json();
     const parsed = cheatSheetWriteSchema.parse(body);

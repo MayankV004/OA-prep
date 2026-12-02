@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withRole } from '@/lib/auth';
 import { Pattern } from '@/models';
 import dbConnect from '@/lib/db';
 import { z } from 'zod';
@@ -17,8 +17,7 @@ const patternSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     const patterns = await Pattern.find().sort({ title: 1 }).lean();
     return { data: patterns };
@@ -26,8 +25,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     const body = await req.json();
     const parsed = patternSchema.parse(body);

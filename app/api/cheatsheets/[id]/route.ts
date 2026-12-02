@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withAuth, withRole } from '@/lib/auth';
 import { Cheatsheet } from '@/models';
 import { cheatSheetUpdateSchema } from '@/lib/zod';
 import { recordActivity } from '@/lib/activity';
@@ -24,9 +24,8 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ userId, role }) => {
+  return withRole(req, 'admin', async ({ userId }) => {
     await dbConnect();
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden: Only administrators can update cheat sheets' };
     const { id } = await params;
     const sheet = await Cheatsheet.findById(id);
     if (!sheet) throw { status: 404, message: 'Cheatsheet not found' };
@@ -48,9 +47,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ userId, role }) => {
+  return withRole(req, 'admin', async ({ userId }) => {
     await dbConnect();
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden: Only administrators can delete cheat sheets' };
     const { id } = await params;
     const sheet = await Cheatsheet.findById(id);
     if (!sheet) throw { status: 404, message: 'Cheatsheet not found' };

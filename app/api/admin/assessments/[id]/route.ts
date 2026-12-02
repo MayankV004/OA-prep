@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withRole } from '@/lib/auth';
 import { dbConnect } from '@/lib/db';
 import { Assessment } from '@/models/assessment';
 import { z } from 'zod';
@@ -44,8 +44,7 @@ const assessmentUpdateSchema = z.object({
 });
 
 export async function GET(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     const { id } = await params;
 
@@ -61,8 +60,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     const { id } = await params;
 
@@ -97,8 +95,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     const { id } = await params;
 

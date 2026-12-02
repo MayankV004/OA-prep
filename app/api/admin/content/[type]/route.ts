@@ -1,13 +1,12 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withRole } from '@/lib/auth';
 import { Topic, Cheatsheet, Question, Problem, Pattern } from '@/models';
 import dbConnect from '@/lib/db';
 
 type Ctx = { params: Promise<{ type: string }> };
 
 export async function GET(req: NextRequest, { params }: Ctx) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
 
     const { type } = await params;

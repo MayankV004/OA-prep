@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withRole } from '@/lib/auth';
 import { dbConnect } from '@/lib/db';
 import { PricingPlan } from '@/models/pricingPlan';
 import { seedDefaultPricingPlans } from '@/lib/payments';
@@ -18,8 +18,7 @@ const updatePlanSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
     await seedDefaultPricingPlans();
 
@@ -29,8 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
 
     const body = await req.json();

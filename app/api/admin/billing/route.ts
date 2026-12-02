@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
+import { withRole } from '@/lib/auth';
 import { dbConnect } from '@/lib/db';
 import { Subscription, type PlanType } from '@/models/subscription';
 import { PromoCode } from '@/models/promoCode';
@@ -18,8 +18,7 @@ const grantProSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  return withAuth(req, async ({ role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async () => {
     await dbConnect();
 
     const { searchParams } = new URL(req.url);
@@ -162,8 +161,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAuth(req, async ({ userId: adminId, role }) => {
-    if (role !== 'admin') throw { status: 403, message: 'Forbidden' };
+  return withRole(req, 'admin', async ({ userId: adminId }) => {
     await dbConnect();
 
     const body = await req.json();
