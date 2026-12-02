@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withRole } from '@/lib/auth';
+import { withRole, invalidateUserSessionCache } from '@/lib/auth';
 import { User, UserProgress } from '@/models';
 import { userUpdateSchema } from '@/lib/zod';
 import { recordActivity } from '@/lib/activity';
@@ -41,6 +41,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     await user.save();
 
     if (parsed.disabled !== undefined && parsed.disabled !== wasDisabled) {
+      invalidateUserSessionCache(id);
       recordActivity({
         actorId,
         targetUserId: id,
@@ -71,6 +72,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
       user.disabled = true;
       await user.save();
     }
+    invalidateUserSessionCache(id);
 
     recordActivity({
       actorId,

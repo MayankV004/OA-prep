@@ -23,7 +23,8 @@ vi.mock('mongodb', () => {
   };
 });
 
-import { withAuth, withRole } from '@/lib/auth';
+import { withAuth, withRole, invalidateUserSessionCache } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 describe('Auth & Role API Route Gate (lib/auth.ts)', () => {
   beforeEach(() => {
@@ -136,5 +137,77 @@ describe('Auth & Role API Route Gate (lib/auth.ts)', () => {
     const body = await response.json();
     expect(body.adminSuccess).toBe(true);
     expect(handler).toHaveBeenCalledWith({ userId: 'usr_admin', role: 'admin' });
+  });
+
+  it('sanitizes unexpected 500 error messages, returns a requestId, and logs the real error', async () => {
+    const loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    mockGetSession.mockResolvedValue({
+      user: {
+        id: 'usr_err',
+        email: 'user@test.com',
+        emailVerified: true,
+        disabled: false,
+        role: 'user',
+      },
+      session: { id: 'sess_err' },
+    } as any);
+
+    const req = new Request('http://localhost:3000/api/boom', {
+      headers: { cookie: 'session_token=boom_tok', 'x-request-id': 'req-corr-123' },
+    });
+
+    const response = await withAuth(req, async () => {
+      throw new Error('MongoServerError: secret connection string mongodb://admin:pw@db');
+    });
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('x-request-id')).toBe('req-corr-123');
+    const body = await response.json();
+    expect(body).toEqual({
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'Internal server error',
+        requestId: 'req-corr-123',
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain('MongoServerError');
+    expect(JSON.stringify(body)).not.toContain('mongodb://');
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      'API request failed',
+      expect.objectContaining({
+        status: 500,
+        requestId: 'req-corr-123',
+        error: 'MongoServerError: secret connection string mongodb://admin:pw@db',
+      })
+    );
+
+    loggerErrorSpy.mockRestore();
+  });
+
+  it('evicts cached sessions for a user via invalidateUserSessionCache', async () => {
+    mockGetSession.mockResolvedValue({
+      user: {
+        id: 'usr_cached',
+        email: 'cached@test.com',
+        emailVerified: true,
+        disabled: false,
+        role: 'user',
+      },
+      session: { id: 'sess_cached' },
+    } as any);
+
+    const req = new Request('http://localhost:3000/api/cached', {
+      headers: { cookie: 'session_token=cached_tok_unique' },
+    });
+
+    await withAuth(req, async () => ({ ok: true }));
+    await withAuth(req, async () => ({ ok: true }));
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+
+    const removed = invalidateUserSessionCache('usr_cached');
+    expect(removed).toBeGreaterThanOrEqual(1);
+
+    await withAuth(req, async () => ({ ok: true }));
+    expect(mockGetSession).toHaveBeenCalledTimes(2);
   });
 });

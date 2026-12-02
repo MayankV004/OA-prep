@@ -2,8 +2,29 @@ import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { MongoClient } from 'mongodb';
 import { env } from '@/lib/config';
+import { traceSpan } from '@/lib/telemetry/tracer';
+import { recordHttpRequest } from '@/lib/telemetry/metrics';
+import { logger } from '@/lib/telemetry/logger';
+import crypto from 'crypto';
 
-const client = new MongoClient(env.MONGODB_URI);
+/**
+ * BetterAuth's `mongodbAdapter` requires a `Db` instance synchronously at module
+ * initialization, before `await dbConnect()` in `lib/db.ts` has run (where
+ * `mongoose.connection.getClient()` is still `undefined`). We therefore maintain
+ * a dedicated `MongoClient` cached on `globalThis` so Next.js dev HMR reloads
+ * never leak duplicate pools, and bound `maxPoolSize` alongside Mongoose's pool.
+ */
+const globalForAuth = globalThis as typeof globalThis & {
+  __betterAuthMongoClient?: MongoClient;
+};
+
+const client =
+  globalForAuth.__betterAuthMongoClient ??
+  (globalForAuth.__betterAuthMongoClient = new MongoClient(env.MONGODB_URI, {
+    maxPoolSize: 5,
+    minPoolSize: 1,
+    serverSelectionTimeoutMS: 5_000,
+  }));
 
 export const auth = betterAuth({
   database: mongodbAdapter(client.db(env.MONGODB_DB)),
@@ -54,22 +75,37 @@ export const auth = betterAuth({
   ],
 });
 
-import { traceSpan } from '@/lib/telemetry/tracer';
-import { recordHttpRequest } from '@/lib/telemetry/metrics';
-import { logger } from '@/lib/telemetry/logger';
-import crypto from 'crypto';
-
 function hashUserRef(id: string): string {
   return crypto.createHash('sha256').update(id).digest('hex').substring(0, 12);
 }
 
 interface CachedSession {
+  userId: string;
   session: any;
   expiresAt: number;
 }
 
+/**
+ * In-process session cache (60s TTL, max 5,000 entries).
+ *
+ * Tradeoff: avoids hitting MongoDB on every authenticated API request, at the
+ * cost of up to 60s staleness on `role` or `disabled` changes across separate
+ * serverless isolates. Call `invalidateUserSessionCache(userId)` on admin role
+ * or disable mutations to clear the current isolate immediately.
+ */
 const sessionCache = new Map<string, CachedSession>();
 const SESSION_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
+export function invalidateUserSessionCache(userId: string): number {
+  let removed = 0;
+  for (const [key, entry] of sessionCache.entries()) {
+    if (entry.userId === userId) {
+      sessionCache.delete(key);
+      removed++;
+    }
+  }
+  return removed;
+}
 
 async function getCachedSession(req: Request) {
   const cookie = req.headers.get('cookie') || '';
@@ -91,6 +127,7 @@ async function getCachedSession(req: Request) {
       if (oldestKey) sessionCache.delete(oldestKey);
     }
     sessionCache.set(key, {
+      userId: session.user.id,
       session,
       expiresAt: now + SESSION_CACHE_TTL_MS,
     });
@@ -99,6 +136,59 @@ async function getCachedSession(req: Request) {
   }
 
   return session;
+}
+
+function buildErrorResponse(
+  req: Request,
+  pathname: string,
+  startTime: number,
+  err: unknown,
+  hashedUser?: string
+): Response {
+  const errObj = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : null;
+  const rawStatus = typeof errObj?.status === 'number' ? errObj.status : 500;
+  const isClientHttpError = rawStatus >= 400 && rawStatus < 500;
+  const status = isClientHttpError ? rawStatus : 500;
+  const rawMessage =
+    err instanceof Error
+      ? err.message
+      : typeof errObj?.message === 'string'
+        ? errObj.message
+        : 'Internal server error';
+  const durationMs = Date.now() - startTime;
+  const requestId = req.headers.get('x-request-id') || crypto.randomUUID();
+
+  recordHttpRequest(req.method, pathname, status, durationMs);
+  logger.error('API request failed', {
+    method: req.method,
+    path: pathname,
+    status,
+    requestId,
+    error: rawMessage,
+    ...(err instanceof Error && err.stack ? { stack: err.stack } : {}),
+    ...(hashedUser ? { userHash: hashedUser } : {}),
+  });
+
+  if (!isClientHttpError) {
+    return Response.json(
+      {
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Internal server error',
+          requestId,
+        },
+      },
+      {
+        status: 500,
+        headers: { 'x-request-id': requestId },
+      }
+    );
+  }
+
+  return Response.json(
+    { error: { code: status.toString(), message: rawMessage } },
+    { status }
+  );
 }
 
 export async function withAuth<T>(
@@ -149,21 +239,8 @@ export async function withAuth<T>(
           'Cache-Control': 'private, no-cache, no-store, must-revalidate',
         },
       });
-    } catch (err: any) {
-      const status = err.status || 500;
-      const message = err.message || 'Internal server error';
-      const durationMs = Date.now() - startTime;
-
-      recordHttpRequest(req.method, url.pathname, status, durationMs);
-      logger.error('API request failed', {
-        method: req.method,
-        path: url.pathname,
-        status,
-        error: message,
-        userHash: hashedUser,
-      });
-
-      return Response.json({ error: { code: status.toString(), message } }, { status });
+    } catch (err: unknown) {
+      return buildErrorResponse(req, url.pathname, startTime, err, hashedUser);
     }
   });
 }
@@ -178,6 +255,40 @@ export function withRole<T>(
       throw { status: 403, message: 'Forbidden: Insufficient permissions' };
     }
     return fn(ctx as any);
+  });
+}
+
+/**
+ * Explicit wrapper for intentionally unauthenticated or custom-verified routes
+ * (e.g. webhooks, cron endpoints, public catalog/stats). Makes public exposure
+ * deliberate and searchable while ensuring consistent telemetry & sanitized 500s.
+ */
+export async function withPublic<T>(
+  req: Request,
+  purpose: string,
+  fn: () => Promise<T>
+): Promise<Response> {
+  const url = new URL(req.url);
+  const startTime = Date.now();
+
+  return traceSpan(`api:public:${req.method} ${url.pathname}`, async (span) => {
+    span.setAttribute('http.method', req.method);
+    span.setAttribute('http.target', url.pathname);
+    span.setAttribute('auth.public_purpose', purpose);
+
+    try {
+      const result = await fn();
+      const durationMs = Date.now() - startTime;
+      if (result instanceof Response || (result && typeof result === 'object' && 'headers' in result && 'status' in result)) {
+        const resp = result as Response;
+        recordHttpRequest(req.method, url.pathname, resp.status, durationMs);
+        return resp;
+      }
+      recordHttpRequest(req.method, url.pathname, 200, durationMs);
+      return Response.json(result);
+    } catch (err: unknown) {
+      return buildErrorResponse(req, url.pathname, startTime, err);
+    }
   });
 }
 

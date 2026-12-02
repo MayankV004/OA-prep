@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { withRole } from '@/lib/auth';
+import { withRole, invalidateUserSessionCache } from '@/lib/auth';
 import { User } from '@/models';
 import { roleUpdateSchema } from '@/lib/zod';
 import { recordActivity } from '@/lib/activity';
@@ -26,6 +26,7 @@ export async function PATCH(
 
     user.role = role;
     await user.save();
+    invalidateUserSessionCache(id);
 
     recordActivity({
       actorId,
