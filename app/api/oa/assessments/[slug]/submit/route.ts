@@ -1,10 +1,27 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
 import { withAuth } from '@/lib/auth';
 import { generateActivityAnalysis } from '@/lib/proctor/activity-analyzer';
 import { executeTestCases } from '@/lib/runner/judge0';
 import { SupportedLanguage } from '@/lib/runner/types';
+
+const submitSchema = z.object({
+  submissionId: z.string().min(1).nullish(),
+  solutions: z
+    .array(
+      z.object({
+        problemId: z.string().min(1),
+        code: z.string().optional().default(''),
+        language: z.enum(['cpp', 'python', 'java']).optional().default('cpp'),
+        timeSpentSeconds: z.number().nonnegative().optional().default(0),
+      })
+    )
+    .optional()
+    .default([]),
+  telemetry: z.record(z.string(), z.unknown()).optional().default({}),
+});
 
 export async function POST(
   req: Request,
@@ -22,8 +39,25 @@ export async function POST(
       );
     }
 
-    const body = await req.json();
-    const { submissionId, solutions = [], telemetry = {} } = body;
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: 'Invalid JSON submission payload' },
+        { status: 400 }
+      );
+    }
+
+    const parsedBody = submitSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid submission payload' },
+        { status: 400 }
+      );
+    }
+
+    const { submissionId, solutions, telemetry } = parsedBody.data;
 
     let submission = null;
     if (submissionId) {
@@ -227,7 +261,7 @@ export async function POST(
             status: pr.status,
           };
         }),
-        timeline: telemetry.timeline || [],
+        timeline: Array.isArray(telemetry.timeline) ? telemetry.timeline : [],
       });
     } catch (analysisErr) {
       console.error('Error generating activity analysis narrative:', analysisErr);
@@ -249,11 +283,14 @@ export async function POST(
     submission.multipleFacesCount = multipleFacesCount;
     submission.gazeDivertedCount = gazeDivertedCount;
     submission.voiceInterruptionCount = voiceInterruptionCount;
-    submission.baselineSelfieUrl = telemetry.baselineSelfieUrl || submission.baselineSelfieUrl || '';
+    submission.baselineSelfieUrl =
+      (typeof telemetry.baselineSelfieUrl === 'string' ? telemetry.baselineSelfieUrl : '') ||
+      submission.baselineSelfieUrl ||
+      '';
     submission.cheatingRiskPercentage = cheatingRiskPercentage;
     submission.integrityVerdict = integrityVerdict;
     submission.activityAnalysisNarrative = activityAnalysisNarrative;
-    submission.telemetryTimeline = telemetry.timeline || [];
+    submission.telemetryTimeline = Array.isArray(telemetry.timeline) ? telemetry.timeline : [];
     submission.totalScore = totalScore;
     submission.maxScore = maxScore;
     submission.passed = passed;
