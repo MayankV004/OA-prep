@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { Pattern, Topic } from '@/models';
 import { withCache } from '@/lib/cache';
+import { withPublic } from '@/lib/auth';
 
-export async function GET() {
-  try {
+export async function GET(req: NextRequest) {
+  return withPublic(req, 'public:landing-stats', async () => {
     await dbConnect();
 
     const data = await withCache('global:stats', 600, async () => {
@@ -56,12 +57,5 @@ export async function GET() {
         },
       }
     );
-  } catch {
-    return NextResponse.json({
-      patternCount: 19,
-      variationCount: '172',
-      problemCount: '870+',
-      topicCount: 5,
-    });
-  }
+  });
 }

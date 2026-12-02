@@ -7,6 +7,7 @@ import { User } from '@/models/user';
 import { enqueueEmail } from '@/lib/qstash';
 import { generateGoogleCalendarUrl } from '@/lib/contests/calendar';
 import { env } from '@/lib/config';
+import { withPublic } from '@/lib/auth';
 
 interface LeadTimeConfig {
   key: '24h' | '2h' | '30m';
@@ -37,11 +38,11 @@ const LEAD_TIME_WINDOWS: LeadTimeConfig[] = [
 ];
 
 export async function GET(req: NextRequest) {
-  return handleAlerts(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleAlerts(req));
 }
 
 export async function POST(req: NextRequest) {
-  return handleAlerts(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleAlerts(req));
 }
 
 async function handleAlerts(req: NextRequest) {

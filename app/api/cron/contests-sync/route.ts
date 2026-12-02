@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { syncContests } from '@/lib/contests/aggregator';
 import { env } from '@/lib/config';
+import { withPublic } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  return handleSync(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleSync(req));
 }
 
 export async function POST(req: NextRequest) {
-  return handleSync(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleSync(req));
 }
 
 async function handleSync(req: NextRequest) {

@@ -7,13 +7,14 @@ import { Problem } from '@/models/problem';
 import { enqueueEmail } from '@/lib/qstash';
 import { env } from '@/lib/config';
 import { WeeklyRevisionItem } from '@/types/email';
+import { withPublic } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  return handleRevisionAlerts(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleRevisionAlerts(req));
 }
 
 export async function POST(req: NextRequest) {
-  return handleRevisionAlerts(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleRevisionAlerts(req));
 }
 
 async function handleRevisionAlerts(req: NextRequest) {

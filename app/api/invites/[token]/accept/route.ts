@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
 import { Invite, User } from '@/models';
-import { auth } from '@/lib/auth';
+import { auth, withPublic } from '@/lib/auth';
 import { acceptInviteSchema } from '@/lib/zod';
 import dbConnect from '@/lib/db';
 
@@ -14,7 +14,8 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
-  const rateLimit = await checkRateLimit(req, {
+  return withPublic(req, 'public:invite-token-accept', async () => {
+    const rateLimit = await checkRateLimit(req, {
     windowMs: 60 * 1000,
     max: 5,
     keyPrefix: 'invite-accept',
@@ -81,4 +82,5 @@ export async function POST(
   }
 
   return Response.json({ success: true, email: invite.email });
+  });
 }

@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
-import { auth } from '@/lib/auth';
+import { auth, withPublic } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { getUserEntitlement } from '@/lib/entitlements';
 
-export async function GET(_req: Request) {
-  try {
+export async function GET(req: Request) {
+  return withPublic(req, 'public:oa-catalog-optional-session', async () => {
     await dbConnect();
 
     // Check auth session optionally
@@ -85,11 +85,5 @@ export async function GET(_req: Request) {
       assessments: payload,
       isPro: Boolean(entitlement?.isPro),
     });
-  } catch (error: any) {
-    console.error('Error fetching assessments catalog:', error);
-    return NextResponse.json(
-      { success: false, message: 'Failed to load assessments catalog' },
-      { status: 500 }
-    );
-  }
+  });
 }

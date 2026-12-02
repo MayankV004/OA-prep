@@ -3,12 +3,13 @@ import dbConnect from '@/lib/db';
 import { Subscription } from '@/models/subscription';
 import { recordActivity } from '@/lib/activity';
 import { PLANS, type CheckoutPlanKey } from '@/lib/payments';
-import { auth } from '@/lib/auth';
+import { auth, withPublic } from '@/lib/auth';
 import { env } from '@/lib/config';
 import mongoose from 'mongoose';
 
 export async function GET(req: NextRequest) {
-  // SEC-01 Fix: Disallow mock confirmation in production unless explicitly opted into mock provider
+  return withPublic(req, 'dev-mock:session-redirect-guard', async () => {
+    // SEC-01 Fix: Disallow mock confirmation in production unless explicitly opted into mock provider
   if (process.env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER !== 'mock') {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Mock payment confirmation is disabled in production.' } },
@@ -119,4 +120,5 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.redirect(new URL(returnTo, req.url));
+  });
 }

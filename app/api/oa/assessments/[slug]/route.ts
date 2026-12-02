@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
-import { auth } from '@/lib/auth';
+import { auth, withPublic } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { getUserEntitlement } from '@/lib/entitlements';
 
@@ -9,7 +9,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  try {
+  return withPublic(req, 'public:oa-detail-optional-session', async () => {
     await dbConnect();
     const { slug } = await params;
 
@@ -113,11 +113,5 @@ export async function GET(
       latestCompletedSubmission,
       isPro: Boolean(entitlement?.isPro),
     });
-  } catch (error: any) {
-    console.error('Error fetching assessment detail:', error);
-    return NextResponse.json(
-      { success: false, message: 'Failed to load assessment' },
-      { status: 500 }
-    );
-  }
+  });
 }

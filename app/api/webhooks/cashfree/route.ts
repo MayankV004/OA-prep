@@ -6,6 +6,7 @@ import { PLANS, type CheckoutPlanKey, type PaymentCurrency } from '@/lib/payment
 import { ProcessedWebhookEvent, Subscription } from '@/models';
 import { recordActivity } from '@/lib/activity';
 import dbConnect from '@/lib/db';
+import { withPublic } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,8 @@ async function activateFromTags(params: {
 }
 
 export async function POST(req: NextRequest) {
-  const signature = req.headers.get('x-webhook-signature');
+  return withPublic(req, 'webhook:cashfree-hmac', async () => {
+    const signature = req.headers.get('x-webhook-signature');
   const timestamp = req.headers.get('x-webhook-timestamp');
   const rawBody = await req.text();
 
@@ -164,4 +166,5 @@ export async function POST(req: NextRequest) {
     await ProcessedWebhookEvent.deleteOne({ eventId }).catch(() => undefined);
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
+  });
 }

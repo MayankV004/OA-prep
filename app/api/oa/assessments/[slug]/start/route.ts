@@ -1,30 +1,17 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { withAuth } from '@/lib/auth';
 import { getUserEntitlement } from '@/lib/entitlements';
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  try {
+  return withAuth(req, async ({ userId }) => {
     await dbConnect();
     const { slug } = await params;
 
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { success: false, message: 'Please sign in to start the assessment' },
-        { status: 401 }
-      );
-    }
-
-    const userId = session.user.id;
     const assessment = await Assessment.findOne({ slug });
     if (!assessment) {
       return NextResponse.json(
@@ -169,11 +156,5 @@ export async function POST(
         })),
       },
     });
-  } catch (error: any) {
-    console.error('Error starting assessment:', error);
-    return NextResponse.json(
-      { success: false, message: 'Failed to start assessment' },
-      { status: 500 }
-    );
-  }
+  });
 }

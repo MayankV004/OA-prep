@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { withAuth } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { executeTestCases } from '@/lib/runner/judge0';
 import { SupportedLanguage, ExecutionTestCase } from '@/lib/runner/types';
@@ -27,22 +26,10 @@ const executeSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  try {
-    // 1. Session authentication
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized. Please log in to run code.' },
-        { status: 401 }
-      );
-    }
-
-    // 2. Sliding window rate limiting: max 12 runs per minute (1 run per 5 seconds avg)
+  return withAuth(req, async ({ userId }) => {
+    // 1. Sliding window rate limiting: max 12 runs per minute (1 run per 5 seconds avg)
     const rateLimit = await checkRateLimit(req, {
-      keyPrefix: `oa-exec:${session.user.id}`,
+      keyPrefix: `oa-exec:${userId}`,
       max: 12,
       windowMs: 60_000,
     });
@@ -109,12 +96,5 @@ export async function POST(req: Request) {
     );
 
     return NextResponse.json(executionResponse);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Execution error';
-    console.error('Error in /api/oa/execute:', err);
-    return NextResponse.json(
-      { success: false, message },
-      { status: 500 }
-    );
-  }
+  });
 }

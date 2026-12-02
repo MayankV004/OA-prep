@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { withAuth } from '@/lib/auth';
 import { generateActivityAnalysis } from '@/lib/proctor/activity-analyzer';
 import { executeTestCases } from '@/lib/runner/judge0';
 import { SupportedLanguage } from '@/lib/runner/types';
@@ -11,22 +10,10 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  try {
+  return withAuth(req, async ({ userId }) => {
     await dbConnect();
     const { slug } = await params;
 
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    const userId = session.user.id;
     const assessment = await Assessment.findOne({ slug });
     if (!assessment) {
       return NextResponse.json(
@@ -287,11 +274,5 @@ export async function POST(
       integrityVerdict,
       patternDiagnostics,
     });
-  } catch (error: any) {
-    console.error('Error submitting assessment:', error);
-    return NextResponse.json(
-      { success: false, message: 'Failed to evaluate assessment submission' },
-      { status: 500 }
-    );
-  }
+  });
 }

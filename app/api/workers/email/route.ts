@@ -1,6 +1,7 @@
 import { Receiver } from '@upstash/qstash';
 import { dispatchEmail, type EmailJob } from '@/lib/qstash';
 import { env } from '@/lib/config';
+import { withPublic } from '@/lib/auth';
 
 /**
  * POST /api/workers/email
@@ -13,7 +14,8 @@ import { env } from '@/lib/config';
  * arbitrary callers from triggering email sends.
  */
 export async function POST(req: Request) {
-  const bodyText = await req.text();
+  return withPublic(req, 'worker:qstash-signature', async () => {
+    const bodyText = await req.text();
 
   const isDev = process.env.NODE_ENV !== 'production';
 
@@ -52,4 +54,5 @@ export async function POST(req: Request) {
   await dispatchEmail(job);
 
   return Response.json({ ok: true });
+  });
 }

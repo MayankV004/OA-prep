@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { Contest } from '@/models/contest';
 import { syncContests, getMockUpcomingContests } from '@/lib/contests/aggregator';
+import { withPublic } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  try {
+  return withPublic(req, 'public:contests-catalog', async () => {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const platform = searchParams.get('platform');
@@ -62,11 +63,5 @@ export async function GET(req: NextRequest) {
         },
       }
     );
-  } catch (error: any) {
-    console.error('Failed to fetch contests:', error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'Failed to fetch contests' },
-      { status: 500 }
-    );
-  }
+  });
 }

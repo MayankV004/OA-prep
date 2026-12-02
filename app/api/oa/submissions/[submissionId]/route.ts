@@ -1,29 +1,15 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { AssessmentSubmission } from '@/models';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { withAuth } from '@/lib/auth';
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
-  try {
+  return withAuth(req, async ({ userId }) => {
     await dbConnect();
     const { submissionId } = await params;
-
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    const userId = session.user.id;
 
     const submission = await AssessmentSubmission.findOne({
       _id: submissionId,
@@ -76,11 +62,5 @@ export async function GET(
         patternDiagnostic: submission.patternDiagnostic || [],
       },
     });
-  } catch (error: any) {
-    console.error('Error fetching submission report:', error);
-    return NextResponse.json(
-      { success: false, message: 'Failed to load report' },
-      { status: 500 }
-    );
-  }
+  });
 }

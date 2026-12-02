@@ -5,6 +5,7 @@ import { OTPVerification, User } from '@/models';
 import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
+import { withPublic } from '@/lib/auth';
 
 const verifyOtpSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -12,7 +13,8 @@ const verifyOtpSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  try {
+  return withPublic(req, 'auth:otp-verify', async () => {
+    try {
     const rl = await checkRateLimit(req, {
       keyPrefix: 'otp-verify',
       max: 10,
@@ -98,4 +100,5 @@ export async function POST(req: NextRequest) {
     const message = err.errors?.[0]?.message || err.message || 'Failed to verify code';
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
+  });
 }

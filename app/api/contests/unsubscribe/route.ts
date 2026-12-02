@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { ContestSubscription } from '@/models/contestSubscription';
 import { env } from '@/lib/config';
+import { withPublic } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
+  return withPublic(req, 'public:token-unsubscribe', async () => {
+    const { searchParams } = new URL(req.url);
   const token = searchParams.get('token');
   const action = searchParams.get('action'); // 'resubscribe' or default 'unsubscribe'
   const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
@@ -142,11 +144,13 @@ export async function GET(req: NextRequest) {
   return new NextResponse(html, {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
+  });
 }
 
 // RFC 8058: One-Click Unsubscribe POST
 export async function POST(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
+  return withPublic(req, 'public:token-unsubscribe', async () => {
+    const { searchParams } = new URL(req.url);
   const token = searchParams.get('token');
 
   if (!token) {
@@ -161,4 +165,5 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ success: true, message: 'Unsubscribed successfully' });
+  });
 }

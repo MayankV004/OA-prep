@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server';
 import { traceSpan } from '@/lib/telemetry/tracer';
 import { recordAuthAttempt, recordHttpRequest } from '@/lib/telemetry/metrics';
 
+// @auth public: BetterAuth protocol endpoints (sign-in, sign-up, OAuth, session)
 const authHandler = toNextJsHandler(auth);
 
 export async function POST(req: NextRequest) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDynamicPlans } from '@/lib/payments';
 
+// @auth public: static/ISR public pricing catalog
 export const revalidate = 300;
 
 export async function GET() {

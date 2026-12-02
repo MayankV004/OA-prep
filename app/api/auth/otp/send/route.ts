@@ -6,6 +6,7 @@ import { sendOTPEmail } from '@/lib/email';
 import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
+import { withPublic } from '@/lib/auth';
 
 const sendOtpSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -13,7 +14,8 @@ const sendOtpSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  try {
+  return withPublic(req, 'auth:otp-send', async () => {
+    try {
     const rl = await checkRateLimit(req, {
       keyPrefix: 'otp-send',
       max: 5,
@@ -75,4 +77,5 @@ export async function POST(req: NextRequest) {
     const message = err.errors?.[0]?.message || err.message || 'Failed to send verification code';
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
+  });
 }

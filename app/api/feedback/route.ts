@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import dbConnect from '@/lib/db';
 import { Feedback } from '@/models/feedback';
-import { auth } from '@/lib/auth';
+import { auth, withPublic } from '@/lib/auth';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sendFeedbackNotificationEmail } from '@/lib/email';
 
@@ -18,7 +18,8 @@ const feedbackSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  try {
+  return withPublic(req, 'public:feedback-optional-session', async () => {
+    try {
     await dbConnect();
     const session = await auth.api.getSession({ headers: req.headers });
     const ip = getClientIp(req);
@@ -144,10 +145,11 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+  });
 }
 
 export async function GET(req: NextRequest) {
-  try {
+  return withPublic(req, 'public:feedback-optional-session', async () => {
     await dbConnect();
     const session = await auth.api.getSession({ headers: req.headers });
     const ip = getClientIp(req);
@@ -177,11 +179,5 @@ export async function GET(req: NextRequest) {
       remainingToday,
       submissions: mySubmissions,
     });
-  } catch (error: any) {
-    console.error('Error fetching feedback stats:', error);
-    return NextResponse.json(
-      { error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to fetch feedback stats' } },
-      { status: 500 }
-    );
-  }
+  });
 }

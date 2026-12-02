@@ -10,13 +10,14 @@ import {
   calculateCompositeScore,
 } from '@/lib/contests/user-fetchers';
 import { env } from '@/lib/config';
+import { withPublic } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
-  return handleUserSync(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleUserSync(req));
 }
 
 export async function POST(req: NextRequest) {
-  return handleUserSync(req);
+  return withPublic(req, 'cron:bearer-secret', () => handleUserSync(req));
 }
 
 async function handleUserSync(req: NextRequest) {

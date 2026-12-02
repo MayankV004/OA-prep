@@ -5,6 +5,7 @@ import { getDynamicPlans, type CheckoutPlanKey, type PaymentCurrency } from '@/l
 import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
+import { withPublic } from '@/lib/auth';
 
 const validatePromoSchema = z.object({
   code: z.string().min(1).max(50),
@@ -13,7 +14,8 @@ const validatePromoSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  try {
+  return withPublic(req, 'public:promo-validate-rate-limited', async () => {
+    try {
     const rl = await checkRateLimit(req, {
       keyPrefix: 'promo-validate',
       max: 15,
@@ -109,4 +111,5 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+  });
 }
