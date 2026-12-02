@@ -28,6 +28,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface PromoCodeRow {
   _id: string;
@@ -62,35 +65,17 @@ export default function AdminPromosPage() {
   const [maxRedemptions, setMaxRedemptions] = useState<string>('');
   const [expiresAt, setExpiresAt] = useState<string>('');
 
-  const { data, isLoading, error } = useQuery<{ data: PromoCodeRow[] }>({
-    queryKey: ['admin', 'promos', search, statusFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (search) params.set('q', search);
-      if (statusFilter !== 'all') params.set('status', statusFilter);
-
-      const res = await fetch(`/api/admin/promos?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch promo codes');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.promos<{ data: PromoCodeRow[] }>({ search, status: statusFilter })
+  );
 
   const createMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const res = await fetch('/api/admin/promos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Failed to create promo code');
-      return json;
-    },
+    mutationFn: (payload: any) => adminApi.createPromo(payload),
     onSuccess: () => {
       toast.success('Promo code created successfully!');
       setIsCreateOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ['admin', 'promos'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
     onError: (err: any) => {
       toast.error('Failed to create promo code', { description: err.message });
@@ -98,19 +83,11 @@ export default function AdminPromosPage() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      const res = await fetch(`/api/admin/promos/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Failed to toggle promo code');
-      return json;
-    },
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      adminApi.togglePromo(id, isActive),
     onSuccess: (_, variables) => {
       toast.success(variables.isActive ? 'Promo code activated' : 'Promo code deactivated');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'promos'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
     onError: (err: any) => {
       toast.error('Failed to update promo status', { description: err.message });
@@ -118,15 +95,10 @@ export default function AdminPromosPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/promos/${id}`, { method: 'DELETE' });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Failed to delete promo code');
-      return json;
-    },
+    mutationFn: (id: string) => adminApi.deletePromo(id),
     onSuccess: () => {
       toast.success('Promo code deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'promos'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
     onError: (err: any) => {
       toast.error('Failed to delete promo code', { description: err.message });

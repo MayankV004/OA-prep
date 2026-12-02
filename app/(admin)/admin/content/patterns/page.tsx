@@ -17,6 +17,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface Pattern {
   _id: string;
@@ -83,14 +86,9 @@ export default function AdminPatternsPage() {
   const isCreating = panelSlug === 'new';
   const isEditing = Boolean(panelSlug) && !isCreating;
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'patterns'],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/content/patterns`);
-      if (!res.ok) throw new Error('Failed to fetch');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.patterns<{ data?: Pattern[] }>()
+  );
 
   const patterns: Pattern[] = (data?.data || []).filter((p: any) =>
     p.title.toLowerCase().includes(search.toLowerCase())
@@ -98,15 +96,9 @@ export default function AdminPatternsPage() {
 
   // Full record for the row being edited — PUT is a full replace, so the form
   // has to be seeded from the server copy and sent back whole.
-  const { data: detail, isFetching: detailLoading } = useQuery<Pattern>({
-    queryKey: ['admin', 'patterns', panelSlug],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/content/patterns/${panelSlug}`);
-      if (!res.ok) throw new Error('Failed to load pattern');
-      return res.json();
-    },
-    enabled: isEditing,
-  });
+  const { data: detail, isFetching: detailLoading } = useQuery(
+    adminQueries.patternDetail<Pattern>(panelSlug ?? '', isEditing)
+  );
 
   const formKey = `${panelSlug ?? ''}:${isEditing ? detail?._id ?? 'loading' : 'new'}`;
   const baseForm = useMemo<PatternFormState>(() => {
@@ -155,20 +147,9 @@ export default function AdminPatternsPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(`/api/admin/content/patterns`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload()),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? 'Failed to create pattern');
-      }
-      return res.json();
-    },
+    mutationFn: () => adminApi.createPattern(buildPayload()),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'patterns'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.patterns() });
       toast.add('Pattern created', {
         description: form.title,
         type: 'success',
@@ -184,24 +165,14 @@ export default function AdminPatternsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: () =>
       // PUT is a full replace — carry the variations we fetched back untouched.
-      const res = await fetch(`/api/admin/content/patterns/${panelSlug}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...buildPayload(),
-          variations: detail?.variations ?? [],
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? 'Failed to save pattern');
-      }
-      return res.json();
-    },
+      adminApi.updatePattern(panelSlug!, {
+        ...buildPayload(),
+        variations: detail?.variations ?? [],
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'patterns'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.patterns() });
       toast.add('Pattern saved', { description: form.title, type: 'success' });
       closePanel();
     },
@@ -214,15 +185,9 @@ export default function AdminPatternsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (slug: string) => {
-      const res = await fetch(`/api/admin/content/patterns/${slug}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? 'Failed to delete pattern');
-      }
-    },
+    mutationFn: (slug: string) => adminApi.deletePattern(slug),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'patterns'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.patterns() });
       toast.add('Pattern deleted', { type: 'success' });
       setConfirming(null);
     },
@@ -238,10 +203,7 @@ export default function AdminPatternsPage() {
   const bulkDeleteMutation = useMutation({
     mutationFn: async (slugs: string[]) => {
       const results = await Promise.allSettled(
-        slugs.map(async (slug) => {
-          const res = await fetch(`/api/admin/content/patterns/${slug}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error(slug);
-        })
+        slugs.map((slug) => adminApi.deletePattern(slug))
       );
       return {
         succeeded: results.filter((r) => r.status === 'fulfilled').length,
@@ -249,7 +211,7 @@ export default function AdminPatternsPage() {
       };
     },
     onSuccess: ({ succeeded, failed }) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'patterns'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.patterns() });
       toast.add(`${succeeded} deleted, ${failed} failed`, {
         type: failed > 0 ? 'error' : 'success',
       });

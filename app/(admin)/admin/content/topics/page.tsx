@@ -16,6 +16,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface SubjectGroup {
   _id: string;
@@ -82,25 +85,14 @@ export default function AdminTopicsPage() {
   });
 
   // 1. Fetch Groups (Subjects and Advanced Tracks) with cache: 'no-store' to guarantee fresh data
-  const { data: subjects = [], isLoading: subjectsLoading } = useQuery<SubjectGroup[]>({
-    queryKey: ['admin', 'groups'],
-    queryFn: async () => {
-      const res = await fetch('/api/groups', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to fetch groups');
-      return res.json();
-    },
-  });
+  const { data: subjects = [], isLoading: subjectsLoading } = useQuery(
+    adminQueries.groups<SubjectGroup[]>()
+  );
 
   // 2. Fetch Topics
-  const { data: topicsResponse, isLoading: topicsLoading, error: topicsError } = useQuery<{ data: TopicNote[] }>({
-    queryKey: ['admin', 'topics', search],
-    queryFn: async () => {
-      const url = search ? `/api/admin/content/topics?q=${encodeURIComponent(search)}` : '/api/admin/content/topics';
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error('Failed to fetch topics');
-      return res.json();
-    },
-  });
+  const { data: topicsResponse, isLoading: topicsLoading, error: topicsError } = useQuery(
+    adminQueries.topics<{ data: TopicNote[] }>(search)
+  );
 
   const topics = topicsResponse?.data || [];
 
@@ -113,26 +105,10 @@ export default function AdminTopicsPage() {
 
   // Topic Save Mutation (Create / Update)
   const saveTopicMutation = useMutation({
-    mutationFn: async (payload: { id?: string; title: string; groupId: string; body: string }) => {
-      const isEdit = Boolean(payload.id);
-      const url = isEdit ? `/api/topics/${payload.id}` : '/api/admin/content/topics';
-      const method = isEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.error?.message || 'Failed to save topic note');
-      }
-
-      return res.json();
-    },
+    mutationFn: (payload: { id?: string; title: string; groupId: string; body: string }) =>
+      adminApi.saveTopic(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'topics'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.topics() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       toast.add(editingTopic ? 'Topic note updated' : 'Topic note created', { type: 'success' });
       setTopicSlideOverOpen(false);
@@ -145,12 +121,9 @@ export default function AdminTopicsPage() {
 
   // Topic Delete Mutation
   const deleteTopicMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/topics/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete topic note');
-    },
+    mutationFn: (id: string) => adminApi.deleteTopic(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'topics'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.topics() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       toast.add('Topic note deleted', { type: 'success' });
       setConfirmingDeleteTopic(null);
@@ -162,28 +135,12 @@ export default function AdminTopicsPage() {
 
   // Subject / Track Save Mutation
   const saveSubjectMutation = useMutation({
-    mutationFn: async (payload: { id?: string; name: string; slug?: string; kind?: string; description?: string }) => {
-      const isEdit = Boolean(payload.id);
-      const url = isEdit ? `/api/groups/${payload.id}` : '/api/groups';
-      const method = isEdit ? 'PATCH' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isEdit ? payload : { ...payload, kind: payload.kind || 'subject' }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.error?.message || 'Failed to save subject / track');
-      }
-
-      return res.json();
-    },
+    mutationFn: (payload: { id?: string; name: string; slug?: string; kind?: string; description?: string }) =>
+      adminApi.saveGroup(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'groups'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.groups() });
       queryClient.invalidateQueries({ queryKey: ['groups'] });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       toast.add(editingSubject ? 'Subject updated' : 'Subject created', {
         description: editingSubject ? 'Subject details updated successfully.' : 'Subject created. You can now add topic notes to this subject.',
@@ -199,14 +156,11 @@ export default function AdminTopicsPage() {
 
   // Subject Delete Mutation
   const deleteSubjectMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/groups/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete subject/track');
-    },
+    mutationFn: (id: string) => adminApi.deleteGroup(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'groups'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.groups() });
       queryClient.invalidateQueries({ queryKey: ['groups'] });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       toast.add('Subject deleted', { type: 'success' });
       setConfirmingDeleteSubject(null);
@@ -268,16 +222,7 @@ export default function AdminTopicsPage() {
 
     setUploadingImage(true);
     try {
-      const body = new FormData();
-      body.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body,
-      });
-
-      if (!res.ok) throw new Error('Image upload failed');
-      const { url } = await res.json();
+      const { url } = await adminApi.uploadFile(file);
       const imageMarkdown = `\n![${file.name.replace(/\.[^/.]+$/, '')}](${url})\n`;
 
       setTopicFormData((prev) => ({ ...prev, body: prev.body + imageMarkdown }));

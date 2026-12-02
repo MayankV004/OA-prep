@@ -24,6 +24,9 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { Heading, Metric, PageHeading, Text } from '@/components/ui/typography';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface UserDetail {
   _id: string;
@@ -68,27 +71,17 @@ export default function AdminUserDetailPage({
 
   const [confirming, setConfirming] = useState<PendingAction | null>(null);
 
-  const { data: user, isLoading } = useQuery<UserDetail>({
-    queryKey: ['admin', 'users', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/users/${id}`);
-      if (!res.ok) throw new Error('User not found');
-      return res.json();
-    },
-  });
+  const { data: user, isLoading } = useQuery(
+    adminQueries.userDetail<UserDetail>(id)
+  );
 
   const roleMutation = useMutation({
     mutationFn: async (role: 'admin' | 'user') => {
-      const res = await fetch(`/api/admin/users/${id}/role`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
-      });
-      if (!res.ok) throw new Error((await res.json()).error?.message || 'Failed to change role');
+      await adminApi.setUserRole(id, role);
       return role;
     },
     onSuccess: (role) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'users', id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.userDetail(id) });
       setConfirming(null);
       toast.add(role === 'admin' ? 'Promoted to admin' : 'Demoted to user', {
         description: `${user?.name ?? 'This account'} now has ${
@@ -106,16 +99,11 @@ export default function AdminUserDetailPage({
 
   const disableMutation = useMutation({
     mutationFn: async (disabled: boolean) => {
-      const res = await fetch(`/api/admin/users/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ disabled }),
-      });
-      if (!res.ok) throw new Error('Failed to update status');
+      await adminApi.setUserDisabled(id, disabled);
       return disabled;
     },
     onSuccess: (disabled) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'users', id] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.userDetail(id) });
       setConfirming(null);
       toast.add(disabled ? 'Account disabled' : 'Account enabled', {
         description: disabled
@@ -134,8 +122,7 @@ export default function AdminUserDetailPage({
   const deleteMutation = useMutation({
     mutationFn: async () => {
       // Confirmation is handled by ConfirmDialog before this runs.
-      const res = await fetch(`/api/admin/users/${id}?wipe=true`, { method: 'DELETE' });
-      if (!res.ok) throw new Error((await res.json()).error?.message || 'Failed to delete');
+      await adminApi.deleteUser(id, true);
       router.push('/admin');
     },
     onSuccess: () => {

@@ -16,6 +16,10 @@ import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
+import { ApiError } from '@/lib/api/client';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface Invite {
   _id: string;
@@ -61,14 +65,9 @@ export default function AdminInvitesPage() {
   const [composeOpen, setComposeOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<Invite | null>(null);
 
-  const { data, isLoading, error } = useQuery<unknown>({
-    queryKey: ['admin', 'invites', statusFilter],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/invites?status=${statusFilter}&limit=50`);
-      if (!res.ok) throw new Error('Failed to load');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.invites<unknown>(statusFilter)
+  );
 
   // BUGFIX: GET /api/admin/invites responds with a bare array (`return invites;`),
   // not `{ data: [...] }`. The previous `data?.data ?? []` read therefore always
@@ -100,19 +99,8 @@ export default function AdminInvitesPage() {
   };
 
   const sendInvite = useMutation({
-    mutationFn: async () => {
-      const res = await fetch('/api/admin/invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: name || undefined, role }),
-      });
-      if (!res.ok) {
-        throw new Error(
-          (await res.json().catch(() => null))?.error?.message ?? 'Failed to send invite'
-        );
-      }
-      return res.json();
-    },
+    mutationFn: () =>
+      adminApi.createInvite<Invite>({ email, name: name || undefined, role }),
     onSuccess: (invite: Invite) => {
       toast.add('Invite sent', {
         description: `${invite?.email ?? email} can now accept the invitation.`,
@@ -120,7 +108,7 @@ export default function AdminInvitesPage() {
       });
       resetCompose();
       setComposeOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['admin', 'invites'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
     },
     onError: (e: unknown) => {
       toast.add("Couldn't send invite", {
@@ -133,23 +121,19 @@ export default function AdminInvitesPage() {
   // TODO: backend — DELETE /api/admin/invites/[id] is not implemented; revoke currently 404s
   const revoke = useMutation({
     mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/invites/${id}`, { method: 'DELETE' });
-      // The route file does not exist, so this is a 404 today. Surface it instead
-      // of silently resolving, which is what made the broken button look like it
-      // had worked.
-      if (!res.ok) {
-        const message =
-          (await res.json().catch(() => null))?.error?.message ??
-          (res.status === 404
-            ? 'Revoke endpoint not found (404). This action is not available yet.'
-            : `Revoke failed (${res.status}).`);
-        throw new Error(message);
+      try {
+        await adminApi.revokeInvite(id);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          throw new Error('Revoke endpoint not found (404). This action is not available yet.');
+        }
+        throw err;
       }
     },
     onSuccess: () => {
       toast.add('Invite revoked', { type: 'success' });
       setRevokeTarget(null);
-      queryClient.invalidateQueries({ queryKey: ['admin', 'invites'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
     },
     onError: (e: unknown) => {
       toast.add("Couldn't revoke invite", {
@@ -163,10 +147,7 @@ export default function AdminInvitesPage() {
   const bulkRevoke = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(
-        ids.map(async (id) => {
-          const res = await fetch(`/api/admin/invites/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error(String(res.status));
-        })
+        ids.map((id) => adminApi.revokeInvite(id))
       );
       const succeeded = results.filter((r) => r.status === 'fulfilled').length;
       return { succeeded, failed: results.length - succeeded };
@@ -178,7 +159,7 @@ export default function AdminInvitesPage() {
           : undefined,
         type: failed ? 'error' : 'success',
       });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'invites'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
     },
     onError: (e: unknown) => {
       toast.add('Bulk revoke failed', {

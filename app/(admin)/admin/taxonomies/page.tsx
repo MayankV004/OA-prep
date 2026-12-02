@@ -15,6 +15,9 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface Taxonomy {
   _id: string;
@@ -66,16 +69,9 @@ export default function AdminTaxonomiesPage() {
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Taxonomy | null>(null);
 
-  const { data: taxonomies = [], isLoading, error } = useQuery<Taxonomy[]>({
-    queryKey: ['admin', 'taxonomies', kindFilter],
-    queryFn: async () => {
-      const url = kindFilter === 'all' ? '/api/admin/taxonomies' : `/api/admin/taxonomies?kind=${kindFilter}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Failed to fetch');
-      // The API returns an array directly because it returns await Taxonomy.find() inside withRole which does Response.json(result)
-      return res.json();
-    },
-  });
+  const { data: taxonomies = [], isLoading, error } = useQuery(
+    adminQueries.taxonomies<Taxonomy[]>(kindFilter)
+  );
 
   const rows = useMemo(() => {
     const list = Array.isArray(taxonomies) ? taxonomies : [];
@@ -90,24 +86,13 @@ export default function AdminTaxonomiesPage() {
   }, [taxonomies, search]);
 
   const createMutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch('/api/admin/taxonomies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newName, kind: newKind }),
-      });
-      if (!res.ok) {
-        throw new Error(
-          (await res.json().catch(() => null))?.error?.message ?? 'Failed to create'
-        );
-      }
-    },
+    mutationFn: () => adminApi.createTaxonomy({ name: newName, kind: newKind }),
     onSuccess: () => {
       toast.add('Taxonomy created', {
         description: `${newName} was added under ${KIND_LABEL[newKind] ?? newKind}.`,
         type: 'success',
       });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       setNewName('');
       setIsCreating(false);
     },
@@ -125,21 +110,11 @@ export default function AdminTaxonomiesPage() {
    * overwritten with a normalised copy of itself.
    */
   const updateMutation = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Record<string, unknown> }) => {
-      const res = await fetch(`/api/admin/taxonomies/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      if (!res.ok) {
-        throw new Error(
-          (await res.json().catch(() => null))?.error?.message ?? 'Failed to update'
-        );
-      }
-    },
+    mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) =>
+      adminApi.updateTaxonomy(id, patch),
     onSuccess: () => {
       toast.add('Taxonomy updated', { type: 'success' });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       setEditing(null);
       setEditForm(null);
     },
@@ -152,21 +127,14 @@ export default function AdminTaxonomiesPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/taxonomies/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        throw new Error(
-          (await res.json().catch(() => null))?.error?.message ?? `Archive failed (${res.status}).`
-        );
-      }
-    },
+    mutationFn: (id: string) => adminApi.archiveTaxonomy(id),
     onSuccess: () => {
       toast.add('Taxonomy archived', {
         description: 'It is hidden from pickers but existing references are kept.',
         type: 'success',
       });
       setArchiveTarget(null);
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
     },
     onError: (e: unknown) => {
       toast.add("Couldn't archive taxonomy", {
@@ -180,10 +148,7 @@ export default function AdminTaxonomiesPage() {
   const bulkArchive = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(
-        ids.map(async (id) => {
-          const res = await fetch(`/api/admin/taxonomies/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error(String(res.status));
-        })
+        ids.map((id) => adminApi.archiveTaxonomy(id))
       );
       const succeeded = results.filter((r) => r.status === 'fulfilled').length;
       return { succeeded, failed: results.length - succeeded };
@@ -192,7 +157,7 @@ export default function AdminTaxonomiesPage() {
       toast.add(`${succeeded} succeeded, ${failed} failed`, {
         type: failed ? 'error' : 'success',
       });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomies'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
     },
     onError: (e: unknown) => {
       toast.add('Bulk archive failed', {

@@ -28,6 +28,9 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 import { toast } from 'sonner';
 
 import { cn } from '@/lib/utils';
@@ -77,33 +80,24 @@ export default function RunnerOperationsPage() {
     success: boolean;
   } | null>(null);
 
-  const { data, isLoading, isRefetching, refetch } = useQuery<RunnerTelemetryResponse>({
-    queryKey: ['admin-system-runner'],
-    queryFn: async () => {
-      const res = await fetch('/api/admin/system/runner');
-      if (!res.ok) throw new Error('Failed to fetch runner telemetry');
-      return res.json();
-    },
+  const { data, isLoading, isRefetching, refetch } = useQuery({
+    ...adminQueries.runner<RunnerTelemetryResponse>(),
     refetchInterval: 15000,
   });
 
   const testExecutionMutation = useMutation({
-    mutationFn: async ({ language, code }: { language: string; code: string }) => {
-      const res = await fetch('/api/admin/system/runner', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language, code }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Execution failed');
-      }
-      return json;
-    },
+    mutationFn: (payload: { language: string; code: string }) =>
+      adminApi.benchmarkRunner<{
+        latencyMs: number;
+        stdout: string;
+        stderr: string;
+        exitCode: number;
+        success: boolean;
+      }>(payload),
     onSuccess: (data) => {
       setBenchmarkResult(data);
       toast.success(`Benchmark finished in ${data.latencyMs}ms`);
-      queryClient.invalidateQueries({ queryKey: ['admin-system-runner'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.runner() });
     },
     onError: (err: any) => {
       toast.error(err.message || 'Execution error');

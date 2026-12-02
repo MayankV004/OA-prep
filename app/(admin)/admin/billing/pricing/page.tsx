@@ -20,6 +20,9 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { CheckoutPlanKey } from '@/lib/payments/types';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface PricingPlanData {
   planKey: CheckoutPlanKey;
@@ -98,14 +101,9 @@ export default function AdminPricingPage() {
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<Partial<Record<CheckoutPlanKey, PricingPlanData>>>({});
 
-  const { data, isLoading } = useQuery<{ data: PricingPlanData[] }>({
-    queryKey: ['admin', 'pricing'],
-    queryFn: async () => {
-      const res = await fetch('/api/admin/pricing');
-      if (!res.ok) throw new Error('Failed to fetch pricing plans');
-      return res.json();
-    },
-  });
+  const { data, isLoading } = useQuery(
+    adminQueries.pricing<{ data: PricingPlanData[] }>()
+  );
 
   const plans = useMemo<Record<CheckoutPlanKey, PricingPlanData>>(() => {
     const merged: Record<CheckoutPlanKey, PricingPlanData> = { ...DEFAULT_PLANS };
@@ -136,16 +134,7 @@ export default function AdminPricingPage() {
   }, [data, drafts]);
 
   const savePlanMutation = useMutation({
-    mutationFn: async (plan: PricingPlanData) => {
-      const res = await fetch('/api/admin/pricing', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(plan),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Failed to update plan');
-      return json;
-    },
+    mutationFn: (plan: PricingPlanData) => adminApi.savePricingPlan(plan),
     onSuccess: (_, plan) => {
       toast.success(`Updated ${plan.name} pricing successfully`);
       setDrafts((prev) => {
@@ -153,8 +142,8 @@ export default function AdminPricingPage() {
         delete next[plan.planKey];
         return next;
       });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] });
-      queryClient.invalidateQueries({ queryKey: ['pricing'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.pricing() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pricing.plans() });
     },
     onError: (err: any) => {
       toast.error('Failed to update plan', { description: err.message });

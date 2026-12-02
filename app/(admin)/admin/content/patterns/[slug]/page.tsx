@@ -26,6 +26,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { Heading, Text } from '@/components/ui/typography';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 interface Problem {
@@ -134,37 +137,39 @@ function VariationPanel({ variation, patternSlug, onDeleteVariation }: {
   };
 
   const updateVar = useMutation({
-    mutationFn: async (form: typeof EMPTY_VARIATION) => {
-      const r = await fetch(`/api/admin/content/patterns/${patternSlug}/variations/${variation._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, important_details: form.important_details.split('\n').map(s => s.trim()).filter(Boolean) }) });
-      if (!r.ok) throw new Error('Failed');
-    },
+    mutationFn: (form: typeof EMPTY_VARIATION) =>
+      adminApi.updateVariation(patternSlug, variation._id, {
+        ...form,
+        important_details: form.important_details.split('\n').map((s) => s.trim()).filter(Boolean),
+      }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Variation updated', { type: 'success' }); setEditingVar(false); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
 
   const addP = useMutation({
-    mutationFn: async (form: ProblemFormData) => {
-      const r = await fetch(`/api/admin/content/patterns/${patternSlug}/variations/${variation._id}/problems`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, company_tags: form.company_tags.split(',').map(s => s.trim()).filter(Boolean) }) });
-      if (!r.ok) throw new Error('Failed');
-    },
+    mutationFn: (form: ProblemFormData) =>
+      adminApi.addVariationProblem(patternSlug, variation._id, {
+        ...form,
+        company_tags: form.company_tags.split(',').map((s) => s.trim()).filter(Boolean),
+      }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Problem added', { type: 'success' }); setAddingP(false); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
 
   const updateP = useMutation({
-    mutationFn: async ({ id, form }: { id: string; form: ProblemFormData }) => {
-      const r = await fetch(`/api/admin/content/patterns/${patternSlug}/variations/${variation._id}/problems`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problemId: id, ...form, company_tags: form.company_tags.split(',').map(s => s.trim()).filter(Boolean) }) });
-      if (!r.ok) throw new Error('Failed');
-    },
+    mutationFn: ({ id, form }: { id: string; form: ProblemFormData }) =>
+      adminApi.updateVariationProblem(patternSlug, variation._id, {
+        problemId: id,
+        ...form,
+        company_tags: form.company_tags.split(',').map((s) => s.trim()).filter(Boolean),
+      }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Problem updated', { type: 'success' }); setEditPId(null); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
 
   const delPMut = useMutation({
-    mutationFn: async (pid: string) => {
-      const r = await fetch(`/api/admin/content/patterns/${patternSlug}/variations/${variation._id}/problems?problemId=${pid}`, { method: 'DELETE' });
-      if (!r.ok) throw new Error('Failed');
-    },
+    mutationFn: (pid: string) =>
+      adminApi.deleteVariationProblem(patternSlug, variation._id, pid),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Problem deleted', { type: 'success' }); setDelP(null); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
@@ -262,41 +267,29 @@ export default function AdminPatternDetailPage() {
   const [delVarId, setDelVarId] = useState<string | null>(null);
   const [wipeConfirm, setWipeConfirm] = useState(false);
 
-  const qKey = ['admin', 'patterns', slug];
-  const { data, isLoading } = useQuery<Pattern>({
-    queryKey: qKey,
-    queryFn: async () => {
-      const r = await fetch(`/api/admin/content/patterns/${slug}`);
-      if (!r.ok) throw new Error('Failed');
-      return r.json();
-    },
-    enabled: !!slug,
-  });
+  const qKey = queryKeys.admin.patternDetail(slug);
+  const { data, isLoading } = useQuery(
+    adminQueries.patternDetail<Pattern>(slug, !!slug)
+  );
 
   const addVar = useMutation({
-    mutationFn: async (form: typeof EMPTY_VARIATION) => {
-      const r = await fetch(`/api/admin/content/patterns/${slug}/variations`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, important_details: form.important_details.split('\n').map(s => s.trim()).filter(Boolean) }) });
-      if (!r.ok) throw new Error('Failed to add variation');
-    },
+    mutationFn: (form: typeof EMPTY_VARIATION) =>
+      adminApi.addVariation(slug, {
+        ...form,
+        important_details: form.important_details.split('\n').map((s) => s.trim()).filter(Boolean),
+      }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Variation added', { type: 'success' }); setAddingVar(false); setVForm(EMPTY_VARIATION); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
 
   const delVar = useMutation({
-    mutationFn: async (id: string) => {
-      const r = await fetch(`/api/admin/content/patterns/${slug}/variations/${id}`, { method: 'DELETE' });
-      if (!r.ok) throw new Error('Failed');
-    },
+    mutationFn: (id: string) => adminApi.deleteVariation(slug, id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: qKey }); toast.add('Variation deleted', { type: 'success' }); setDelVarId(null); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });
 
   const wipeMut = useMutation({
-    mutationFn: async () => {
-      const r = await fetch('/api/admin/content/patterns/wipe', { method: 'DELETE', headers: { 'x-confirm-wipe': 'DELETE_ALL_PATTERNS' } });
-      if (!r.ok) throw new Error('Wipe failed');
-      return r.json();
-    },
+    mutationFn: () => adminApi.wipePatterns<{ deletedCount: number }>(),
     onSuccess: (d) => { toast.add('Wiped', { description: `Deleted ${d.deletedCount} pattern(s)`, type: 'success' }); setWipeConfirm(false); router.push('/admin/content/patterns'); },
     onError: (e: Error) => toast.add('Error', { description: e.message, type: 'error' }),
   });

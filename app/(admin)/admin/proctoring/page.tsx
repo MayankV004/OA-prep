@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PageHeading, Text, Metric } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
+import { adminQueries } from '@/lib/queries/admin';
 
 interface SubmissionItem {
   _id: string;
@@ -124,26 +125,17 @@ export default function AdminProctoringPage() {
   const [search, setSearch] = useState('');
   const [verdictFilter, setVerdictFilter] = useState<string>('all');
 
-  const { data, isLoading, error, refetch, isRefetching } = useQuery<{
-    data: SubmissionItem[];
-    stats: {
-      total: number;
-      flaggedCount: number;
-      suspiciousCount: number;
-      cleanCount: number;
-    };
-  }>({
-    queryKey: ['admin', 'proctoring', verdictFilter, search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '100' });
-      if (verdictFilter !== 'all') params.set('verdict', verdictFilter);
-      if (search) params.set('search', search);
-
-      const res = await fetch(`/api/admin/proctoring?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch proctoring sessions');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error, refetch, isRefetching } = useQuery(
+    adminQueries.proctoring<{
+      data: SubmissionItem[];
+      stats: {
+        total: number;
+        flaggedCount: number;
+        suspiciousCount: number;
+        cleanCount: number;
+      };
+    }>({ verdict: verdictFilter, search })
+  );
 
   const submissions = data?.data || [];
   const stats = data?.stats || {

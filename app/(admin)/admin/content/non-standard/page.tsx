@@ -17,6 +17,9 @@ import {
 import { toast } from 'sonner';
 
 import { cn } from '@/lib/utils';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,36 +77,21 @@ export default function AdminNonStandardPage() {
   const [notes, setNotes] = useState('');
   const [tagsInput, setTagsInput] = useState('');
 
-  const { data, isLoading, isRefetching, refetch } = useQuery({
-    queryKey: ['admin-non-standard', search, bucketFilter, diffFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (search) params.set('q', search);
-      if (bucketFilter !== 'all') params.set('bucket', bucketFilter);
-      if (diffFilter !== 'all') params.set('difficulty', diffFilter);
-      const res = await fetch(`/api/admin/content/non-standard?${params.toString()}`);
-      if (!res.ok) throw new Error('Failed to fetch non-standard problems');
-      return res.json();
-    },
-  });
+  const { data, isLoading, isRefetching, refetch } = useQuery(
+    adminQueries.nonStandard<{ problems?: NonStandardProblemRow[]; metrics?: any }>({
+      search,
+      bucket: bucketFilter,
+      difficulty: diffFilter,
+    })
+  );
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const isEdit = Boolean(editingId);
-      const res = await fetch('/api/admin/content/non-standard', {
-        method: isEdit ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isEdit ? { id: editingId, ...payload } : payload),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to save problem');
-      return json;
-    },
+    mutationFn: (payload: any) => adminApi.saveNonStandard(editingId, payload),
     onSuccess: () => {
       toast.success(editingId ? 'Problem updated' : 'Non-standard problem added');
       setIsDialogOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ['admin-non-standard'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.nonStandard() });
     },
     onError: (err: any) => {
       toast.error(err.message || 'Save failed');
@@ -111,16 +99,10 @@ export default function AdminNonStandardPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/content/non-standard?id=${id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error('Failed to delete problem');
-      return res.json();
-    },
+    mutationFn: (id: string) => adminApi.deleteNonStandard(id),
     onSuccess: () => {
       toast.success('Problem removed');
-      queryClient.invalidateQueries({ queryKey: ['admin-non-standard'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.nonStandard() });
     },
     onError: (err: any) => {
       toast.error(err.message || 'Delete failed');

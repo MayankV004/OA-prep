@@ -13,6 +13,9 @@ import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/toast';
 import { Metric, PageHeading, Text } from '@/components/ui/typography';
 import { DataTable, type Column } from '@/components/admin/DataTable';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface UserRow {
   _id: string;
@@ -76,16 +79,9 @@ export default function AdminUsersPage() {
     clear: () => void;
   } | null>(null);
 
-  const { data, isLoading, error } = useQuery<{ data: UserRow[] }>({
-    queryKey: ['admin', 'users', search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '100' });
-      if (search) params.set('q', search);
-      const res = await fetch(`/api/admin/users?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch users');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.users<{ data: UserRow[] }>(search, 100)
+  );
 
   const users = useMemo(() => data?.data ?? [], [data]);
   const activeCount = users.filter((u) => !u.disabled).length;
@@ -107,21 +103,11 @@ export default function AdminUsersPage() {
   const bulkMutation = useMutation({
     mutationFn: async ({ kind, ids }: { kind: BulkKind; ids: string[] }) => {
       const settled = await Promise.allSettled(
-        ids.map(async (id) => {
-          const res =
-            kind === 'delete'
-              ? await fetch(`/api/admin/users/${id}`, { method: 'DELETE' })
-              : await fetch(`/api/admin/users/${id}`, {
-                  method: 'PATCH',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ disabled: true }),
-                });
-
-          if (!res.ok) {
-            const body = await res.json().catch(() => null);
-            throw new Error(body?.error?.message ?? 'Request failed');
-          }
-        })
+        ids.map((id) =>
+          kind === 'delete'
+            ? adminApi.deleteUser(id)
+            : adminApi.setUserDisabled(id, true)
+        )
       );
 
       const succeeded = settled.filter((r) => r.status === 'fulfilled').length;
@@ -151,7 +137,7 @@ export default function AdminUsersPage() {
     },
     // Single invalidation once the whole batch has settled.
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.users() });
       bulk?.clear();
       setBulk(null);
     },

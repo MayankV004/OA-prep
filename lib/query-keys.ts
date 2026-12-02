@@ -108,23 +108,46 @@ export const queryKeys = {
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   admin: {
-    users: (search?: string) => ['admin', 'users', search ?? ''] as const,
+    users: (search?: string) =>
+      search !== undefined ? (['admin', 'users', search] as const) : (['admin', 'users'] as const),
     userDetail: (id: string) => ['admin', 'users', id] as const,
-    invites: () => ['admin', 'invites'] as const,
-    activity: (filters?: Record<string, string>) => ['admin', 'activity', filters ?? {}] as const,
+    invites: (status?: string) =>
+      status !== undefined ? (['admin', 'invites', status] as const) : (['admin', 'invites'] as const),
+    activity: (filters?: { kind?: string; from?: string; to?: string }) =>
+      filters !== undefined ? (['admin', 'activity', filters] as const) : (['admin', 'activity'] as const),
     metrics: () => ['admin', 'metrics'] as const,
-    billing: (plan?: string) => ['admin', 'billing', plan ?? 'all'] as const,
+    billing: (plan?: string) =>
+      plan !== undefined ? (['admin', 'billing', plan] as const) : (['admin', 'billing'] as const),
     pricing: () => ['admin', 'pricing'] as const,
-    promos: (filters?: Record<string, string>) => ['admin', 'promos', filters ?? {}] as const,
-    assessments: () => ['admin', 'assessments'] as const,
+    promos: (filters?: { search?: string; status?: string }) =>
+      filters !== undefined ? (['admin', 'promos', filters] as const) : (['admin', 'promos'] as const),
+    assessments: (filters?: { search?: string; difficulty?: string; pro?: string }) =>
+      filters !== undefined
+        ? (['admin', 'assessments', filters] as const)
+        : (['admin', 'assessments'] as const),
     assessmentDetail: (id: string) => ['admin', 'assessment', id] as const,
     patterns: () => ['admin', 'patterns'] as const,
     patternDetail: (slug: string) => ['admin', 'patterns', slug] as const,
     content: (type: string) => ['admin', 'content', type] as const,
-    topics: (groupId?: string) => ['admin', 'topics', groupId ?? 'all'] as const,
-    questions: (subjectId?: string) => ['admin', 'questions', subjectId ?? 'all'] as const,
-    feedback: () => ['admin', 'feedback'] as const,
-    proctoring: () => ['admin', 'proctoring'] as const,
+    groups: () => ['admin', 'groups'] as const,
+    topics: (search?: string) =>
+      search !== undefined ? (['admin', 'topics', search] as const) : (['admin', 'topics'] as const),
+    questions: (search?: string) =>
+      search !== undefined ? (['admin', 'questions', search] as const) : (['admin', 'questions'] as const),
+    cheatsheets: (search?: string) =>
+      search !== undefined ? (['admin', 'cheatsheets', search] as const) : (['admin', 'cheatsheets'] as const),
+    problems: (filters?: { search?: string; kind?: string; pattern?: string }) =>
+      filters !== undefined ? (['admin', 'problems', filters] as const) : (['admin', 'problems'] as const),
+    nonStandard: (filters?: { search?: string; bucket?: string; difficulty?: string }) =>
+      filters !== undefined
+        ? (['admin', 'non-standard', filters] as const)
+        : (['admin', 'non-standard'] as const),
+    taxonomies: (kind?: string) =>
+      kind !== undefined ? (['admin', 'taxonomies', kind] as const) : (['admin', 'taxonomies'] as const),
+    feedback: (filters?: { type?: string; status?: string; search?: string }) =>
+      filters !== undefined ? (['admin', 'feedback', filters] as const) : (['admin', 'feedback'] as const),
+    proctoring: (filters?: { verdict?: string; search?: string }) =>
+      filters !== undefined ? (['admin', 'proctoring', filters] as const) : (['admin', 'proctoring'] as const),
     proctoringDetail: (id: string) => ['admin', 'proctoring', id] as const,
     runner: () => ['admin', 'runner'] as const,
   },

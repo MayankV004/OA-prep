@@ -28,6 +28,9 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 import { Label } from '@/components/ui/label';
 import { FeedbackItemDTO as FeedbackItem } from '@/types/feedback';
 
@@ -68,30 +71,20 @@ export default function AdminFeedbackPage() {
   const [adminNotes, setAdminNotes] = useState('');
   const [updateStatus, setUpdateStatus] = useState<string>('resolved');
 
-  const { data, isLoading, refetch, isRefetching } = useQuery<{
-    items: FeedbackItem[];
-    stats: {
-      total: number;
-      pendingCount: number;
-      bugCount: number;
-      feedbackCount: number;
-    };
-  }>({
-    queryKey: ['admin', 'feedback', typeFilter, statusFilter, search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '100' });
-      if (typeFilter !== 'all') params.set('type', typeFilter);
-      if (statusFilter !== 'all') params.set('status', statusFilter);
-      if (search) params.set('search', search);
-
-      const res = await fetch(`/api/admin/feedback?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch feedback reports');
-      return res.json();
-    },
-  });
+  const { data, isLoading, refetch, isRefetching } = useQuery(
+    adminQueries.feedback<{
+      items: FeedbackItem[];
+      stats: {
+        total: number;
+        pendingCount: number;
+        bugCount: number;
+        feedbackCount: number;
+      };
+    }>({ type: typeFilter, status: statusFilter, search })
+  );
 
   const updateMutation = useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       id,
       status,
       adminNotes,
@@ -99,22 +92,10 @@ export default function AdminFeedbackPage() {
       id: string;
       status: string;
       adminNotes?: string;
-    }) => {
-      const res = await fetch(`/api/admin/feedback/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, adminNotes }),
-      });
-
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message || 'Failed to update feedback');
-      }
-      return res.json();
-    },
+    }) => adminApi.updateFeedback(id, { status, adminNotes }),
     onSuccess: () => {
       toast.add('Feedback updated!', { type: 'success' });
-      queryClient.invalidateQueries({ queryKey: ['admin', 'feedback'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.feedback() });
       setSelectedItem(null);
     },
     onError: (err: any) => {

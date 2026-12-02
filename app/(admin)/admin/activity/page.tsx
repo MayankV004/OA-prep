@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Metric, PageHeading, Text } from '@/components/ui/typography';
 import { DataTable, type Column } from '@/components/admin/DataTable';
+import { adminQueries } from '@/lib/queries/admin';
 
 interface ActivityRow {
   _id: string;
@@ -57,18 +58,13 @@ export default function AdminActivityPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
-  const { data, isLoading, error } = useQuery<{ data: ActivityRow[] }>({
-    queryKey: ['admin', 'activity', kindFilter, from, to],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '100' });
-      if (kindFilter) params.set('kind', kindFilter);
-      if (from) params.set('from', from);
-      if (to) params.set('to', to);
-      const res = await fetch(`/api/admin/activity?${params}`);
-      if (!res.ok) throw new Error('Failed');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.activity<{ data: ActivityRow[] }>({
+      kind: kindFilter,
+      from,
+      to,
+    })
+  );
 
   const rows = data?.data ?? [];
   const distinctKinds = new Set(rows.map((row) => row.kind)).size;

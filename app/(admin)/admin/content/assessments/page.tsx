@@ -18,6 +18,9 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface AssessmentRow {
   _id: string;
@@ -56,30 +59,19 @@ export default function AdminAssessmentsPage() {
   const [difficultyFilter, setDifficultyFilter] = useState('all');
   const [proFilter, setProFilter] = useState('all');
 
-  const { data, isLoading, error } = useQuery<{ data: AssessmentRow[] }>({
-    queryKey: ['admin', 'assessments', search, difficultyFilter, proFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (search) params.set('q', search);
-      if (difficultyFilter !== 'all') params.set('difficulty', difficultyFilter);
-      if (proFilter === 'pro') params.set('isProOnly', 'true');
-      if (proFilter === 'free') params.set('isProOnly', 'false');
-
-      const res = await fetch(`/api/admin/assessments?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch assessments');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.assessments<{ data: AssessmentRow[] }>({
+      search,
+      difficulty: difficultyFilter,
+      pro: proFilter,
+    })
+  );
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/assessments/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete assessment');
-      return res.json();
-    },
+    mutationFn: (id: string) => adminApi.deleteAssessment(id),
     onSuccess: () => {
       toast.success('Assessment removed successfully');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'assessments'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.assessments() });
     },
     onError: (err: any) => {
       toast.error('Failed to delete assessment', { description: err.message });

@@ -15,6 +15,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
+import { cheatsheetsApi } from '@/lib/api/cheatsheets';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 
 interface Cheatsheet {
   _id: string;
@@ -51,34 +54,17 @@ export default function AdminCheatsheetsPage() {
     clear: () => void;
   } | null>(null);
 
-  const { data, isLoading, error } = useQuery<{ data: Cheatsheet[] }>({
-    queryKey: ['admin', 'cheatsheets', search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '50' });
-      if (search) params.set('q', search);
-      const res = await fetch(`/api/admin/content/cheatsheets?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.cheatsheets<{ data: Cheatsheet[] }>(search)
+  );
 
   const cheatsheets = data?.data || [];
 
   const createMutation = useMutation({
-    mutationFn: async (payload: { title: string; slug?: string; body?: string; tags?: string[] }) => {
-      const res = await fetch('/api/cheatsheets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const bodyRes = await res.json().catch(() => null);
-        throw new Error(bodyRes?.error?.message || 'Failed to create cheat sheet');
-      }
-      return res.json();
-    },
+    mutationFn: (payload: { title: string; slug?: string; body?: string; tags?: string[] }) =>
+      cheatsheetsApi.create(payload),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'cheatsheets'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.cheatsheets() });
       toast.add('Cheat sheet created', { description: `"${created.title}" saved successfully`, type: 'success' });
       setCreateOpen(false);
       setTitle('');
@@ -112,15 +98,9 @@ export default function AdminCheatsheetsPage() {
   };
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/cheatsheets/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const bodyRes = await res.json().catch(() => null);
-        throw new Error(bodyRes?.error?.message ?? 'Failed to delete cheat sheet');
-      }
-    },
+    mutationFn: (id: string) => cheatsheetsApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'cheatsheets'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.cheatsheets() });
       toast.add('Cheat sheet deleted', { type: 'success' });
       setConfirming(null);
     },
@@ -135,10 +115,7 @@ export default function AdminCheatsheetsPage() {
   const bulkDeleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(
-        ids.map(async (id) => {
-          const res = await fetch(`/api/cheatsheets/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error(id);
-        })
+        ids.map((id) => cheatsheetsApi.delete(id))
       );
       return {
         succeeded: results.filter((r) => r.status === 'fulfilled').length,
@@ -146,7 +123,7 @@ export default function AdminCheatsheetsPage() {
       };
     },
     onSuccess: ({ succeeded, failed }) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'cheatsheets'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.cheatsheets() });
       toast.add(`${succeeded} deleted, ${failed} failed`, {
         type: failed > 0 ? 'error' : 'success',
       });

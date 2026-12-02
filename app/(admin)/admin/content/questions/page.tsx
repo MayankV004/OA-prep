@@ -15,6 +15,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { groupQueries } from '@/lib/queries/content';
+import { queryKeys } from '@/lib/query-keys';
 
 interface Question {
   _id: string;
@@ -81,34 +85,22 @@ export default function AdminQuestionsPage() {
   const [formAnswer, setFormAnswer] = useState('');
 
   // Fetch Subject Groups
-  const { data: groups = [] } = useQuery<Group[]>({
-    queryKey: ['groups', 'subject'],
-    queryFn: async () => {
-      const res = await fetch('/api/groups?kind=subject');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
+  const { data: groups = [] } = useQuery(
+    groupQueries.byKind<Group[]>('subject')
+  );
 
   const subjectMap = new Map(groups.map((g) => [g._id, g.name]));
 
   // Fetch Questions
-  const { data, isLoading, error } = useQuery<{ data: Question[] }>({
-    queryKey: ['admin', 'questions', search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '100' });
-      if (search) params.set('q', search);
-      const res = await fetch(`/api/admin/content/questions?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch questions');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.questions<{ data: Question[] }>(search)
+  );
 
   const questions = data?.data || [];
 
   // Create Question Mutation
   const createMutation = useMutation({
-    mutationFn: async (payload: {
+    mutationFn: (payload: {
       question: string;
       subjectId: string;
       difficulty: 'Easy' | 'Medium' | 'Hard';
@@ -117,20 +109,9 @@ export default function AdminQuestionsPage() {
       keyPoints: string[];
       answer: string;
       isSystem: boolean;
-    }) => {
-      const res = await fetch('/api/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message || 'Failed to create question');
-      }
-      return res.json();
-    },
+    }) => adminApi.createQuestion(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.questions() });
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       toast.add('Question created successfully', { type: 'success' });
       setCreateOpen(false);
@@ -186,15 +167,9 @@ export default function AdminQuestionsPage() {
   };
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/questions/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? 'Failed to delete question');
-      }
-    },
+    mutationFn: (id: string) => adminApi.deleteQuestion(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.questions() });
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       toast.add('Question deleted', { type: 'success' });
       setConfirming(null);
@@ -210,10 +185,7 @@ export default function AdminQuestionsPage() {
   const bulkDeleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {
       const results = await Promise.allSettled(
-        ids.map(async (id) => {
-          const res = await fetch(`/api/questions/${id}`, { method: 'DELETE' });
-          if (!res.ok) throw new Error(id);
-        })
+        ids.map((id) => adminApi.deleteQuestion(id))
       );
       return {
         succeeded: results.filter((r) => r.status === 'fulfilled').length,
@@ -221,7 +193,7 @@ export default function AdminQuestionsPage() {
       };
     },
     onSuccess: ({ succeeded, failed }) => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.questions() });
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       toast.add(`${succeeded} deleted, ${failed} failed`, {
         type: failed > 0 ? 'error' : 'success',

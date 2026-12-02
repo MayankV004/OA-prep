@@ -28,6 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -152,15 +154,9 @@ export default function AdminAssessmentEditorPage({
   const [rawTxtInput, setRawTxtInput] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: existingData, isLoading } = useQuery({
-    queryKey: ['admin', 'assessment', id],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/assessments/${id}`);
-      if (!res.ok) throw new Error('Failed to load assessment');
-      return res.json();
-    },
-    enabled: !isNew,
-  });
+  const { data: existingData, isLoading } = useQuery(
+    adminQueries.assessmentDetail<{ assessment?: any }>(id, !isNew)
+  );
 
   const initialFormData = useMemo<AssessmentFormData>(() => {
     if (!existingData?.assessment) return DEFAULT_ASSESSMENT_FORM;
@@ -201,20 +197,8 @@ export default function AdminAssessmentEditorPage({
   };
 
   const saveMutation = useMutation({
-    mutationFn: async (payload: AssessmentFormData) => {
-      const url = isNew ? '/api/admin/assessments' : `/api/admin/assessments/${id}`;
-      const method = isNew ? 'POST' : 'PUT';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Failed to save assessment');
-      return json;
-    },
+    mutationFn: (payload: AssessmentFormData) =>
+      adminApi.saveAssessment(isNew ? null : id, payload),
     onSuccess: () => {
       toast.success(isNew ? 'Company OA created successfully!' : 'Company OA updated successfully!');
       router.push('/admin/content/assessments');

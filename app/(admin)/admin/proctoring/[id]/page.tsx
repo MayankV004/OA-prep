@@ -27,6 +27,9 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -100,12 +103,12 @@ export default function ProctoringDetailPage() {
   const [decisionVerdict, setDecisionVerdict] = useState<'clean' | 'suspicious' | 'flagged'>('flagged');
   const [adminNotes, setAdminNotes] = useState('');
 
-  const { data, isLoading, error } = useQuery<{ data: SubmissionDetail }>({
-    queryKey: ['admin', 'proctoring', params.id],
+  const { data, isLoading, error } = useQuery({
+    ...adminQueries.proctoringDetail<{ data: SubmissionDetail }>(params.id as string),
     queryFn: async () => {
-      const res = await fetch(`/api/admin/proctoring/${params.id}`);
-      if (!res.ok) throw new Error('Failed to load session audit');
-      const json = await res.json();
+      const json = await adminApi.getProctoringSession<{ data: SubmissionDetail }>(
+        params.id as string
+      );
       if (json.data) {
         setDecisionVerdict(json.data.integrityVerdict || 'flagged');
         setAdminNotes(json.data.activityAnalysisNarrative || '');
@@ -115,17 +118,10 @@ export default function ProctoringDetailPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (payload: { integrityVerdict: string; adminNotes: string }) => {
-      const res = await fetch(`/api/admin/proctoring/${params.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('Failed to save adjudication');
-      return res.json();
-    },
+    mutationFn: (payload: { integrityVerdict: string; adminNotes: string }) =>
+      adminApi.adjudicateProctoring(params.id as string, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'proctoring'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.proctoring() });
       toast.add('Adjudication Saved', {
         description: `Candidate status updated to "${decisionVerdict.toUpperCase()}".`,
         type: 'success',

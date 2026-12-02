@@ -11,6 +11,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
+import { adminQueries } from '@/lib/queries/admin';
 
 interface Problem {
   _id: string;
@@ -59,19 +60,13 @@ export default function AdminProblemsPage() {
   const [kindFilter, setKindFilter] = useState('all');
   const [patternFilter, setPatternFilter] = useState('all');
 
-  const { data, isLoading, error } = useQuery<{ data: Problem[] }>({
-    queryKey: ['admin', 'problems', search, kindFilter, patternFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: 'all' });
-      if (search) params.set('q', search);
-      if (kindFilter !== 'all') params.set('kind', kindFilter);
-      if (patternFilter !== 'all') params.set('pattern', patternFilter);
-      // Hit the admin global content API
-      const res = await fetch(`/api/admin/content/problems?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.problems<{ data: Problem[] }>({
+      search,
+      kind: kindFilter,
+      pattern: patternFilter,
+    })
+  );
 
   const problems = data?.data || [];
   const columns: Column<Problem>[] = [

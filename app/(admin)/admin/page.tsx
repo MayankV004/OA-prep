@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { adminQueries } from '@/lib/queries/admin';
 import {
   format,
   formatDistanceToNow,
@@ -155,16 +156,9 @@ const SIGNUP_WEEKS = 8;
 export default function AdminDashboard() {
   const [search, setSearch] = useState('');
 
-  const { data, isLoading, error } = useQuery<{ data: UserRow[] }>({
-    queryKey: ['admin', 'users', search],
-    queryFn: async () => {
-      const params = new URLSearchParams({ limit: '50' });
-      if (search) params.set('q', search);
-      const res = await fetch(`/api/admin/users?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch users');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.users<{ data: UserRow[] }>(search, 50)
+  );
 
   const users = data?.data ?? [];
   const totalUsers = users.length;

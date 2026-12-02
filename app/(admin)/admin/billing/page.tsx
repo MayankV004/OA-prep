@@ -20,6 +20,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Metric, PageHeading, Text } from '@/components/ui/typography';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
 import {
   Dialog,
   DialogContent,
@@ -91,38 +94,22 @@ export default function AdminBillingPage() {
   const [grantPlan, setGrantPlan] = useState<'pro_monthly' | 'pro_annual' | 'oa_pass'>('pro_monthly');
   const [grantDurationDays, setGrantDurationDays] = useState(30);
 
-  const { data, isLoading, error } = useQuery<BillingApiResponse>({
-    queryKey: ['admin', 'billing', planFilter],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (planFilter !== 'all') params.set('plan', planFilter);
-      const res = await fetch(`/api/admin/billing?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch billing data');
-      return res.json();
-    },
-  });
+  const { data, isLoading, error } = useQuery(
+    adminQueries.billing<BillingApiResponse>(planFilter)
+  );
 
   const grantMutation = useMutation({
-    mutationFn: async (payload: {
+    mutationFn: (payload: {
       userId: string;
       action: 'grant' | 'revoke';
       plan?: string;
       durationDays?: number;
-    }) => {
-      const res = await fetch('/api/admin/billing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Operation failed');
-      return json;
-    },
+    }) => adminApi.grantSubscription<{ message?: string }>(payload),
     onSuccess: (res) => {
       toast.success(res.message || 'Updated subscription status');
       setIsGrantOpen(false);
       setGrantUserId('');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'billing'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.billing() });
     },
     onError: (err: any) => {
       toast.error('Action failed', { description: err.message });
