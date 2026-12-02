@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { groupQueries } from '@/lib/queries/content';
 import Link from 'next/link';
 import { motion, type Variants } from 'motion/react';
 import {
@@ -149,14 +150,7 @@ export default function AdvancedPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const { data: groups = [], isLoading } = useQuery<Group[]>({
-    queryKey: ['groups', 'advanced'],
-    queryFn: async () => {
-      const res = await fetch('/api/groups?kind=advanced');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
+  const { data: groups = [], isLoading } = useQuery(groupQueries.byKind<Group[]>('advanced'));
 
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return groups;

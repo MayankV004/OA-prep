@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { problemQueries } from '@/lib/queries/problems';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
@@ -115,13 +116,8 @@ export default function NonStandardPage() {
 
   const categories = useMemo(() => getNonStandardCategories(), []);
 
-  const { data: progress = [] } = useQuery<Stat[]>({
-    queryKey: ['problems', 'progress', 'nonstandard'],
-    queryFn: async () => {
-      const res = await fetch('/api/problems/progress?kind=nonstandard');
-      if (!res.ok) return [];
-      return res.json();
-    },
+  const { data: progress = [] } = useQuery({
+    ...problemQueries.progressStats('nonstandard'),
     staleTime: 15_000,
   });
 

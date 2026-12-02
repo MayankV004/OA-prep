@@ -26,27 +26,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
-import { SubjectFlashcardStats } from '@/types/interview';
+import { groupQueries, questionQueries } from '@/lib/queries/content';
+import { SubjectFlashcardStats, StatsApiResponse } from '@/types/interview';
 
 interface Group {
   _id: string;
   name: string;
   slug: string;
   description?: string;
-}
-
-interface OverallStats {
-  totalQuestions: number;
-  totalMastered: number;
-  totalDue: number;
-  totalBookmarked: number;
-  masteryPercentage: number;
-}
-
-interface StatsApiResponse {
-  overall: OverallStats;
-  subjects: SubjectFlashcardStats[];
 }
 
 const SUBJECT_META: Record<
@@ -233,26 +220,12 @@ export default function InterviewPage() {
   }, []);
 
   // Fetch subject groups
-  const { data: groups = [], isLoading: isGroupsLoading } = useQuery<Group[]>({
-    queryKey: queryKeys.groups.byKind('subject'),
-    queryFn: async () => {
-      const res = await fetch('/api/groups?kind=subject');
-      if (!res.ok) return [];
-      return res.json();
-    },
-    staleTime: STALE_TIMES.static,
-  });
+  const { data: groups = [], isLoading: isGroupsLoading } = useQuery(
+    groupQueries.byKind<Group[]>('subject')
+  );
 
   // Fetch stats
-  const { data: statsData, isLoading: isStatsLoading } = useQuery<StatsApiResponse>({
-    queryKey: queryKeys.questions.stats(),
-    queryFn: async () => {
-      const res = await fetch('/api/questions/stats');
-      if (!res.ok) return { overall: { totalQuestions: 0, totalMastered: 0, totalDue: 0, totalBookmarked: 0, masteryPercentage: 0 }, subjects: [] };
-      return res.json();
-    },
-    staleTime: STALE_TIMES.userFast,
-  });
+  const { data: statsData, isLoading: isStatsLoading } = useQuery(questionQueries.stats());
 
   const subjectStatsMap = useMemo(() => {
     const map = new Map<string, SubjectFlashcardStats>();

@@ -86,14 +86,42 @@ export const queryKeys = {
   oa: {
     assessments: () => ['oa', 'assessments'] as const,
     detail: (slug: string) => ['oa', slug] as const,
+    submission: (submissionId: string) => ['oa', 'submission', submissionId] as const,
+  },
+
+  // ── Search & Feedback & Profile ──────────────────────────────────────────
+  search: {
+    query: (q: string, kind: string = 'all') => ['search', q, kind] as const,
+  },
+  feedback: {
+    status: () => ['feedback', 'status'] as const,
+  },
+  profile: {
+    me: () => ['profile', 'me'] as const,
+    activity: (page: number = 1) => ['activity', page] as const,
   },
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   admin: {
-    users: () => ['admin', 'users'] as const,
+    users: (search?: string) => ['admin', 'users', search ?? ''] as const,
+    userDetail: (id: string) => ['admin', 'users', id] as const,
     invites: () => ['admin', 'invites'] as const,
-    activity: () => ['admin', 'activity'] as const,
+    activity: (filters?: Record<string, string>) => ['admin', 'activity', filters ?? {}] as const,
     metrics: () => ['admin', 'metrics'] as const,
+    billing: (plan?: string) => ['admin', 'billing', plan ?? 'all'] as const,
+    pricing: () => ['admin', 'pricing'] as const,
+    promos: (filters?: Record<string, string>) => ['admin', 'promos', filters ?? {}] as const,
+    assessments: () => ['admin', 'assessments'] as const,
+    assessmentDetail: (id: string) => ['admin', 'assessment', id] as const,
+    patterns: () => ['admin', 'patterns'] as const,
+    patternDetail: (slug: string) => ['admin', 'patterns', slug] as const,
+    content: (type: string) => ['admin', 'content', type] as const,
+    topics: (groupId?: string) => ['admin', 'topics', groupId ?? 'all'] as const,
+    questions: (subjectId?: string) => ['admin', 'questions', subjectId ?? 'all'] as const,
+    feedback: () => ['admin', 'feedback'] as const,
+    proctoring: () => ['admin', 'proctoring'] as const,
+    proctoringDetail: (id: string) => ['admin', 'proctoring', id] as const,
+    runner: () => ['admin', 'runner'] as const,
   },
 } as const;
 

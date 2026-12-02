@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { FeedbackModal } from '@/components/feedback/FeedbackModal';
 import { useToast } from '@/components/ui/toast';
+import { feedbackApi } from '@/lib/api/feedback';
 import { cn } from '@/lib/utils';
 
 const FAQS = [
@@ -75,24 +76,15 @@ export function ContactPageClient() {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'feedback',
-          title: subject,
-          description: message,
-          name,
-          email,
-          category: 'contact_page',
-          pageUrl: typeof window !== 'undefined' ? window.location.href : '/contact',
-        }),
+      await feedbackApi.submit({
+        type: 'feedback',
+        title: subject,
+        description: message,
+        name,
+        email,
+        category: 'contact_page',
+        pageUrl: typeof window !== 'undefined' ? window.location.href : '/contact',
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || 'Failed to send message');
-      }
 
       setSubmitted(true);
       toast.add('Message sent successfully!', {

@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
+import { feedbackApi } from '@/lib/api/feedback';
 
 const emptySubscribe = () => () => {};
 
@@ -49,8 +50,8 @@ export default function FeedbackPage() {
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch('/api/feedback')
-      .then((res) => (res.ok ? res.json() : null))
+    feedbackApi
+      .getStatus()
       .then((data) => {
         if (data && typeof data.remainingToday === 'number') {
           setRemainingToday(data.remainingToday);
@@ -65,25 +66,16 @@ export default function FeedbackPage() {
     setErrorMessage('');
 
     try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type,
-          title,
-          description,
-          category,
-          severity: type === 'bug' ? severity : undefined,
-          email: email || session?.user?.email,
-          name: name || session?.user?.name,
-          pageUrl: pageUrl || (typeof window !== 'undefined' ? window.location.href : ''),
-        }),
+      const data = await feedbackApi.submit({
+        type,
+        title,
+        description,
+        category,
+        severity: type === 'bug' ? severity : undefined,
+        email: email || session?.user?.email,
+        name: name || session?.user?.name,
+        pageUrl: pageUrl || (typeof window !== 'undefined' ? window.location.href : ''),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || 'Failed to submit report');
-      }
 
       setSubmitted(true);
       if (typeof data.remainingToday === 'number') {

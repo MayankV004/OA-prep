@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { problemsApi } from '@/lib/api/problems';
 import { Badge } from '@/components/ui/badge';
 import { Check, ExternalLink, Star, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -47,13 +48,7 @@ export function ProblemRow({ problem, index = 0, queryKey, onNotesClick }: Probl
 
   const toggleMutation = useMutation({
     mutationFn: async (completed: boolean) => {
-      const res = await fetch(`/api/problems/${problem._id}/completion`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ completed }),
-      });
-      if (!res.ok) throw new Error('Failed to update');
-      return res.json();
+      return problemsApi.toggleCompletion(problem._id, completed);
     },
     onMutate: async (completed) => {
       await queryClient.cancelQueries({ queryKey });
@@ -76,13 +71,7 @@ export function ProblemRow({ problem, index = 0, queryKey, onNotesClick }: Probl
 
   const revisionMutation = useMutation({
     mutationFn: async (revision: boolean) => {
-      const res = await fetch('/api/problems/revision', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId: problem._id, revision }),
-      });
-      if (!res.ok) throw new Error('Failed to update revision');
-      return res.json();
+      return problemsApi.updateRevision({ problemId: problem._id, revision });
     },
     onMutate: async (revision) => {
       await queryClient.cancelQueries({ queryKey });

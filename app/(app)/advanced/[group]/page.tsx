@@ -2,6 +2,7 @@
 
 import { use, useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { groupQueries, topicQueries } from '@/lib/queries/content';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -52,26 +53,14 @@ export default function AdvancedGroupPage({ params }: { params: Promise<{ group:
   const [topicSearch, setTopicSearch] = useState('');
 
   // 1. Fetch Advanced Track by slug
-  const { data: group, isLoading: groupLoading } = useQuery<AdvancedGroup>({
-    queryKey: ['group', slug],
-    queryFn: async () => {
-      const res = await fetch(`/api/groups/${slug}`);
-      if (!res.ok) throw new Error('Track not found');
-      return res.json();
-    },
-  });
+  const { data: group, isLoading: groupLoading } = useQuery(
+    groupQueries.detail<AdvancedGroup>(slug)
+  );
 
   // 2. Fetch Topic notes under this Track
-  const { data: topicsData, isLoading: topicsLoading } = useQuery<{ data?: TopicNote[] } | TopicNote[]>({
-    queryKey: ['topics', group?._id || slug],
-    queryFn: async () => {
-      const targetId = group?._id || slug;
-      const res = await fetch(`/api/topics?groupId=${targetId}`);
-      if (!res.ok) return { data: [] };
-      return res.json();
-    },
-    enabled: Boolean(group?._id || slug),
-  });
+  const { data: topicsData, isLoading: topicsLoading } = useQuery(
+    topicQueries.byGroup<{ data?: TopicNote[] } | TopicNote[]>(group?._id || slug)
+  );
 
   const topics: TopicNote[] = useMemo(() => {
     return Array.isArray(topicsData)

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { problemsApi } from '@/lib/api/problems';
 import Link from 'next/link';
 import { motion, type Variants } from 'motion/react';
 import {
@@ -173,11 +174,7 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: an
 
   const { data: progressResponse } = useQuery<any>({
     queryKey: ['problems', 'progress', 'pattern'],
-    queryFn: async () => {
-      const res = await fetch('/api/problems/progress?kind=pattern');
-      if (!res.ok) return [];
-      return res.json();
-    },
+    queryFn: () => problemsApi.getProgressRaw<any>('pattern'),
     staleTime: 15_000,
   });
 

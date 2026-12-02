@@ -2,6 +2,7 @@
 
 import { use, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,14 +37,7 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'admin';
 
   // Fetch all sheets from backend API
-  const { data: sheets = [], isLoading } = useQuery<Cheatsheet[]>({
-    queryKey: ['cheatsheets'],
-    queryFn: async () => {
-      const res = await fetch('/api/cheatsheets');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
+  const { data: sheets = [], isLoading } = useQuery(cheatsheetQueries.all());
 
   const sheet = sheets.find((s) => s.slug === slug);
 

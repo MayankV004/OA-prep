@@ -50,3 +50,16 @@ export interface SubjectFlashcardStats {
   masteryPercentage: number;
 }
 
+export interface OverallFlashcardStats {
+  totalQuestions: number;
+  totalMastered: number;
+  totalDue: number;
+  totalBookmarked: number;
+  masteryPercentage: number;
+}
+
+export interface StatsApiResponse {
+  overall: OverallFlashcardStats;
+  subjects: SubjectFlashcardStats[];
+}
+

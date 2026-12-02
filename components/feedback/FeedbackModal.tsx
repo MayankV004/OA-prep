@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/toast';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
+import { feedbackApi } from '@/lib/api/feedback';
 import { Bug, MessageSquare, CheckCircle2, AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
 
 interface FeedbackModalProps {
@@ -70,8 +71,8 @@ function FeedbackModalBody({
   useEffect(() => {
     if (!open) return;
 
-    fetch('/api/feedback')
-      .then((res) => (res.ok ? res.json() : null))
+    feedbackApi
+      .getStatus()
       .then((data) => {
         if (data && typeof data.remainingToday === 'number') {
           setRemainingToday(data.remainingToday);
@@ -87,26 +88,16 @@ function FeedbackModalBody({
 
     try {
       const pageUrl = typeof window !== 'undefined' ? window.location.href : pathname;
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type,
-          title,
-          description,
-          category,
-          severity: type === 'bug' ? severity : undefined,
-          email: email || session?.user?.email,
-          name: name || session?.user?.name,
-          pageUrl,
-        }),
+      const data = await feedbackApi.submit({
+        type,
+        title,
+        description,
+        category,
+        severity: type === 'bug' ? severity : undefined,
+        email: email || session?.user?.email,
+        name: name || session?.user?.name,
+        pageUrl,
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error?.message || 'Failed to submit report');
-      }
 
       setSubmitted(true);
       if (typeof data.remainingToday === 'number') {

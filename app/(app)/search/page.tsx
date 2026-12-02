@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { searchQueries } from '@/lib/queries/content';
 import { useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -99,16 +100,9 @@ function SearchSurface() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const { data: results = [], isFetching } = useQuery<SearchHit[]>({
-    queryKey: ['search', debouncedQuery, kind],
-    queryFn: async () => {
-      if (!debouncedQuery.trim()) return [];
-      const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}&kind=${kind}&scope=me&limit=20`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled: debouncedQuery.trim().length >= 2,
-  });
+  const { data: results = [], isFetching } = useQuery(
+    searchQueries.search<SearchHit[]>(debouncedQuery, kind, 20)
+  );
 
   const kinds: { value: Kind; label: string }[] = [
     { value: 'all', label: 'All' },

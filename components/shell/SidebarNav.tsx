@@ -8,9 +8,12 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useQueryClient } from '@tanstack/react-query';
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
 import { dashboardQueries } from '@/lib/queries/dashboard';
 import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
+import { groupQueries } from '@/lib/queries/content';
+import { cpQueries } from '@/lib/queries/cp';
+import { pricingQueries } from '@/lib/queries/pricing';
+import { oaQueries } from '@/lib/queries/oa';
 import { isNavItemActive, type NavItem, type NavSection } from './nav';
 
 /**
@@ -90,43 +93,15 @@ function SidebarNavLink({
       if (href === '/dashboard') {
         queryClient.prefetchQuery(dashboardQueries.stats('me'));
       } else if (href === '/subjects' || href === '/interview') {
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.groups.byKind('subject'),
-          queryFn: async () => {
-            const res = await fetch('/api/groups?kind=subject');
-            return res.ok ? res.json() : [];
-          },
-          staleTime: STALE_TIMES.static,
-        });
+        queryClient.prefetchQuery(groupQueries.byKind('subject'));
       } else if (href === '/cheatsheets') {
         queryClient.prefetchQuery(cheatsheetQueries.all());
       } else if (href === '/cp/contests' || href === '/cp') {
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.contests.list('all'),
-          queryFn: async () => {
-            const res = await fetch('/api/contests?status=UPCOMING,RUNNING');
-            return res.ok ? res.json() : { contests: [] };
-          },
-          staleTime: STALE_TIMES.shared,
-        });
+        queryClient.prefetchQuery(cpQueries.contests('all'));
       } else if (href === '/pricing') {
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.pricing.plans(),
-          queryFn: async () => {
-            const res = await fetch('/api/pricing');
-            return res.ok ? res.json() : { plans: {} };
-          },
-          staleTime: STALE_TIMES.shared,
-        });
+        queryClient.prefetchQuery(pricingQueries.plans());
       } else if (href === '/oa') {
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.oa.assessments(),
-          queryFn: async () => {
-            const res = await fetch('/api/oa/assessments');
-            return res.ok ? res.json() : { success: false, assessments: [] };
-          },
-          staleTime: STALE_TIMES.shared,
-        });
+        queryClient.prefetchQuery(oaQueries.assessments());
       }
     } catch {
       // Non-blocking prefetch failure

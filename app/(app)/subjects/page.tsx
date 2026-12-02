@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { groupQueries } from '@/lib/queries/content';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -105,15 +106,7 @@ import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
 export default function SubjectsPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { data: groups = [], isLoading } = useQuery<Group[]>({
-    queryKey: queryKeys.groups.byKind('subject'),
-    queryFn: async () => {
-      const res = await fetch('/api/groups?kind=subject');
-      if (!res.ok) return [];
-      return res.json();
-    },
-    staleTime: STALE_TIMES.static,
-  });
+  const { data: groups = [], isLoading } = useQuery(groupQueries.byKind<Group[]>('subject'));
 
   const filteredGroups = useMemo(() => {
     return groups.filter(

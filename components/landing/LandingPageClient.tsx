@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { dashboardQueries } from '@/lib/queries/dashboard';
 import { Footer } from '@/components/shell/Footer';
 import { Navbar } from '@/components/ui/navbar';
 import { HeroExecutive } from '@/components/landing/HeroExecutive';
@@ -21,26 +22,12 @@ import { CtaSection } from '@/components/landing/CtaSection';
 import { MobileStickyCta } from '@/components/landing/MobileStickyCta';
 
 export function LandingPageClient() {
-  const [liveStats, setLiveStats] = useState({
-    variations: '172',
-    problems: '870+',
-    topics: '5',
-  });
-
-  useEffect(() => {
-    fetch('/api/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setLiveStats({
-            variations: data.variationCount || '172',
-            problems: data.problemCount || '870+',
-            topics: String(data.topicCount || 5),
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const { data: statsData } = useQuery(dashboardQueries.globalStats());
+  const liveStats = {
+    variations: statsData?.variationCount || '172',
+    problems: statsData?.problemCount || '870+',
+    topics: String(statsData?.topicCount || 5),
+  };
 
   const platformModules = getPlatformModules(liveStats);
 

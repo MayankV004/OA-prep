@@ -32,6 +32,8 @@ import { FlashcardDeck } from '@/components/interview/FlashcardDeck';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { InterviewQuestion, FlashcardStatus } from '@/types/interview';
+import { groupQueries, questionQueries } from '@/lib/queries/content';
+import { questionsApi } from '@/lib/api/content';
 
 interface Group {
   _id: string;
@@ -337,28 +339,14 @@ export default function InterviewSubjectPage({
   const [newTags, setNewTags] = useState('');
 
   // Fetch groups
-  const { data: groups = [] } = useQuery<Group[]>({
-    queryKey: ['groups', 'subject'],
-    queryFn: async () => {
-      const res = await fetch('/api/groups?kind=subject');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
+  const { data: groups = [] } = useQuery(groupQueries.byKind<Group[]>('subject'));
 
   const group = groups.find((g) => g.slug === slug);
 
   // Fetch Questions for this subject
-  const { data: questions = [], isLoading } = useQuery<InterviewQuestion[]>({
-    queryKey: ['questions', { subjectId: group?._id || slug }],
-    queryFn: async () => {
-      const targetId = group?._id || slug;
-      const res = await fetch(`/api/questions?subjectId=${targetId}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled: true,
-  });
+  const { data: questions = [], isLoading } = useQuery(
+    questionQueries.bySubject(group?._id || slug)
+  );
 
   // Rate Card Mutation (for SRS)
   const rateMutation = useMutation({
@@ -370,15 +358,7 @@ export default function InterviewSubjectPage({
       questionId: string;
       confidence: number;
       status?: FlashcardStatus;
-    }) => {
-      const res = await fetch(`/api/questions/${questionId}/progress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confidence, status }),
-      });
-      if (!res.ok) throw new Error('Failed to update progress');
-      return res.json();
-    },
+    }) => questionsApi.updateProgress(questionId, { confidence, status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       queryClient.invalidateQueries({ queryKey: ['questions', 'stats'] });
@@ -387,15 +367,8 @@ export default function InterviewSubjectPage({
 
   // Bookmark Mutation
   const bookmarkMutation = useMutation({
-    mutationFn: async ({ questionId, bookmarked }: { questionId: string; bookmarked: boolean }) => {
-      const res = await fetch(`/api/questions/${questionId}/progress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookmarked }),
-      });
-      if (!res.ok) throw new Error('Failed to update bookmark');
-      return res.json();
-    },
+    mutationFn: async ({ questionId, bookmarked }: { questionId: string; bookmarked: boolean }) =>
+      questionsApi.updateProgress(questionId, { bookmarked }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       queryClient.invalidateQueries({ queryKey: ['questions', 'stats'] });
@@ -412,15 +385,7 @@ export default function InterviewSubjectPage({
       companyTags: string[];
       tags: string[];
       keyPoints: string[];
-    }) => {
-      const res = await fetch('/api/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error('Failed to create question');
-      return res.json();
-    },
+    }) => questionsApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['questions'] });
       queryClient.invalidateQueries({ queryKey: ['questions', 'stats'] });

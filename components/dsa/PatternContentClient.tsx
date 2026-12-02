@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { problemQueries } from '@/lib/queries/problems';
 import { PatternData } from '@/types/pattern';
 import { VariationAccordionItem } from './VariationAccordionItem';
 
@@ -28,13 +29,8 @@ export function PatternContentClient({ pattern, htmlBlocks }: PatternContentClie
   }, [pattern?.slug, pattern?.title]);
 
   // Fetch completed problem IDs for pattern kind
-  const { data: completedIdsArray = [] } = useQuery<string[]>({
-    queryKey: ['problems', 'progress', 'pattern', 'ids'],
-    queryFn: async () => {
-      const res = await fetch('/api/problems/progress?kind=pattern&returnType=ids');
-      if (!res.ok) return [];
-      return res.json();
-    },
+  const { data: completedIdsArray = [] } = useQuery({
+    ...problemQueries.completedIds('pattern'),
     staleTime: 30_000,
   });
 

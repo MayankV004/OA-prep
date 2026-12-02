@@ -2,6 +2,7 @@
 
 import { use, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { groupQueries, topicQueries } from '@/lib/queries/content';
 import Link from 'next/link';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Edit } from 'lucide-react';
@@ -45,36 +46,19 @@ export default function SubjectTopicPage({
   const isAdmin = (session?.user as { role?: string })?.role === 'admin';
 
   // 1. Fetch Subject Group
-  const { data: subject, isLoading: subjectLoading } = useQuery<SubjectGroup>({
-    queryKey: ['group', subjectSlug],
-    queryFn: async () => {
-      const res = await fetch(`/api/groups/${subjectSlug}`);
-      if (!res.ok) throw new Error('Subject not found');
-      return res.json();
-    },
-  });
+  const { data: subject, isLoading: subjectLoading } = useQuery(
+    groupQueries.detail<SubjectGroup>(subjectSlug)
+  );
 
   // 2. Fetch Active Topic Note
-  const { data: topic, isLoading: topicLoading } = useQuery<TopicNote>({
-    queryKey: ['topic', topicId],
-    queryFn: async () => {
-      const res = await fetch(`/api/topics/${topicId}`);
-      if (!res.ok) throw new Error('Topic not found');
-      return res.json();
-    },
-  });
+  const { data: topic, isLoading: topicLoading } = useQuery(
+    topicQueries.detail<TopicNote>(topicId)
+  );
 
   // 3. Fetch All Topics in this Subject for Next/Prev Navigation
-  const { data: allTopicsData } = useQuery<{ data?: TopicNote[] } | TopicNote[]>({
-    queryKey: ['topics', subject?._id || subjectSlug],
-    queryFn: async () => {
-      const targetId = subject?._id || subjectSlug;
-      const res = await fetch(`/api/topics?groupId=${targetId}`);
-      if (!res.ok) return { data: [] };
-      return res.json();
-    },
-    enabled: Boolean(subject?._id || subjectSlug),
-  });
+  const { data: allTopicsData } = useQuery(
+    topicQueries.byGroup<{ data?: TopicNote[] } | TopicNote[]>(subject?._id || subjectSlug)
+  );
 
   const allTopics = useMemo<TopicNote[]>(
     () => (Array.isArray(allTopicsData) ? allTopicsData : allTopicsData?.data || []),

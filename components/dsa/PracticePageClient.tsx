@@ -23,6 +23,8 @@ import { Text } from '@/components/ui/typography';
 import { toast } from 'sonner';
 import { useSubscription } from '@/hooks/useSubscription';
 import { ProBadge } from '@/components/pricing/ProBadge';
+import { ApiError } from '@/lib/api/client';
+import { problemsApi } from '@/lib/api/problems';
 
 interface Problem {
   _id: string;
@@ -94,21 +96,21 @@ const ProblemRow = memo(function ProblemRow({
 
     setGeneratingAi(true);
     try {
-      const res = await fetch('/api/problems/ai-notes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          problemId: problem._id,
-          problemTitle: problem.name,
-          patternTitle,
-          difficulty: problem.difficulty,
-          existingNotes: draft || userNotes,
-        }),
+      const data = await problemsApi.generateAiNotes({
+        problemId: problem._id,
+        problemTitle: problem.name,
+        patternTitle,
+        difficulty: problem.difficulty,
+        existingNotes: draft || userNotes,
       });
-
-      if (res.status === 403) {
-        const errData = await res.json().catch(() => ({}));
-        toast.error(errData.error?.message || 'Pro subscription required to generate AI notes.', {
+      if (data.notes) {
+        setDraft(data.notes);
+        setEditMode(true);
+        toast.success('AI Revision Notes generated! Click Save to keep.');
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        toast.error(err.message || 'Pro subscription required to generate AI notes.', {
           action: {
             label: 'Upgrade to Pro',
             onClick: () => { router.push('/pricing'); },
@@ -116,15 +118,6 @@ const ProblemRow = memo(function ProblemRow({
         });
         return;
       }
-
-      if (!res.ok) throw new Error('Failed to generate AI notes');
-      const data = await res.json();
-      if (data.notes) {
-        setDraft(data.notes);
-        setEditMode(true);
-        toast.success('AI Revision Notes generated! Click Save to keep.');
-      }
-    } catch {
       toast.error('Could not generate AI notes. Please try again.');
     } finally {
       setGeneratingAi(false);
@@ -427,14 +420,11 @@ export default function PracticePageClient({
     queryFn: async () => {
       const ids = problems.map((p) => p._id).join(',');
       if (!ids) return {};
-      const [completedRes, revisionRes, notesRes] = await Promise.all([
-        fetch(`/api/problems/progress?kind=pattern&returnType=ids`),
-        fetch(`/api/problems/revision`),
-        fetch(`/api/problems/notes`),
+      const [completedIds, revisionIds, notesMap] = await Promise.all([
+        problemsApi.getCompletedIds('pattern').catch(() => [] as string[]),
+        problemsApi.getRevisionIds().catch(() => [] as string[]),
+        problemsApi.getAllNotes().catch(() => ({} as Record<string, string>)),
       ]);
-      const completedIds: string[] = completedRes.ok ? await completedRes.json() : [];
-      const revisionIds: string[] = revisionRes.ok ? await revisionRes.json() : [];
-      const notesMap: Record<string, string> = notesRes.ok ? await notesRes.json() : {};
 
       const result: Record<string, { completed: boolean; revision: boolean; userNotes: string }> = {};
       for (const p of problems) {
@@ -451,12 +441,7 @@ export default function PracticePageClient({
   /* Toggle completion */
   const completeMutation = useMutation({
     mutationFn: async ({ problemId, completed }: { problemId: string; completed: boolean }) => {
-      const res = await fetch('/api/problems/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId, completed }),
-      });
-      if (!res.ok) throw new Error('Failed');
+      await problemsApi.toggleProgress(problemId, completed);
     },
     onMutate: ({ problemId, completed }) => {
       queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
@@ -475,12 +460,7 @@ export default function PracticePageClient({
   /* Toggle revision */
   const revisionMutation = useMutation({
     mutationFn: async ({ problemId, revision }: { problemId: string; revision: boolean }) => {
-      const res = await fetch('/api/problems/revision', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId, revision }),
-      });
-      if (!res.ok) throw new Error('Failed');
+      await problemsApi.updateRevision({ problemId, revision });
     },
     onMutate: ({ problemId, revision }) => {
       queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
@@ -496,13 +476,7 @@ export default function PracticePageClient({
   /* Mark as Revised mutation */
   const markRevisedMutation = useMutation({
     mutationFn: async (problemId: string) => {
-      const res = await fetch('/api/problems/revision', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId, action: 'mark_revised' }),
-      });
-      if (!res.ok) throw new Error('Failed to mark revised');
-      return res.json();
+      return problemsApi.updateRevision({ problemId, action: 'mark_revised' });
     },
     onSuccess: () => {
       toast.success('Marked as revised! Next review scheduled.');
@@ -515,12 +489,7 @@ export default function PracticePageClient({
 
   /* Save notes */
   const saveNotes = useCallback(async (problemId: string, userNotes: string) => {
-    const res = await fetch('/api/problems/notes', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ problemId, userNotes }),
-    });
-    if (!res.ok) throw new Error('Failed to save notes');
+    await problemsApi.saveNote(problemId, userNotes);
     queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
       ...old,
       [problemId]: { ...old[problemId], userNotes },

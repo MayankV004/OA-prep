@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { problemsApi } from '@/lib/api/problems';
 import { ProblemRow, Problem } from './ProblemRow';
 import { NotesDrawer } from './NotesDrawer';
 import { Button } from '@/components/ui/button';
@@ -36,9 +37,7 @@ export function ProblemTable({ kind, group, groupLabel, showRating }: ProblemTab
     queryKey,
     queryFn: async () => {
       const groupParam = kind === 'pattern' ? 'pattern' : kind === 'nonstandard' ? 'bucket' : 'platform';
-      const res = await fetch(`/api/problems?kind=${kind}&${groupParam}=${encodeURIComponent(group)}`);
-      if (!res.ok) throw new Error('Failed to load problems');
-      return res.json();
+      return (await problemsApi.list(kind, { [groupParam]: group })) as unknown as Problem[];
     },
   });
 

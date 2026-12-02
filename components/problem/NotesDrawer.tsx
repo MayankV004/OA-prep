@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { problemsApi } from '@/lib/api/problems';
 import { X, Check, Loader2, NotebookPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,26 +38,22 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
   // Fetch per-user note on mount
   useEffect(() => {
     let isMounted = true;
-    fetch(`/api/problems/notes?problemId=${problem._id}`)
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
+    problemsApi
+      .getNote(problem._id)
+      .then((data) => {
         if (isMounted && data && data.userNotes !== undefined) {
           setNotes(data.userNotes);
         }
       })
       .catch(() => {});
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [problem._id]);
 
   const saveMutation = useMutation({
     mutationFn: async (value: string) => {
-      const res = await fetch('/api/problems/notes', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId: problem._id, userNotes: value }),
-      });
-      if (!res.ok) throw new Error('Save failed');
-      return res.json();
+      return problemsApi.saveNote(problem._id, value);
     },
     onSuccess: (updated) => {
       const newNote = updated.userNotes ?? updated.notes ?? '';
