@@ -128,6 +128,7 @@ export default function AssessmentTestRunnerPage({
 
   const blurTimeRef = useRef<number | null>(null);
   const isSubmittedRef = useRef(false);
+  const triggerFinalSubmitRef = useRef<(isAutoTimeout?: boolean) => Promise<void>>(async () => {});
 
   // 1. Initialize assessment session
   useEffect(() => {
@@ -229,7 +230,7 @@ export default function AssessmentTestRunnerPage({
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          triggerFinalSubmit(true);
+          void triggerFinalSubmitRef.current(true);
           return 0;
         }
         return prev - 1;
@@ -622,6 +623,10 @@ export default function AssessmentTestRunnerPage({
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    triggerFinalSubmitRef.current = triggerFinalSubmit;
+  });
 
   // Format seconds to HH:MM:SS
   const formatTime = (secs: number) => {
@@ -1103,7 +1108,7 @@ export default function AssessmentTestRunnerPage({
                     ) : (
                       !compileError && (
                         <div className="py-6 text-center text-xs text-muted-foreground">
-                          Click <span className="text-primary font-semibold">"Run Visible Testcases"</span> to compile and test against sample cases.
+                          Click <span className="text-primary font-semibold">&quot;Run Visible Testcases&quot;</span> to compile and test against sample cases.
                         </div>
                       )
                     )}
@@ -1162,7 +1167,7 @@ export default function AssessmentTestRunnerPage({
                           <pre className="text-red-400">{compileError}</pre>
                         ) : (
                           <span className="text-muted-foreground/60 italic">
-                            Output will appear here after clicking "Run with Custom Input".
+                            Output will appear here after clicking &quot;Run with Custom Input&quot;.
                           </span>
                         )}
                       </div>

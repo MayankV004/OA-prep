@@ -93,7 +93,7 @@ export function ScrollCountUp({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: false, margin: '-50px' });
-  const [displayValue, setDisplayValue] = useState('0');
+  const [animatedValue, setAnimatedValue] = useState('0');
 
   // Extract number and suffix (e.g., '90+' -> target: 90, suffix: '+')
   const numMatch = value.match(/(\d+)(.*)/);
@@ -102,11 +102,9 @@ export function ScrollCountUp({
 
   useEffect(() => {
     if (!isInView || targetNum === 0) {
-      setDisplayValue(value);
       return;
     }
 
-    let start = 0;
     const duration = 1500; // ms
     const startTime = performance.now();
 
@@ -117,18 +115,20 @@ export function ScrollCountUp({
       const easedProgress = 1 - Math.pow(1 - progress, 3);
       const current = Math.floor(easedProgress * targetNum);
 
-      setDisplayValue(`${current}${suffix}`);
+      setAnimatedValue(`${current}${suffix}`);
 
       if (progress < 1) {
         requestAnimationFrame(updateCount);
       } else {
-        setDisplayValue(value);
+        setAnimatedValue(value);
       }
     };
 
     const animFrame = requestAnimationFrame(updateCount);
     return () => cancelAnimationFrame(animFrame);
   }, [isInView, targetNum, suffix, value]);
+
+  const displayValue = !isInView || targetNum === 0 ? value : animatedValue;
 
   return (
     <div

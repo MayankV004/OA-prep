@@ -16,25 +16,18 @@ export function Mermaid({ chart }: MermaidProps) {
   const cleanChart = useMemo(() => (chart || '').trim(), [chart]);
   const cacheKey = `${theme}:${cleanChart}`;
 
-  const cachedSvg = svgCache.get(cacheKey);
-  const [svg, setSvg] = useState<string>(cachedSvg || '');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(!cachedSvg && Boolean(cleanChart));
+  const cachedSvg = cleanChart ? svgCache.get(cacheKey) : '';
+  const [asyncResult, setAsyncResult] = useState<{
+    key: string;
+    svg: string;
+    error: string | null;
+  } | null>(null);
 
   const rawId = useId();
   const cleanId = useMemo(() => rawId.replace(/[^a-zA-Z0-9]/g, ''), [rawId]);
 
   useEffect(() => {
-    if (!cleanChart) {
-      setSvg('');
-      setLoading(false);
-      return;
-    }
-
-    if (svgCache.has(cacheKey)) {
-      setSvg(svgCache.get(cacheKey)!);
-      setError(null);
-      setLoading(false);
+    if (!cleanChart || svgCache.has(cacheKey)) {
       return;
     }
 
@@ -58,15 +51,16 @@ export function Mermaid({ chart }: MermaidProps) {
         svgCache.set(cacheKey, renderedSvg);
 
         if (isMounted) {
-          setSvg(renderedSvg);
-          setError(null);
-          setLoading(false);
+          setAsyncResult({ key: cacheKey, svg: renderedSvg, error: null });
         }
       } catch (err: any) {
         if (isMounted) {
           console.error('Mermaid render error:', err);
-          setError(err?.message || 'Failed to render Mermaid diagram');
-          setLoading(false);
+          setAsyncResult({
+            key: cacheKey,
+            svg: '',
+            error: err?.message || 'Failed to render Mermaid diagram',
+          });
         }
       }
     };
@@ -77,6 +71,15 @@ export function Mermaid({ chart }: MermaidProps) {
       isMounted = false;
     };
   }, [cleanChart, theme, cacheKey, cleanId]);
+
+  const svg = !cleanChart
+    ? ''
+    : cachedSvg ?? (asyncResult?.key === cacheKey ? asyncResult.svg : '');
+  const error =
+    cleanChart && !cachedSvg && asyncResult?.key === cacheKey
+      ? asyncResult.error
+      : null;
+  const loading = Boolean(cleanChart) && !svg && !error;
 
   if (error) {
     return (

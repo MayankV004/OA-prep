@@ -110,16 +110,6 @@ function useAnimateIconContext() {
   return context;
 }
 
-function composeEventHandlers<E extends React.SyntheticEvent<unknown>>(
-  theirs?: (event: E) => void,
-  ours?: (event: E) => void,
-) {
-  return (event: E) => {
-    theirs?.(event);
-    ours?.(event);
-  };
-}
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyProps = Record<string, any>;
 
@@ -200,17 +190,47 @@ function AnimateIcon({
     setLocalAnimate(false);
   }, [bumpGeneration]);
 
+  const [prevAnimate, setPrevAnimate] = React.useState<TriggerProp | undefined>(
+    animate,
+  );
+  if (animate !== prevAnimate) {
+    setPrevAnimate(animate);
+    if (animate !== undefined) {
+      setCurrentAnimation(typeof animate === 'string' ? animate : animation);
+      if (!animate) {
+        setLocalAnimate(false);
+      } else if (delay <= 0) {
+        setLocalAnimate(true);
+      } else {
+        setLocalAnimate(false);
+      }
+    }
+  }
+
   React.useEffect(() => {
     activeRef.current = localAnimate;
   }, [localAnimate]);
 
   React.useEffect(() => {
     if (animate === undefined) return;
-    setCurrentAnimation(typeof animate === 'string' ? animate : animation);
-    if (animate) startAnimation(animate as TriggerProp);
-    else stopAnimation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate]);
+    runGenRef.current++;
+    if (delayRef.current) {
+      clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
+    if (!animate) {
+      if (loopDelayRef.current) {
+        clearTimeout(loopDelayRef.current);
+        loopDelayRef.current = null;
+      }
+      return;
+    }
+    if (delay > 0) {
+      delayRef.current = setTimeout(() => {
+        setLocalAnimate(true);
+      }, delay);
+    }
+  }, [animate, delay]);
 
   React.useEffect(() => {
     return () => {
@@ -238,11 +258,43 @@ function AnimateIcon({
     [controls],
   );
 
+  const [prevInView, setPrevInView] = React.useState(false);
+  if (animateOnView && isInView !== prevInView) {
+    setPrevInView(isInView);
+    if (isInView) {
+      setCurrentAnimation(
+        typeof animateOnView === 'string' ? animateOnView : animation,
+      );
+      if (delay <= 0) {
+        setLocalAnimate(true);
+      } else {
+        setLocalAnimate(false);
+      }
+    } else {
+      setLocalAnimate(false);
+    }
+  }
+
   React.useEffect(() => {
     if (!animateOnView) return;
-    if (isInView) startAnimation(animateOnView);
-    else stopAnimation();
-  }, [isInView, animateOnView, startAnimation, stopAnimation]);
+    runGenRef.current++;
+    if (delayRef.current) {
+      clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
+    if (!isInView) {
+      if (loopDelayRef.current) {
+        clearTimeout(loopDelayRef.current);
+        loopDelayRef.current = null;
+      }
+      return;
+    }
+    if (delay > 0) {
+      delayRef.current = setTimeout(() => {
+        setLocalAnimate(true);
+      }, delay);
+    }
+  }, [isInView, animateOnView, delay]);
 
   React.useEffect(() => {
     const gen = ++runGenRef.current;
@@ -375,31 +427,36 @@ function AnimateIcon({
     React.isValidElement(children) ? (children as React.ReactElement).props : {}
   ) as AnyProps;
 
-  const handleMouseEnter = composeEventHandlers<React.MouseEvent<HTMLElement>>(
-    childProps.onMouseEnter,
-    () => {
+  const handleMouseEnter = React.useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      childProps.onMouseEnter?.(event);
       if (animateOnHover) startAnimation(animateOnHover);
     },
+    [childProps, animateOnHover, startAnimation],
   );
 
-  const handleMouseLeave = composeEventHandlers<React.MouseEvent<HTMLElement>>(
-    childProps.onMouseLeave,
-    () => {
+  const handleMouseLeave = React.useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      childProps.onMouseLeave?.(event);
       if (animateOnHover || animateOnTap) stopAnimation();
     },
+    [childProps, animateOnHover, animateOnTap, stopAnimation],
   );
 
-  const handlePointerDown = composeEventHandlers<
-    React.PointerEvent<HTMLElement>
-  >(childProps.onPointerDown, () => {
-    if (animateOnTap) startAnimation(animateOnTap);
-  });
+  const handlePointerDown = React.useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      childProps.onPointerDown?.(event);
+      if (animateOnTap) startAnimation(animateOnTap);
+    },
+    [childProps, animateOnTap, startAnimation],
+  );
 
-  const handlePointerUp = composeEventHandlers<React.PointerEvent<HTMLElement>>(
-    childProps.onPointerUp,
-    () => {
+  const handlePointerUp = React.useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      childProps.onPointerUp?.(event);
       if (animateOnTap) stopAnimation();
     },
+    [childProps, animateOnTap, stopAnimation],
   );
 
   const content = asChild ? (

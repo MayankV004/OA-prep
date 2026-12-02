@@ -41,6 +41,7 @@ export default function ContestsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'live' | 'upcoming'>('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [nowTs] = useState(() => Date.now());
 
   // Auto-detected timezone
   const userTimezone = useMemo(() => {
@@ -128,8 +129,7 @@ export default function ContestsPage() {
 
   // Compute live & upcoming stats
   const { liveCount, next24hCount, platformCounts } = useMemo(() => {
-    const now = Date.now();
-    const in24h = now + 24 * 3600 * 1000;
+    const in24h = nowTs + 24 * 3600 * 1000;
 
     let live = 0;
     let next24 = 0;
@@ -138,14 +138,14 @@ export default function ContestsPage() {
     for (const c of contests) {
       const start = new Date(c.startTime).getTime();
       const end = new Date(c.endTime).getTime();
-      if (now >= start && now <= end) live++;
-      if (start > now && start <= in24h) next24++;
+      if (nowTs >= start && nowTs <= end) live++;
+      if (start > nowTs && start <= in24h) next24++;
       const p = c.platform.toLowerCase();
       counts[p] = (counts[p] || 0) + 1;
     }
 
     return { liveCount: live, next24hCount: next24, platformCounts: counts };
-  }, [contests]);
+  }, [contests, nowTs]);
 
   return (
     <div className="space-y-8 pb-16">

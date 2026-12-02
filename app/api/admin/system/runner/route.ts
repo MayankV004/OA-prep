@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Check Docker Piston Code Runner
     const runnerUrl = (env.CODE_RUNNER_URL || 'http://localhost:2000').replace(/\/$/, '');
-    let runnerStatus: {
+    const runnerStatus: {
       status: 'online' | 'offline';
       latencyMs: number;
       runtimesCount: number;
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Check Upstash Redis
-    let redisStatus = {
+    const redisStatus = {
       configured: Boolean(env.UPSTASH_REDIS_REST_URL),
       status: env.UPSTASH_REDIS_REST_URL ? 'online' : 'disabled',
     };

@@ -359,7 +359,7 @@ export default function AdminPatternDetailPage() {
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border py-16 text-center">
             <Blocks className="size-10 text-text-muted" />
             <p className="mt-3 text-sm font-medium">No variations yet</p>
-            <p className="mt-1 text-xs text-text-muted">Click "Add Variation" to create the first one.</p>
+            <p className="mt-1 text-xs text-text-muted">Click &quot;Add Variation&quot; to create the first one.</p>
           </div>
         )}
 
