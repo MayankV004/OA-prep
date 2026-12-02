@@ -7,7 +7,7 @@
     "dev:tunnel": "bash scripts/dev-tunnel.sh",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app lib components models hooks types",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
