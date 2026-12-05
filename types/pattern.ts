@@ -1,3 +1,20 @@
+export interface PatternProblem {
+  _id?: string | { toString(): string };
+  id?: string;
+  name?: string;
+  title?: string;
+  difficulty?: 'Easy' | 'Medium' | 'Hard' | string;
+  platform?: string;
+  link?: string;
+  url?: string;
+  priority?: string;
+  company_tags?: string[];
+  completed?: boolean;
+  revision?: boolean;
+  userNotes?: string;
+  notes?: string;
+}
+
 export interface PatternVariation {
   id?: string;
   _id?: string;
@@ -9,7 +26,7 @@ export interface PatternVariation {
   template_code?: string;
   important_details?: string[];
   other_relevant_details?: string;
-  problems?: any[];
+  problems?: PatternProblem[];
 }
 
 export interface PatternData {

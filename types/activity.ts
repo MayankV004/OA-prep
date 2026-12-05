@@ -21,7 +21,7 @@ export interface ActivityItemDTO {
     id?: string;
     title?: string;
   };
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   ip?: string;
   createdAt: string;
 }

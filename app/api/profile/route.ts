@@ -1,9 +1,50 @@
 import { NextRequest } from 'next/server';
 import { withAuth } from '@/lib/auth';
 import { UserProgress, Activity, Pattern, Problem } from '@/models';
+import type { IPattern } from '@/models/pattern';
 import dbConnect from '@/lib/db';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+
+interface UserDbDoc {
+  _id: mongoose.Types.ObjectId | string;
+  id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  image?: string | null;
+  role?: string;
+  bio?: string;
+  college?: string;
+  github?: string;
+  linkedin?: string;
+  portfolio?: string;
+  createdAt?: Date | string;
+  lastSeenAt?: Date | string;
+}
+
+interface LeanUserProgress {
+  problemId: string;
+  completed?: boolean;
+}
+
+interface LeanStandaloneProblem {
+  _id: mongoose.Types.ObjectId | string;
+  completed?: boolean;
+}
+
+type UserIdClause =
+  | { _id: string | mongoose.Types.ObjectId }
+  | { id: string };
+
+function buildUserIdQuery(userId: string): { $or: UserIdClause[] } {
+  const clauses: UserIdClause[] = [{ _id: userId }];
+  if (mongoose.Types.ObjectId.isValid(userId)) {
+    clauses.push({ _id: new mongoose.Types.ObjectId(userId) });
+  }
+  clauses.push({ id: userId });
+  return { $or: clauses };
+}
 
 export async function GET(req: NextRequest) {
   return withAuth(req, async ({ userId }) => {
@@ -12,13 +53,7 @@ export async function GET(req: NextRequest) {
     if (!db) throw { status: 500, message: 'Database connection failed' };
 
     // 1. Fetch User document using multi-format identifier resolution
-    const idQueries: any[] = [{ _id: userId }];
-    if (mongoose.Types.ObjectId.isValid(userId)) {
-      idQueries.push({ _id: new mongoose.Types.ObjectId(userId) });
-    }
-    idQueries.push({ id: userId });
-
-    const userDoc: any = await db.collection('user').findOne({ $or: idQueries });
+    const userDoc = await db.collection<UserDbDoc>('user').findOne(buildUserIdQuery(userId));
     if (!userDoc) throw { status: 404, message: 'User not found' };
 
     const uid = userDoc._id;
@@ -29,10 +64,10 @@ export async function GET(req: NextRequest) {
 
     // 3. Compute stats in parallel
     const [patterns, userProgress, nonStandardProblems, cpProblems, heatmap, recentActivity, revisionCount, notesCount] = await Promise.all([
-      Pattern.find().lean(),
-      UserProgress.find({ $or: [{ userId: uid }, { userId: userId }] }).lean(),
-      Problem.find({ kind: 'nonstandard' }).lean(),
-      Problem.find({ kind: 'cp' }).lean(),
+      Pattern.find().lean<IPattern[]>(),
+      UserProgress.find({ $or: [{ userId: uid }, { userId: userId }] }).lean<LeanUserProgress[]>(),
+      Problem.find({ kind: 'nonstandard' }).lean<LeanStandaloneProblem[]>(),
+      Problem.find({ kind: 'cp' }).lean<LeanStandaloneProblem[]>(),
       Activity.aggregate([
         { $match: { $or: [{ targetUserId: uid }, { targetUserId: userId }], createdAt: { $gte: oneYearAgo } } },
         {
@@ -51,7 +86,7 @@ export async function GET(req: NextRequest) {
 
     // Build completed problem maps
     const completedSet = new Set<string>();
-    userProgress.forEach((up: any) => {
+    userProgress.forEach((up) => {
       if (up.completed) completedSet.add(up.problemId);
     });
 
@@ -64,12 +99,12 @@ export async function GET(req: NextRequest) {
       Hard: { total: 0, completed: 0 },
     };
 
-    const patternBreakdown = patterns.map((p: any) => {
+    const patternBreakdown = patterns.map((p) => {
       let patternTotal = 0;
       let patternCompleted = 0;
 
-      p.variations?.forEach((v: any) => {
-        v.problems?.forEach((prob: any) => {
+      p.variations?.forEach((v) => {
+        v.problems?.forEach((prob) => {
           if (prob._id) {
             const pid = prob._id.toString();
             patternTotal++;
@@ -97,8 +132,8 @@ export async function GET(req: NextRequest) {
     });
 
     // Non-standard & CP stats
-    const nonStandardCompleted = nonStandardProblems.filter((p: any) => completedSet.has(p._id.toString()) || p.completed).length;
-    const cpCompleted = cpProblems.filter((p: any) => completedSet.has(p._id.toString()) || p.completed).length;
+    const nonStandardCompleted = nonStandardProblems.filter((p) => completedSet.has(p._id.toString()) || p.completed).length;
+    const cpCompleted = cpProblems.filter((p) => completedSet.has(p._id.toString()) || p.completed).length;
 
     const grandTotalProblems = totalPatternProblems + nonStandardProblems.length + cpProblems.length;
     const grandTotalCompleted = completedPatternProblems + nonStandardCompleted + cpCompleted;
@@ -159,7 +194,7 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const parsed = updateProfileSchema.parse(body);
 
-    const updateFields: Record<string, any> = {};
+    const updateFields: Partial<UserDbDoc> = {};
     if (parsed.name !== undefined) updateFields.name = parsed.name?.trim();
     if (parsed.phone !== undefined) updateFields.phone = parsed.phone?.trim();
     if (parsed.image !== undefined) updateFields.image = parsed.image || '';
@@ -169,14 +204,8 @@ export async function PATCH(req: NextRequest) {
     if (parsed.linkedin !== undefined) updateFields.linkedin = parsed.linkedin || '';
     if (parsed.portfolio !== undefined) updateFields.portfolio = parsed.portfolio || '';
 
-    const idQueries: any[] = [{ _id: userId }];
-    if (mongoose.Types.ObjectId.isValid(userId)) {
-      idQueries.push({ _id: new mongoose.Types.ObjectId(userId) });
-    }
-    idQueries.push({ id: userId });
-
-    const updatedUser: any = await db.collection('user').findOneAndUpdate(
-      { $or: idQueries },
+    const updatedUser = await db.collection<UserDbDoc>('user').findOneAndUpdate(
+      buildUserIdQuery(userId),
       { $set: updateFields },
       { returnDocument: 'after' }
     );

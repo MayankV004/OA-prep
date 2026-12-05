@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { sanitizeSchema } from '@/lib/markdown/sanitize';
@@ -78,9 +78,15 @@ function CodeTabsGroup({ children }: { children: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
   const { allowCopy, variant } = useContext(MarkdownConfigContext);
 
-  const tabs = childArray.map((child: any) => {
-    const codeChild = child?.props?.children;
-    const className = codeChild?.props?.className || child?.props?.className || '';
+  const tabs = childArray.map((child) => {
+    let className = '';
+    if (React.isValidElement<{ children?: React.ReactNode; className?: string }>(child)) {
+      const codeChild = child.props.children;
+      const codeClassName = React.isValidElement<{ className?: string }>(codeChild)
+        ? codeChild.props.className
+        : undefined;
+      className = codeClassName || child.props.className || '';
+    }
     const match = /language-([a-zA-Z0-9_+-]+)/.exec(className);
     const rawLang = match ? match[1] : '';
     return {
@@ -308,7 +314,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   );
 }
 
-function PreComponent({ children }: any) {
+function PreComponent({ children }: React.ComponentPropsWithoutRef<'pre'> & ExtraProps) {
   return (
     <InsidePreContext.Provider value={true}>
       {children}
@@ -316,7 +322,7 @@ function PreComponent({ children }: any) {
   );
 }
 
-function CodeComponent({ node, className, children, ...props }: any) {
+function CodeComponent({ className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & ExtraProps) {
   const isInsidePre = useContext(InsidePreContext);
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : '';
@@ -337,16 +343,18 @@ function CodeComponent({ node, className, children, ...props }: any) {
   );
 }
 
-function extractText(node: any): string {
+function extractText(node: React.ReactNode): string {
   if (!node) return '';
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(extractText).join('');
-  if (node?.props?.children) return extractText(node.props.children);
+  if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.props.children) {
+    return extractText(node.props.children);
+  }
   return '';
 }
 
 /* ── GitHub-style Alert Callout / Blockquote Component ──────────────────── */
-function BlockquoteComponent({ children }: any) {
+function BlockquoteComponent({ children }: React.ComponentPropsWithoutRef<'blockquote'> & ExtraProps) {
   const rawText = extractText(children).trim();
   const match = rawText.match(/^\[\!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
 
@@ -356,7 +364,7 @@ function BlockquoteComponent({ children }: any) {
       if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.props.children) {
         const pText = extractText(child.props.children);
         const newText = pText.replace(/^\[\!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i, '').trim();
-        return React.cloneElement(child as React.ReactElement<any>, {}, newText);
+        return React.cloneElement(child, {}, newText);
       }
       return child;
     });
@@ -409,11 +417,11 @@ function BlockquoteComponent({ children }: any) {
   );
 }
 
-export const defaultMarkdownComponents = {
+export const defaultMarkdownComponents: Components = {
   pre: PreComponent,
   code: CodeComponent,
   blockquote: BlockquoteComponent,
-  h1: ({ children }: any) => {
+  h1: ({ children }) => {
     const text = extractText(children).trim();
     const id = text
       ? text
@@ -430,7 +438,7 @@ export const defaultMarkdownComponents = {
       </h1>
     );
   },
-  h2: ({ children }: any) => {
+  h2: ({ children }) => {
     const text = extractText(children).trim();
     const id = text
       ? text
@@ -447,7 +455,7 @@ export const defaultMarkdownComponents = {
       </h2>
     );
   },
-  h3: ({ children }: any) => {
+  h3: ({ children }) => {
     const text = extractText(children).trim();
     const id = text
       ? text
@@ -464,53 +472,53 @@ export const defaultMarkdownComponents = {
       </h3>
     );
   },
-  h4: ({ children }: any) => (
+  h4: ({ children }) => (
     <h4 className="font-display text-base sm:text-lg font-bold text-foreground mt-6 mb-2">
       {children}
     </h4>
   ),
-  h5: ({ children }: any) => (
+  h5: ({ children }) => (
     <h5 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground mt-5 mb-2">
       {children}
     </h5>
   ),
-  h6: ({ children }: any) => (
+  h6: ({ children }) => (
     <h6 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground mt-5 mb-2">
       {children}
     </h6>
   ),
-  p: ({ children }: any) => (
+  p: ({ children }) => (
     <p className="my-4 text-[15px] sm:text-[16px] text-foreground/90 leading-[1.8] font-normal tracking-[0.01em]">
       {children}
     </p>
   ),
-  table: ({ children }: any) => (
+  table: ({ children }) => (
     <div className="my-6 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-e1">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-sm border-collapse">{children}</table>
       </div>
     </div>
   ),
-  th: ({ children }: any) => (
+  th: ({ children }) => (
     <th className="border-b border-border/70 bg-muted/80 px-4 py-3 font-mono font-bold text-foreground text-2xs uppercase tracking-wider">
       {children}
     </th>
   ),
-  td: ({ children }: any) => (
+  td: ({ children }) => (
     <td className="border-b border-border/30 px-4 py-3 text-foreground/90 last:border-0 hover:bg-muted/40 transition-colors">
       {children}
     </td>
   ),
-  ul: ({ children }: any) => (
+  ul: ({ children }) => (
     <ul className="my-4 list-disc pl-6 space-y-2 text-[15px] sm:text-[16px] text-foreground/90 leading-[1.75] marker:text-primary">{children}</ul>
   ),
-  ol: ({ children }: any) => (
+  ol: ({ children }) => (
     <ol className="my-4 list-decimal pl-6 space-y-2 text-[15px] sm:text-[16px] text-foreground/90 leading-[1.75] marker:font-mono marker:font-bold marker:text-primary">{children}</ol>
   ),
-  li: ({ children }: any) => (
+  li: ({ children }) => (
     <li className="leading-[1.75] pl-1 text-foreground/90">{children}</li>
   ),
-  div: ({ className, children, ...props }: any) => {
+  div: ({ className, children, ...props }) => {
     if (className?.includes('code-tabs-group')) {
       return <CodeTabsGroup>{children}</CodeTabsGroup>;
     }
@@ -520,7 +528,7 @@ export const defaultMarkdownComponents = {
       </div>
     );
   },
-  details: ({ children, ...props }: any) => (
+  details: ({ children, ...props }) => (
     <details
       className="group my-5 rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-5 transition-all open:bg-card open:shadow-e1"
       {...props}
@@ -528,7 +536,7 @@ export const defaultMarkdownComponents = {
       {children}
     </details>
   ),
-  summary: ({ children, ...props }: any) => (
+  summary: ({ children, ...props }) => (
     <summary
       className="flex cursor-pointer items-center justify-between font-bold text-sm sm:text-base text-foreground select-none outline-none group-hover:text-primary transition-colors"
       {...props}
@@ -540,12 +548,12 @@ export const defaultMarkdownComponents = {
   hr: () => (
     <hr className="my-8 border-0 h-px bg-gradient-to-r from-transparent via-border/80 to-transparent" />
   ),
-  kbd: ({ children }: any) => (
+  kbd: ({ children }) => (
     <kbd className="px-2 py-0.5 text-2xs font-mono font-bold rounded-md bg-muted border border-border/80 shadow-2xs text-foreground inline-block">
       {children}
     </kbd>
   ),
-  input: ({ type, checked, disabled, ...props }: any) => {
+  input: ({ type, checked, disabled, ...props }) => {
     if (type === 'checkbox') {
       return (
         <input
@@ -560,7 +568,7 @@ export const defaultMarkdownComponents = {
     }
     return <input type={type} {...props} />;
   },
-  a: ({ href, children, ...props }: any) => (
+  a: ({ href, children, ...props }) => (
     <a
       href={href}
       target="_blank"
@@ -575,21 +583,29 @@ export const defaultMarkdownComponents = {
 };
 
 /* ── Rehype plugin to group consecutive code blocks into code-tabs-group ── */
+interface HastNode {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: { className?: string[] };
+  children?: HastNode[];
+}
+
 function rehypeCodeTabs() {
-  return (tree: any) => {
-    visit(tree, (node: any) => {
+  return (tree: HastNode) => {
+    visit(tree, (node: HastNode) => {
       if (!node.children || !Array.isArray(node.children)) return;
       if (node.tagName === 'div' && node.properties?.className?.includes('code-tabs-group')) return;
 
-      const newChildren: any[] = [];
-      let currentGroup: any[] = [];
+      const newChildren: HastNode[] = [];
+      let currentGroup: HastNode[] = [];
 
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
 
         if (child.type === 'element' && child.tagName === 'pre') {
           currentGroup.push(child);
-        } else if (child.type === 'text' && child.value.trim() === '' && currentGroup.length > 0) {
+        } else if (child.type === 'text' && (child.value ?? '').trim() === '' && currentGroup.length > 0) {
           continue;
         } else {
           if (currentGroup.length > 1) {

@@ -4,7 +4,7 @@ export type FeedbackStatus = 'pending' | 'in_review' | 'resolved' | 'dismissed';
 
 export interface IFeedback {
   _id?: string;
-  userId?: any;
+  userId?: string | { _id: string; name?: string; email?: string };
   email: string;
   name?: string;
   type: FeedbackType;
