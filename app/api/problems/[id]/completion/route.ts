@@ -31,6 +31,8 @@ export async function PATCH(
       await problem.save();
     }
 
+    const problemMeta = problem as ({ pattern?: string; platform?: string; bucket?: string } & typeof problem) | null;
+
     // 3. Record activity entry for heatmaps & dashboard stats
     recordActivity({
       actorId: userId,
@@ -39,9 +41,9 @@ export async function PATCH(
       entity: { type: 'problem', id, title: problem?.title || problem?.name || 'Problem' },
       metadata: {
         difficulty: problem?.difficulty,
-        pattern: (problem as any)?.pattern,
-        platform: (problem as any)?.platform,
-        bucket: (problem as any)?.bucket,
+        pattern: problemMeta?.pattern,
+        platform: problemMeta?.platform,
+        bucket: problemMeta?.bucket,
       },
     });
 

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     await dbConnect();
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
-    const query: any = {};
+    const query: Record<string, string> = {};
     if (status) query.status = status;
     const invites = await Invite.find(query).sort({ createdAt: -1 }).limit(100);
     return invites;

@@ -118,10 +118,10 @@ export async function POST(req: NextRequest) {
 
       const url = `/uploads/${safeFilename}`;
       return NextResponse.json({ url });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Image upload error:', err);
       return NextResponse.json(
-        { error: { message: err.message || 'Failed to upload image' } },
+        { error: { message: err instanceof Error ? err.message : 'Failed to upload image' } },
         { status: 500 }
       );
     }

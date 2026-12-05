@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
+import type { IAssessmentProblem, ITestCase } from '@/models/assessment';
 import { auth, withPublic } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { getUserEntitlement } from '@/lib/entitlements';
@@ -73,7 +74,7 @@ export async function GET(
     }
 
     // Mask hidden testcases before sending to client
-    const safeProblems = (assessment.problems || []).map((p: any) => ({
+    const safeProblems = ((assessment.problems || []) as IAssessmentProblem[]).map((p) => ({
       id: p.id,
       title: p.title,
       description: p.description,
@@ -82,9 +83,9 @@ export async function GET(
       patternTag: p.patternTag,
       starterCode: p.starterCode,
       // Only include visible testcases for preview / client test execution
-      visibleTestCases: (p.testCases || [])
-        .filter((tc: any) => !tc.isHidden)
-        .map((tc: any) => ({
+      visibleTestCases: ((p.testCases || []) as ITestCase[])
+        .filter((tc) => !tc.isHidden)
+        .map((tc) => ({
           input: tc.input,
           expectedOutput: tc.expectedOutput,
           explanation: tc.explanation,

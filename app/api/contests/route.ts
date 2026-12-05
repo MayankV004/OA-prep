@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
 
       if (contests.length === 0) {
         // Fallback to in-memory mock if DB sync couldn't reach APIs
-        contests = getMockUpcomingContests() as any;
+        contests = getMockUpcomingContests() as unknown as typeof contests;
       }
     }
 

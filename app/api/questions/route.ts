@@ -21,13 +21,13 @@ export async function GET(req: NextRequest) {
     // Resolve subject if slug was passed
     let subjectId = subjectParam;
     if (subjectParam && !mongoose.Types.ObjectId.isValid(subjectParam)) {
-      const grp = await Group.findOne({ slug: subjectParam }).select('_id').lean();
+      const grp = await Group.findOne({ slug: subjectParam }).select('_id').lean<{ _id: mongoose.Types.ObjectId } | null>();
       if (grp) {
-        subjectId = (grp as any)._id.toString();
+        subjectId = grp._id.toString();
       }
     }
 
-    const query: any = {};
+    const query: Record<string, unknown> & { $and?: Record<string, unknown>[] } = {};
     if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
       query.subjectId = new mongoose.Types.ObjectId(subjectId);
     }
@@ -74,26 +74,44 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const questions = await Question.find(query).sort({ createdAt: -1 }).lean();
+    interface LeanQuestionItem {
+      _id: mongoose.Types.ObjectId;
+      subjectId: mongoose.Types.ObjectId;
+      userId?: mongoose.Types.ObjectId | null;
+      nextReviewAt?: Date | null;
+      [key: string]: unknown;
+    }
+    interface LeanQuestionProgress {
+      questionId: mongoose.Types.ObjectId;
+      status?: string;
+      confidence?: number;
+      bookmarked?: boolean;
+      timesReviewed?: number;
+      lastReviewedAt?: Date | null;
+      nextReviewAt?: Date | null;
+      userNotes?: string;
+    }
+
+    const questions = await Question.find(query).sort({ createdAt: -1 }).lean<LeanQuestionItem[]>();
 
     if (questions.length === 0) {
       return Response.json([]);
     }
 
     // Fetch user progress for these questions
-    const questionIds = questions.map((q: any) => q._id);
+    const questionIds = questions.map((q) => q._id);
     const progressDocs = await UserQuestionProgress.find({
       userId: new mongoose.Types.ObjectId(userId),
       questionId: { $in: questionIds },
-    }).lean();
+    }).lean<LeanQuestionProgress[]>();
 
-    const progressMap = new Map<string, any>();
-    progressDocs.forEach((p: any) => {
+    const progressMap = new Map<string, LeanQuestionProgress>();
+    progressDocs.forEach((p) => {
       progressMap.set(p.questionId.toString(), p);
     });
 
     const now = new Date();
-    let merged = questions.map((item: any) => {
+    let merged = questions.map((item) => {
       const p = progressMap.get(item._id.toString());
       return {
         ...item,

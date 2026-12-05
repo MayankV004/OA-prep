@@ -17,7 +17,11 @@ export async function GET(req: NextRequest) {
     const textFilter = { $text: { $search: q } };
     const scoreSort = { score: { $meta: 'textScore' } };
 
-    const searches: Promise<any[]>[] = [];
+    type SearchResultItem = Record<string, unknown> & {
+      _type: 'topic' | 'cheatsheet' | 'question';
+      score?: number;
+    };
+    const searches: Promise<SearchResultItem[]>[] = [];
 
     if (kind === 'all' || kind === 'topics') {
       searches.push(

@@ -19,7 +19,13 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
     const skip = Math.max(0, Number(searchParams.get('skip') || 0));
 
-    const filter: Record<string, any> = {};
+    const filter: Record<string, unknown> = {};
+
+    interface PopulatedProctorSubmission {
+      userId?: { name?: string; email?: string; image?: string };
+      assessmentId?: { title?: string; company?: string; difficulty?: string; slug?: string; durationMinutes?: number };
+      [key: string]: unknown;
+    }
 
     if (verdict && verdict !== 'all') {
       filter.integrityVerdict = verdict;
@@ -36,7 +42,7 @@ export async function GET(req: NextRequest) {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .lean(),
+        .lean<PopulatedProctorSubmission[]>(),
       AssessmentSubmission.countDocuments(filter),
       AssessmentSubmission.countDocuments({ integrityVerdict: 'flagged' }),
       AssessmentSubmission.countDocuments({ integrityVerdict: 'suspicious' }),
@@ -47,7 +53,7 @@ export async function GET(req: NextRequest) {
     let filteredSubmissions = submissions;
     if (search) {
       const q = search.toLowerCase();
-      filteredSubmissions = submissions.filter((sub: any) => {
+      filteredSubmissions = submissions.filter((sub) => {
         const userName = sub.userId?.name?.toLowerCase() || '';
         const userEmail = sub.userId?.email?.toLowerCase() || '';
         const oaTitle = sub.assessmentId?.title?.toLowerCase() || '';

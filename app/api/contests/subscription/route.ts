@@ -29,29 +29,26 @@ export async function GET(req: NextRequest) {
     const user = await User.findById(uid).lean();
     if (!user) throw { status: 404, message: 'User not found' };
 
-    let sub = await ContestSubscription.findOne({ userId: uid }).lean();
+    const existingSub = await ContestSubscription.findOne({ userId: uid }).lean();
 
-    if (!sub) {
-      // Default preferences
-      sub = {
-        userId: uid,
-        email: user.email,
-        enabled: true,
-        platforms: ['leetcode', 'codeforces', 'codechef', 'atcoder'],
-        leadTimes: ['2h', '30m'],
-        weeklyDigest: true,
-        timezone: 'Asia/Kolkata',
-      } as any;
-    }
+    const subView = existingSub ?? {
+      userId: uid,
+      email: user.email,
+      enabled: true,
+      platforms: ['leetcode', 'codeforces', 'codechef', 'atcoder'],
+      leadTimes: ['2h', '30m'],
+      weeklyDigest: true,
+      timezone: 'Asia/Kolkata',
+    };
 
     return {
       subscription: {
-        enabled: sub.enabled ?? true,
-        platforms: sub.platforms || ['leetcode', 'codeforces', 'codechef', 'atcoder'],
-        leadTimes: sub.leadTimes || ['2h', '30m'],
-        weeklyDigest: sub.weeklyDigest ?? true,
-        timezone: sub.timezone || 'Asia/Kolkata',
-        email: sub.email || user.email,
+        enabled: subView.enabled ?? true,
+        platforms: subView.platforms || ['leetcode', 'codeforces', 'codechef', 'atcoder'],
+        leadTimes: subView.leadTimes || ['2h', '30m'],
+        weeklyDigest: subView.weeklyDigest ?? true,
+        timezone: subView.timezone || 'Asia/Kolkata',
+        email: subView.email || user.email,
         isAdmin: role === 'admin',
       },
     };
@@ -99,28 +96,26 @@ export async function POST(req: NextRequest) {
       const unsubscribeUrl = `${appUrl}/api/contests/unsubscribe?token=${sub.unsubscribeToken}`;
 
       // Pick an upcoming or sample contest
-      let contest = await Contest.findOne({ status: 'UPCOMING' }).sort({ startTime: 1 }).lean();
-      if (!contest) {
-        const dummyStart = new Date(Date.now() + 2 * 3600 * 1000);
-        const dummyEnd = new Date(Date.now() + 3.5 * 3600 * 1000);
-        contest = {
-          _id: new mongoose.Types.ObjectId(),
-          name: 'LeetCode Weekly Contest 438',
-          platform: 'leetcode',
-          url: 'https://leetcode.com/contest/weekly-contest-438',
-          startTime: dummyStart,
-          endTime: dummyEnd,
-          durationSeconds: 5400,
-        } as any;
-      }
+      const dbContest = await Contest.findOne({ status: 'UPCOMING' }).sort({ startTime: 1 }).lean();
+      const dummyStart = new Date(Date.now() + 2 * 3600 * 1000);
+      const dummyEnd = new Date(Date.now() + 3.5 * 3600 * 1000);
+      const contest = dbContest ?? {
+        _id: new mongoose.Types.ObjectId(),
+        name: 'LeetCode Weekly Contest 438',
+        platform: 'leetcode' as const,
+        url: 'https://leetcode.com/contest/weekly-contest-438',
+        startTime: dummyStart,
+        endTime: dummyEnd,
+        durationSeconds: 5400,
+      };
 
       const calUrl = generateGoogleCalendarUrl({
-        title: contest!.name,
-        description: `Contest on ${contest!.platform.toUpperCase()}`,
-        url: contest!.url,
-        startTime: contest!.startTime,
-        endTime: contest!.endTime,
-        platform: contest!.platform,
+        title: contest.name,
+        description: `Contest on ${contest.platform.toUpperCase()}`,
+        url: contest.url,
+        startTime: contest.startTime,
+        endTime: contest.endTime,
+        platform: contest.platform,
       });
 
       const userTz = sub.timezone || 'Asia/Kolkata';
@@ -128,24 +123,24 @@ export async function POST(req: NextRequest) {
         dateStyle: 'full',
         timeStyle: 'short',
         timeZone: userTz,
-      }).format(new Date(contest!.startTime));
+      }).format(new Date(contest.startTime));
 
       const formattedUtc =
         new Intl.DateTimeFormat('en-US', {
           timeStyle: 'short',
           timeZone: 'UTC',
-        }).format(new Date(contest!.startTime)) + ' UTC';
+        }).format(new Date(contest.startTime)) + ' UTC';
 
       try {
         const emailResult = await sendContestAlertEmail({
           to: user.email,
           userName: user.name,
-          platform: contest!.platform,
-          contestName: `[TEST ALERT] ${contest!.name}`,
-          contestUrl: contest!.url,
+          platform: contest.platform,
+          contestName: `[TEST ALERT] ${contest.name}`,
+          contestUrl: contest.url,
           startTimeFormatted: `${formattedDate} (${userTz})`,
           startTimeUtc: formattedUtc,
-          durationFormatted: `${Math.round((contest!.durationSeconds || 5400) / 60)} minutes`,
+          durationFormatted: `${Math.round((contest.durationSeconds || 5400) / 60)} minutes`,
           startsInLabel: 'Starts in 2 hours',
           googleCalendarUrl: calUrl,
           unsubscribeUrl,
@@ -153,15 +148,18 @@ export async function POST(req: NextRequest) {
           practiceUrl: `${appUrl}/cp`,
         });
 
+        const parsedEmailResult = emailResult as { data?: { id?: string }; id?: string } | null;
+        const emailId = parsedEmailResult?.data?.id || parsedEmailResult?.id;
+
         // Record test alert log
         try {
           await ContestAlertLog.create({
             userId: uid,
-            contestId: contest!._id,
+            contestId: contest._id,
             leadTime: 'test',
             sentAt: new Date(),
             status: 'SENT',
-            emailId: (emailResult as any)?.data?.id || (emailResult as any)?.id,
+            emailId,
           });
         } catch {
           // Ignore duplicate if test log already recorded
@@ -170,13 +168,13 @@ export async function POST(req: NextRequest) {
         return {
           success: true,
           message: `Verification test email sent to ${user.email}. Check your inbox or spam folder!`,
-          emailId: (emailResult as any)?.data?.id || (emailResult as any)?.id,
+          emailId,
         };
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('[Contest Test Alert] Failed to send email:', err);
         throw {
           status: 500,
-          message: `Failed to dispatch test email: ${err?.message || 'Email provider error'}`,
+          message: `Failed to dispatch test email: ${err instanceof Error ? err.message : 'Email provider error'}`,
         };
       }
     }

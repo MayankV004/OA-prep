@@ -23,13 +23,17 @@ export async function POST(req: NextRequest) {
     const { plan, promoCode, currency } = checkoutSchema.parse(body);
 
     // Resolve user email
-    const idQueries: any[] = [{ _id: userId }];
+    const idQueries: Array<{ _id: string | mongoose.Types.ObjectId } | { id: string }> = [
+      { _id: userId },
+    ];
     if (mongoose.Types.ObjectId.isValid(userId)) {
       idQueries.push({ _id: new mongoose.Types.ObjectId(userId) });
     }
     idQueries.push({ id: userId });
 
-    const userDoc: any = await db.collection('user').findOne({ $or: idQueries });
+    const userDoc = await db
+      .collection<{ _id: mongoose.Types.ObjectId | string; email?: string; name?: string; phone?: string }>('user')
+      .findOne({ $or: idQueries });
     if (!userDoc?.email) {
       throw { status: 404, message: 'User profile with valid email not found' };
     }

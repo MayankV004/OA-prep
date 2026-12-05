@@ -14,7 +14,56 @@ function isDuplicateError(error: unknown) {
   return Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: number }).code === 11000);
 }
 
-function subscriptionTags(data: Record<string, any>) {
+interface OrderTagsPayload {
+  order_id?: string;
+  order_amount?: number;
+  order_currency?: string;
+  order_tags?: {
+    userId?: string;
+    plan?: CheckoutPlanKey;
+    promoCode?: string;
+    amount?: number | string;
+    currency?: string;
+  };
+}
+interface PaymentPayload {
+  payment_status?: string;
+  payment_amount?: number;
+  payment_currency?: string;
+}
+interface SubscriptionEntityPayload {
+  subscription_id?: string;
+  cf_subscription_id?: string;
+  customer_details?: { customer_id?: string };
+  plan_details?: {
+    plan_amount?: number;
+    plan_recurring_amount?: number;
+    plan_currency?: string;
+  };
+  subscription_tags?: Record<string, string>;
+  subscription_status?: string;
+}
+interface WebhookDataPayload {
+  order?: OrderTagsPayload;
+  payment?: PaymentPayload;
+  authorization?: { auth_status?: string };
+  subscription_tags?: Record<string, string>;
+  subscription_details?: SubscriptionEntityPayload;
+  subscription?: SubscriptionEntityPayload;
+  subscription_id?: string;
+  cf_subscription_id?: string;
+  cf_payment_id?: string;
+  payment_id?: string;
+  customer_details?: { customer_id?: string };
+  plan_details?: {
+    plan_amount?: number;
+    plan_recurring_amount?: number;
+    plan_currency?: string;
+  };
+  subscription_status?: string;
+}
+
+function subscriptionTags(data: WebhookDataPayload): Record<string, string> {
   return data.subscription_tags || data.subscription_details?.subscription_tags || data.subscription?.subscription_tags || {};
 }
 
@@ -61,9 +110,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Webhook timestamp expired' }, { status: 400 });
   }
 
-  let event: Record<string, any>;
+  let event: { type?: string; event_time?: string; data?: WebhookDataPayload };
   try {
-    event = JSON.parse(rawBody);
+    event = JSON.parse(rawBody) as { type?: string; event_time?: string; data?: WebhookDataPayload };
   } catch {
     return NextResponse.json({ error: 'Invalid webhook JSON' }, { status: 400 });
   }
@@ -84,7 +133,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const type = String(event.type || '');
-    const data = (event.data || {}) as Record<string, any>;
+    const data: WebhookDataPayload = event.data || {};
 
     if (type === 'PAYMENT_SUCCESS_WEBHOOK') {
       const order = data.order || {};

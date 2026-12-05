@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     const difficulty = searchParams.get('difficulty') || 'all';
     const proOnly = searchParams.get('isProOnly');
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (search) {
       const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
@@ -65,12 +65,27 @@ export async function GET(req: NextRequest) {
     if (proOnly === 'true') query.isProOnly = true;
     if (proOnly === 'false') query.isProOnly = false;
 
+    interface AssessmentListItem {
+      _id: unknown;
+      title: string;
+      slug: string;
+      company: string;
+      role: string;
+      durationMinutes: number;
+      passingScore: number;
+      isProOnly: boolean;
+      difficulty: string;
+      problems?: unknown[];
+      createdAt: Date;
+      updatedAt: Date;
+    }
+
     const assessments = await Assessment.find(query)
       .select('title slug company role durationMinutes passingScore isProOnly difficulty problems createdAt updatedAt')
       .sort({ createdAt: -1 })
-      .lean();
+      .lean<AssessmentListItem[]>();
 
-    const data = assessments.map((a: any) => ({
+    const data = assessments.map((a) => ({
       _id: String(a._id),
       title: a.title,
       slug: a.slug,

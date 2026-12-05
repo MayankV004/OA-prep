@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const groupId = searchParams.get('groupId');
     const limit = Math.min(Number(searchParams.get('limit') ?? 100), 200);
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (groupId) query.groupId = groupId;
     if (q) {
       const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

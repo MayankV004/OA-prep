@@ -24,7 +24,7 @@ export async function PUT(
     const parsed = variationUpdateSchema.parse(body);
 
     // Build $set object for nested subdocument fields
-    const setObj: Record<string, any> = {};
+    const setObj: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(parsed)) {
       if (val !== undefined) setObj[`variations.$.${key}`] = val;
     }
@@ -37,7 +37,7 @@ export async function PUT(
 
     if (!pattern) throw { status: 404, message: 'Variation not found' };
     const updated = pattern.variations.find(
-      (v: any) => v._id.toString() === variationId
+      (v) => v._id?.toString() === variationId
     );
     return { data: updated };
   });

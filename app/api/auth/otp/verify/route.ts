@@ -95,9 +95,13 @@ export async function POST(req: NextRequest) {
       verified: true,
       message: 'Email address verified successfully!',
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error verifying OTP:', err);
-    const message = err.errors?.[0]?.message || err.message || 'Failed to verify code';
+    const errWithDetails = err as { errors?: Array<{ message?: string }>; message?: string };
+    const message =
+      errWithDetails.errors?.[0]?.message ||
+      (err instanceof Error ? err.message : undefined) ||
+      'Failed to verify code';
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
   });

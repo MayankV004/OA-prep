@@ -98,9 +98,9 @@ async function handleAlerts(req: NextRequest) {
             sentAt: new Date(),
             status: 'SENT',
           });
-        } catch (err: any) {
+        } catch (err: unknown) {
           // E11000 duplicate key error means alert was already sent for this contest window
-          if (err.code === 11000) {
+          if ((err as { code?: number })?.code === 11000) {
             totalSkippedIdempotent++;
             continue;
           }

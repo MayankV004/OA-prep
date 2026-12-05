@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const query: any = { userId: targetUserId, kind };
+    const query: Record<string, unknown> = { userId: targetUserId, kind };
 
     if (searchParams.has('pattern')) {
       query.pattern = searchParams.get('pattern');
@@ -56,12 +56,26 @@ export async function GET(req: NextRequest) {
       query.difficulty = searchParams.get('difficulty');
     }
     
-    const problems = await Problem.find(query).sort({ updatedAt: -1 }).lean();
-    const problemIds = problems.map((p: any) => p._id.toString());
-    const userProgressList = await UserProgress.find({ userId: targetUserId, problemId: { $in: problemIds } }).lean();
-    const progressMap = new Map(userProgressList.map((up: any) => [up.problemId, up]));
+    interface LeanProblemItem {
+      _id: { toString(): string };
+      userNotes?: string;
+      notes?: string;
+      completed?: boolean;
+      [key: string]: unknown;
+    }
+    interface LeanUserProgressEntry {
+      problemId: string;
+      completed?: boolean;
+      userNotes?: string;
+      revision?: boolean;
+    }
 
-    const enriched = problems.map((p: any) => {
+    const problems = await Problem.find(query).sort({ updatedAt: -1 }).lean<LeanProblemItem[]>();
+    const problemIds = problems.map((p) => p._id.toString());
+    const userProgressList = await UserProgress.find({ userId: targetUserId, problemId: { $in: problemIds } }).lean<LeanUserProgressEntry[]>();
+    const progressMap = new Map(userProgressList.map((up) => [up.problemId, up]));
+
+    const enriched = problems.map((p) => {
       const up = progressMap.get(p._id.toString());
       const userNotes = up?.userNotes !== undefined ? up.userNotes : (p.userNotes || p.notes || '');
       return {

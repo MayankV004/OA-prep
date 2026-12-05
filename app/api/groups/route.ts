@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     await dbConnect();
     const { searchParams } = new URL(req.url);
     const kind = searchParams.get('kind');
-    const query: any = {};
+    const query: Record<string, string> = {};
     if (kind) query.kind = kind;
     const groups = await Group.find(query).sort({ order: 1 }).lean();
     return Response.json(groups, {

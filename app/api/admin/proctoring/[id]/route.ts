@@ -48,7 +48,7 @@ export async function PATCH(
       );
     }
 
-    const updateFields: Record<string, any> = {};
+    const updateFields: Record<string, unknown> = {};
     if (body.integrityVerdict) updateFields.integrityVerdict = body.integrityVerdict;
     if (typeof body.cheatingRiskPercentage === 'number') {
       updateFields.cheatingRiskPercentage = Math.min(100, Math.max(0, body.cheatingRiskPercentage));

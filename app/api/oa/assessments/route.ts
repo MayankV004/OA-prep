@@ -27,7 +27,16 @@ export async function GET(req: Request) {
       .lean();
 
     // Fetch user submissions if authenticated
-    const userSubmissionsMap: Record<string, any> = {};
+    interface PastSubmissionSummary {
+      submissionId: string;
+      totalScore: number;
+      maxScore: number;
+      passed: boolean;
+      percentile?: number;
+      cheatingRiskPercentage?: number;
+      submittedAt?: Date;
+    }
+    const userSubmissionsMap: Record<string, PastSubmissionSummary> = {};
     if (userId) {
       const submissions = await AssessmentSubmission.find({
         userId,
@@ -52,7 +61,26 @@ export async function GET(req: Request) {
       }
     }
 
-    const payload = assessments.map((assessment: any) => {
+    interface LeanAssessmentCard {
+      _id: unknown;
+      title: string;
+      slug: string;
+      company: string;
+      role: string;
+      description: string;
+      durationMinutes: number;
+      passingScore: number;
+      isProOnly: boolean;
+      difficulty: string;
+      problems?: Array<{
+        id: string;
+        title: string;
+        difficulty: string;
+        score: number;
+        patternTag: string;
+      }>;
+    }
+    const payload = (assessments as LeanAssessmentCard[]).map((assessment) => {
       const pastSubmission = userSubmissionsMap[String(assessment._id)] || null;
       const isLocked = assessment.isProOnly && !entitlement?.isPro;
 
@@ -69,7 +97,7 @@ export async function GET(req: Request) {
         isLocked,
         difficulty: assessment.difficulty,
         problemCount: assessment.problems?.length || 0,
-        problemSummaries: (assessment.problems || []).map((p: any) => ({
+        problemSummaries: (assessment.problems || []).map((p) => ({
           id: p.id,
           title: p.title,
           difficulty: p.difficulty,

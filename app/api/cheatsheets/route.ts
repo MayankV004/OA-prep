@@ -10,9 +10,11 @@ export async function GET(req: NextRequest) {
     await dbConnect();
     const { searchParams } = new URL(req.url);
 
-    const query: any = {};
-    if (searchParams.get('tag')) query.tags = searchParams.get('tag');
-    if (searchParams.get('subjectId')) query.subjectId = searchParams.get('subjectId');
+    const query: Record<string, string> = {};
+    const tag = searchParams.get('tag');
+    const subjectId = searchParams.get('subjectId');
+    if (tag) query.tags = tag;
+    if (subjectId) query.subjectId = subjectId;
 
     const cheatsheets = await Cheatsheet.find(query).sort({ updatedAt: -1 });
     return Response.json(cheatsheets, {
@@ -32,11 +34,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = cheatSheetWriteSchema.parse(body);
 
-    if (!parsed.slug) {
-      (parsed as any).slug = parsed.title!.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
-    }
+    const slug = parsed.slug || `${parsed.title!.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
 
-    const created = await Cheatsheet.create({ ...parsed, userId });
+    const created = await Cheatsheet.create({ ...parsed, slug, userId });
     recordActivity({
       actorId: userId,
       targetUserId: userId,

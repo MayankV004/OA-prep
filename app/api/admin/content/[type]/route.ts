@@ -17,27 +17,57 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     const kind = searchParams.get('kind') || 'all';
     const patternFilter = searchParams.get('pattern');
 
-    let Model: any;
-    const query: any = {};
+    const query: Record<string, unknown> = {};
+
+    interface ExtractedProblemItem {
+      _id: string;
+      title: string;
+      url?: string;
+      difficulty: string;
+      kind: string;
+      pattern?: string;
+      variation?: string;
+      company_tags?: string[];
+      bucket?: string;
+      platform?: string;
+      createdAt: Date | string;
+    }
 
     switch (type) {
       case 'problems': {
-        const extracted: any[] = [];
+        const extracted: ExtractedProblemItem[] = [];
 
         // 1. Fetch Pattern problems if kind is 'all' or 'pattern'
         if (kind === 'all' || kind === 'pattern') {
-          const patternQuery: any = {};
+          const patternQuery: Record<string, unknown> = {};
           if (patternFilter && patternFilter !== 'all') {
             patternQuery.$or = [
               { slug: patternFilter },
               { title: { $regex: patternFilter, $options: 'i' } }
             ];
           }
-          const patterns = await Pattern.find(patternQuery).lean();
+          interface LeanPatternProblem {
+            _id?: { toString(): string };
+            name: string;
+            link?: string;
+            difficulty?: string;
+            company_tags?: string[];
+          }
+          interface LeanPatternDoc {
+            title: string;
+            slug: string;
+            createdAt?: Date | string;
+            variations?: Array<{
+              variation?: string;
+              title?: string;
+              problems?: LeanPatternProblem[];
+            }>;
+          }
+          const patterns = await Pattern.find(patternQuery).lean<LeanPatternDoc[]>();
 
-          patterns.forEach((p: any) => {
-            p.variations?.forEach((v: any) => {
-              v.problems?.forEach((prob: any) => {
+          patterns.forEach((p) => {
+            p.variations?.forEach((v) => {
+              v.problems?.forEach((prob) => {
                 if (!q || prob.name?.toLowerCase().includes(q.toLowerCase())) {
                   extracted.push({
                     _id: prob._id?.toString() || `${p.slug}-${prob.name}`,
@@ -58,7 +88,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
         // 2. Fetch Non-Standard and CP problems if kind is 'all', 'nonstandard', or 'cp'
         if (kind === 'all' || kind === 'nonstandard' || kind === 'cp') {
-          const problemQuery: any = {};
+          const problemQuery: Record<string, unknown> = {};
           if (kind !== 'all') {
             problemQuery.kind = kind;
           }
@@ -66,10 +96,20 @@ export async function GET(req: NextRequest, { params }: Ctx) {
             problemQuery.title = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
           }
 
-          const dbProblems = await Problem.find(problemQuery).sort({ createdAt: -1 }).lean();
-          dbProblems.forEach((prob: any) => {
+          interface LeanProblemDoc {
+            _id?: { toString(): string };
+            title: string;
+            url?: string;
+            difficulty: string;
+            kind?: string;
+            bucket?: string;
+            platform?: string;
+            createdAt?: Date | string;
+          }
+          const dbProblems = await Problem.find(problemQuery).sort({ createdAt: -1 }).lean<LeanProblemDoc[]>();
+          dbProblems.forEach((prob) => {
             extracted.push({
-              _id: prob._id?.toString(),
+              _id: prob._id?.toString() || '',
               title: prob.title,
               url: prob.url,
               difficulty: prob.difficulty,
@@ -84,34 +124,31 @@ export async function GET(req: NextRequest, { params }: Ctx) {
         return { data: extracted.slice(0, limit) };
       }
       case 'topics': {
-        Model = Topic;
         if (q) {
           const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           query.title = { $regex: safeQ, $options: 'i' };
         }
-        break;
+        const data = await Topic.find(query).sort({ createdAt: -1 }).limit(limit).populate('userId', 'name email');
+        return { data };
       }
       case 'cheatsheets': {
-        Model = Cheatsheet;
         if (q) {
           const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           query.title = { $regex: safeQ, $options: 'i' };
         }
-        break;
+        const data = await Cheatsheet.find(query).sort({ createdAt: -1 }).limit(limit).populate('userId', 'name email');
+        return { data };
       }
       case 'questions': {
-        Model = Question;
         if (q) {
           const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           query.question = { $regex: safeQ, $options: 'i' };
         }
-        break;
+        const data = await Question.find(query).sort({ createdAt: -1 }).limit(limit).populate('userId', 'name email');
+        return { data };
       }
       default:
         throw { status: 400, message: 'Invalid content type' };
     }
-
-    const data = await Model.find(query).sort({ createdAt: -1 }).limit(limit).populate('userId', 'name email');
-    return { data };
   });
 }

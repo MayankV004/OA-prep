@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const query: any = {};
+    const query: Record<string, string> = {};
     if (kind && kind !== 'all') query.kind = kind;
     
     return await Taxonomy.find(query).sort({ order: 1 });

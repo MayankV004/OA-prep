@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const bucket = searchParams.get('bucket')?.trim();
     const difficulty = searchParams.get('difficulty')?.trim();
 
-    const query: Record<string, any> = { kind: 'nonstandard' };
+    const query: Record<string, unknown> = { kind: 'nonstandard' };
     if (q) {
       const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
@@ -33,11 +33,13 @@ export async function GET(req: NextRequest) {
     const problems = await Problem.find(query).sort({ createdAt: -1 }).lean();
 
     // Aggregations
-    const allNonStandard = await Problem.find({ kind: 'nonstandard' }).select('bucket difficulty').lean();
+    const allNonStandard = await Problem.find({ kind: 'nonstandard' })
+      .select('bucket difficulty')
+      .lean<Array<{ bucket?: string; difficulty?: string }>>();
     const bucketCounts: Record<string, number> = {};
     const difficultyCounts: Record<string, number> = { Easy: 0, Medium: 0, Hard: 0 };
 
-    allNonStandard.forEach((p: any) => {
+    allNonStandard.forEach((p) => {
       if (p.bucket) {
         bucketCounts[p.bucket] = (bucketCounts[p.bucket] || 0) + 1;
       }
@@ -100,7 +102,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Problem ID is required' }, { status: 400 });
     }
 
-    const updates: Record<string, any> = {};
+    const updates: Record<string, unknown> = {};
     if (title) updates.title = title.trim();
     if (url) updates.url = url.trim();
     if (difficulty) updates.difficulty = difficulty;

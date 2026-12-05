@@ -25,18 +25,25 @@ export async function POST(req: NextRequest) {
       const intervalDays = confidence === 'struggled' ? 2 : confidence === 'mastered' ? 30 : 7;
       const nextReview = new Date(now.getTime() + intervalDays * 24 * 60 * 60 * 1000);
 
-      const updateOps: any = {
-        $inc: { timesRevised: 1 },
-        $set: {
-          lastRevisedAt: now,
-          nextReviewAt: nextReview,
-          ...(confidence ? { revisionConfidence: confidence } : {}),
-        },
+      const setFields: {
+        lastRevisedAt: Date;
+        nextReviewAt: Date;
+        revisionConfidence?: string;
+        revision?: boolean;
+      } = {
+        lastRevisedAt: now,
+        nextReviewAt: nextReview,
+        ...(confidence ? { revisionConfidence: confidence } : {}),
       };
 
       if (clearBookmark || parsed.revision === false) {
-        updateOps.$set.revision = false;
+        setFields.revision = false;
       }
+
+      const updateOps = {
+        $inc: { timesRevised: 1 },
+        $set: setFields,
+      };
 
       const progress = await UserProgress.findOneAndUpdate(
         { userId, problemId },
@@ -54,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     const isRevision = parsed.revision ?? true;
-    const updateOps: any = {
+    const updateOps = {
       $set: {
         revision: isRevision,
         ...(isRevision ? { nextReviewAt: new Date() } : {}),

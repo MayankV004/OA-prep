@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get('q') || '';
     const status = searchParams.get('status') || 'all';
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (search) {
       const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [

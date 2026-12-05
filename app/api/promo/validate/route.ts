@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       finalPrice,
       description: promo.description || '',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { valid: false, message: 'Please provide a valid promo code and plan.' },

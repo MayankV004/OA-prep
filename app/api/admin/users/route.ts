@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Number(searchParams.get('limit') ?? 50), 200);
     const cursor = searchParams.get('cursor');
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (q) {
       const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [{ name: { $regex: safeQ, $options: 'i' } }, { email: { $regex: safeQ, $options: 'i' } }];

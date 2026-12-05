@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
+import type { IAssessmentProblem, ITestCase } from '@/models/assessment';
+import type { IPatternDiagnostic, IProblemResult } from '@/models/assessmentSubmission';
 import { withAuth } from '@/lib/auth';
 import { generateActivityAnalysis } from '@/lib/proctor/activity-analyzer';
 import { executeTestCases } from '@/lib/runner/judge0';
@@ -98,17 +100,18 @@ export async function POST(
     }
 
     // 1. Grade each problem using Judge0 execution engine
-    const problemResults: any[] = [];
-    const patternDiagnostics: any[] = [];
+    const problemResults: IProblemResult[] = [];
+    const patternDiagnostics: IPatternDiagnostic[] = [];
     let totalScore = 0;
-    const maxScore = (assessment.problems || []).reduce((acc: number, p: any) => acc + (p.score || 50), 0);
+    const problemsList = (assessment.problems || []) as IAssessmentProblem[];
+    const maxScore = problemsList.reduce((acc: number, p) => acc + (p.score || 50), 0);
 
-    for (const problem of assessment.problems || []) {
-      const sol = solutions.find((s: any) => s.problemId === problem.id);
+    for (const problem of problemsList) {
+      const sol = solutions.find((s) => s.problemId === problem.id);
       const code = sol?.code?.trim() || '';
       const language = (sol?.language || 'cpp') as SupportedLanguage;
       const timeSpent = sol?.timeSpentSeconds || 0;
-      const testCases = problem.testCases || [];
+      const testCases = (problem.testCases || []) as ITestCase[];
       const totalTestCases = testCases.length;
       const starter = (problem.starterCode?.[language] || '').trim();
 
@@ -123,7 +126,7 @@ export async function POST(
         const execResponse = await executeTestCases(
           code,
           language,
-          testCases.map((tc: any) => ({
+          testCases.map((tc) => ({
             input: tc.input,
             expectedOutput: tc.expectedOutput,
             isHidden: tc.isHidden,
@@ -250,7 +253,7 @@ export async function POST(
         cheatingRiskPercentage,
         integrityVerdict,
         problems: problemResults.map((pr) => {
-          const prob = assessment.problems.find((p: any) => p.id === pr.problemId);
+          const prob = problemsList.find((p) => p.id === pr.problemId);
           return {
             title: prob?.title || pr.problemId,
             patternTag: prob?.patternTag || 'DSA',

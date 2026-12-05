@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const groupId = searchParams.get('groupId');
     const targetUserIdParam = searchParams.get('userId');
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
 
     if (groupId) {
       const isObjectId = Boolean(groupId.match(/^[0-9a-fA-F]{24}$/));
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
         ],
       }).lean();
 
-      const validGroupIds: any[] = [];
+      const validGroupIds: unknown[] = [];
       if (matchingGroup) {
         validGroupIds.push(matchingGroup._id);
         validGroupIds.push(matchingGroup._id.toString());

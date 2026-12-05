@@ -11,7 +11,13 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Number(searchParams.get('limit') ?? 100), 500);
     const cursor = searchParams.get('cursor');
 
-    const query: any = {};
+    const query: {
+      actorId?: mongoose.Types.ObjectId;
+      targetUserId?: mongoose.Types.ObjectId;
+      kind?: string;
+      createdAt?: { $gte?: Date; $lte?: Date };
+      _id?: { $lt: mongoose.Types.ObjectId };
+    } = {};
     const actorIdParam = searchParams.get('actorId');
     const targetUserIdParam = searchParams.get('targetUserId');
 
@@ -21,7 +27,8 @@ export async function GET(req: NextRequest) {
     if (targetUserIdParam && mongoose.Types.ObjectId.isValid(targetUserIdParam)) {
       query.targetUserId = new mongoose.Types.ObjectId(targetUserIdParam);
     }
-    if (searchParams.get('kind')) query.kind = searchParams.get('kind');
+    const kindParam = searchParams.get('kind');
+    if (kindParam) query.kind = kindParam;
     if (searchParams.get('from')) query.createdAt = { $gte: new Date(searchParams.get('from')!) };
     if (searchParams.get('to')) query.createdAt = { ...query.createdAt, $lte: new Date(searchParams.get('to')!) };
     if (cursor && mongoose.Types.ObjectId.isValid(cursor)) {

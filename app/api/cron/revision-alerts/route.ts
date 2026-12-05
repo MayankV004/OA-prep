@@ -41,8 +41,17 @@ async function handleRevisionAlerts(req: NextRequest) {
   >();
 
   try {
-    const patterns = await Pattern.find().select('title slug variations').lean();
-    for (const pat of patterns as any[]) {
+    interface LeanPatternMeta {
+      title?: string;
+      slug: string;
+      variations?: Array<{
+        _id?: unknown;
+        id?: unknown;
+        problems?: Array<{ _id?: unknown; id?: unknown; name?: string; difficulty?: string }>;
+      }>;
+    }
+    const patterns = await Pattern.find().select('title slug variations').lean<LeanPatternMeta[]>();
+    for (const pat of patterns) {
       for (const v of pat.variations || []) {
         const varId = v._id?.toString() || v.id?.toString();
         const practiceUrl = `${appUrl}/dsa/${pat.slug}/${varId}/practice`;
@@ -60,8 +69,14 @@ async function handleRevisionAlerts(req: NextRequest) {
       }
     }
 
-    const standaloneProblems = await Problem.find().select('title difficulty kind').lean();
-    for (const prob of standaloneProblems as any[]) {
+    interface LeanStandaloneProblem {
+      _id: { toString(): string };
+      title?: string;
+      difficulty?: string;
+      kind?: string;
+    }
+    const standaloneProblems = await Problem.find().select('title difficulty kind').lean<LeanStandaloneProblem[]>();
+    for (const prob of standaloneProblems) {
       const probId = prob._id.toString();
       if (!problemMetaMap.has(probId)) {
         problemMetaMap.set(probId, {
@@ -88,9 +103,10 @@ async function handleRevisionAlerts(req: NextRequest) {
   }
 
   // Group by userId
-  const userProgressMap = new Map<string, any[]>();
-  for (const item of revisionItems as any[]) {
-    const uid = item.userId.toString();
+  type RevisionProgressItem = (typeof revisionItems)[number];
+  const userProgressMap = new Map<string, RevisionProgressItem[]>();
+  for (const item of revisionItems) {
+    const uid = String(item.userId);
     if (!userProgressMap.has(uid)) {
       userProgressMap.set(uid, []);
     }

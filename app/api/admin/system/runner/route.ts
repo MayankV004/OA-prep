@@ -39,9 +39,9 @@ export async function GET(req: NextRequest) {
       } else {
         runnerStatus.error = `HTTP ${res.status}`;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       runnerStatus.latencyMs = Date.now() - runnerStart;
-      runnerStatus.error = err.message || 'Connection refused';
+      runnerStatus.error = err instanceof Error ? err.message : 'Connection refused';
     }
 
     // 2. Check MongoDB Atlas Latency
@@ -169,12 +169,12 @@ export async function POST(req: NextRequest) {
         stderr: data.run?.stderr || data.compile?.stderr || '',
         exitCode: data.run?.code ?? 0,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       return NextResponse.json(
         {
           success: false,
           latencyMs: Date.now() - start,
-          error: err.message || 'Runner connection failed',
+          error: err instanceof Error ? err.message : 'Runner connection failed',
         },
         { status: 504 }
       );

@@ -26,11 +26,33 @@ export async function GET(req: NextRequest) {
 
     // Aggregate counts
     const now = new Date();
-    const activeSubFilter: any = {
+    const activeSubFilter = {
       status: 'active',
       plan: { $ne: 'free' },
       currentPeriodEnd: { $gt: now },
     };
+
+    interface SubLeanDoc {
+      _id: unknown;
+      userId?: { _id?: unknown; name?: string; email?: string } | unknown;
+      plan: string;
+      status: string;
+      provider?: string;
+      currentPeriodStart?: Date;
+      currentPeriodEnd?: Date;
+      cancelAtPeriodEnd?: boolean;
+      aiCreditsQuota?: number;
+      aiCreditsUsed?: number;
+      createdAt?: Date;
+      updatedAt?: Date;
+      metadata?: {
+        currency?: string;
+        paidAmount?: number;
+        paidPriceUsd?: number;
+        promoCode?: string;
+        grantedByAdmin?: boolean;
+      };
+    }
 
     const [
       totalActiveSubscribers,
@@ -55,7 +77,7 @@ export async function GET(req: NextRequest) {
           },
         },
       ]),
-      Subscription.find({ plan: { $ne: 'free' } }).lean(),
+      Subscription.find({ plan: { $ne: 'free' } }).lean<SubLeanDoc[]>(),
       getDynamicPlans(),
     ]);
 
@@ -70,7 +92,7 @@ export async function GET(req: NextRequest) {
 
     let preWindowTotal = 0;
 
-    for (const sub of allPaidSubs as any[]) {
+    for (const sub of allPaidSubs) {
       const planKey = sub.plan as CheckoutPlanKey;
       const defaultPrice = dynamicPlans[planKey]?.priceUsd ?? (sub.plan === 'pro_annual' ? 119 : sub.plan === 'oa_pass' ? 39 : 19);
       const currency = sub.metadata?.currency === 'INR' ? 'INR' : 'USD';
@@ -112,7 +134,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch subscription rows
-    const listQuery: any = {};
+    const listQuery: Record<string, string> = {};
     if (planFilter !== 'all') {
       listQuery.plan = planFilter;
     }
@@ -121,27 +143,33 @@ export async function GET(req: NextRequest) {
       .sort({ updatedAt: -1 })
       .limit(100)
       .populate('userId', 'name email')
-      .lean();
+      .lean<SubLeanDoc[]>();
 
-    const rows = subscriptions.map((sub: any) => ({
-      _id: String(sub._id),
-      userId: sub.userId ? String(sub.userId._id || sub.userId) : null,
-      userName: sub.userId?.name || 'Unknown User',
-      userEmail: sub.userId?.email || '—',
-      plan: sub.plan,
-      status: sub.status,
-      provider: sub.provider,
-      currentPeriodStart: sub.currentPeriodStart,
-      currentPeriodEnd: sub.currentPeriodEnd,
-      cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-      aiCreditsQuota: sub.aiCreditsQuota,
-      aiCreditsUsed: sub.aiCreditsUsed,
-      promoCode: sub.metadata?.promoCode || null,
-       paidAmount: sub.metadata?.paidAmount ?? sub.metadata?.paidPriceUsd ?? null,
-       currency: sub.metadata?.currency === 'INR' ? 'INR' : sub.metadata?.currency === 'USD' ? 'USD' : null,
-      grantedByAdmin: Boolean(sub.metadata?.grantedByAdmin),
-      updatedAt: sub.updatedAt,
-    }));
+    const rows = subscriptions.map((sub) => {
+      const populatedUser =
+        sub.userId && typeof sub.userId === 'object' && 'email' in sub.userId
+          ? (sub.userId as { _id?: unknown; name?: string; email?: string })
+          : null;
+      return {
+        _id: String(sub._id),
+        userId: populatedUser ? String(populatedUser._id || '') : sub.userId ? String(sub.userId) : null,
+        userName: populatedUser?.name || 'Unknown User',
+        userEmail: populatedUser?.email || '—',
+        plan: sub.plan,
+        status: sub.status,
+        provider: sub.provider,
+        currentPeriodStart: sub.currentPeriodStart,
+        currentPeriodEnd: sub.currentPeriodEnd,
+        cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+        aiCreditsQuota: sub.aiCreditsQuota,
+        aiCreditsUsed: sub.aiCreditsUsed,
+        promoCode: sub.metadata?.promoCode || null,
+        paidAmount: sub.metadata?.paidAmount ?? sub.metadata?.paidPriceUsd ?? null,
+        currency: sub.metadata?.currency === 'INR' ? 'INR' : sub.metadata?.currency === 'USD' ? 'USD' : null,
+        grantedByAdmin: Boolean(sub.metadata?.grantedByAdmin),
+        updatedAt: sub.updatedAt,
+      };
+    });
 
     return {
       stats: {

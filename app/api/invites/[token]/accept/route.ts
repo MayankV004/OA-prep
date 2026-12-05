@@ -50,8 +50,8 @@ export async function POST(
 
   const signUpRes = await auth.handler(signUpReq);
   if (!signUpRes.ok) {
-    const err = await signUpRes.json().catch(() => ({}));
-    return Response.json({ error: { code: 'AUTH_ERROR', message: (err as any).message ?? 'Failed to create account' } }, { status: 400 });
+    const err = (await signUpRes.json().catch(() => ({}))) as { message?: string };
+    return Response.json({ error: { code: 'AUTH_ERROR', message: err.message ?? 'Failed to create account' } }, { status: 400 });
   }
 
   // Set role and invitedBy

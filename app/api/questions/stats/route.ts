@@ -73,8 +73,17 @@ export async function GET(req: NextRequest) {
       },
     ]);
 
-    const progressMap = new Map<string, any>();
-    progressStats.forEach((ps) => {
+    interface ProgressStatEntry {
+      _id: mongoose.Types.ObjectId;
+      mastered?: number;
+      learning?: number;
+      reviewing?: number;
+      bookmarked?: number;
+      due?: number;
+    }
+
+    const progressMap = new Map<string, ProgressStatEntry>();
+    (progressStats as ProgressStatEntry[]).forEach((ps) => {
       progressMap.set(ps._id.toString(), ps);
     });
 
@@ -84,7 +93,7 @@ export async function GET(req: NextRequest) {
     let totalDueAll = 0;
     let totalBookmarkedAll = 0;
 
-    const subjects = subjectGroups.map((g: any) => {
+    const subjects = (subjectGroups as Array<{ _id: mongoose.Types.ObjectId; name: string; slug?: string; description?: string }>).map((g) => {
       const gId = g._id.toString();
       const total = countMap.get(gId) || 0;
       const prog = progressMap.get(gId) || {

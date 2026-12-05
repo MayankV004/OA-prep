@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
 
     console.error('Error submitting feedback:', error);
     return NextResponse.json(
-      { error: { code: 'INTERNAL_SERVER_ERROR', message: error.message || 'Failed to submit feedback' } },
+      { error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Failed to submit feedback' } },
       { status: 500 }
     );
   }
@@ -165,12 +165,12 @@ export async function GET(req: NextRequest) {
 
     const remainingToday = Math.max(0, 5 - countInLast24h);
 
-    let mySubmissions: any[] = [];
+    let mySubmissions: Record<string, unknown>[] = [];
     if (userId) {
       mySubmissions = await Feedback.find({ userId })
         .sort({ createdAt: -1 })
         .limit(10)
-        .lean();
+        .lean<Record<string, unknown>[]>();
     }
 
     return NextResponse.json({

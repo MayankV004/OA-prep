@@ -24,8 +24,15 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const body = await req.json();
     const parsed = questionProgressUpdateSchema.parse(body);
 
-    const updateDoc: any = {};
-    const incDoc: any = {};
+    const updateDoc: {
+      bookmarked?: boolean;
+      userNotes?: string;
+      confidence?: number;
+      lastReviewedAt?: Date;
+      nextReviewAt?: Date;
+      status?: 'unseen' | 'learning' | 'reviewing' | 'mastered';
+    } = {};
+    const incDoc: { timesReviewed?: number } = {};
 
     if (parsed.bookmarked !== undefined) {
       updateDoc.bookmarked = parsed.bookmarked;
@@ -71,11 +78,15 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       }
     }
 
-    const updateQuery: any = { $set: updateDoc };
+    const updateQuery: {
+      $set: typeof updateDoc;
+      $inc?: typeof incDoc;
+    } = { $set: updateDoc };
     if (Object.keys(incDoc).length > 0) {
       updateQuery.$inc = incDoc;
     }
 
+    const questionMeta = question as unknown as { _id: unknown; subjectId?: unknown };
     const progress = await UserQuestionProgress.findOneAndUpdate(
       {
         userId: new mongoose.Types.ObjectId(userId),
@@ -86,7 +97,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         $setOnInsert: {
           userId: new mongoose.Types.ObjectId(userId),
           questionId: new mongoose.Types.ObjectId(id),
-          subjectId: (question as any).subjectId,
+          subjectId: questionMeta.subjectId,
         },
       },
       { new: true, upsert: true }

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/db';
 import { Assessment, AssessmentSubmission } from '@/models';
+import type { IAssessmentProblem, ITestCase } from '@/models/assessment';
+import type { IProblemResult } from '@/models/assessmentSubmission';
 import { withAuth } from '@/lib/auth';
 import { getUserEntitlement } from '@/lib/entitlements';
 
@@ -84,14 +86,16 @@ export async function POST(
       }
     }
 
+    const problems = (assessment.problems || []) as IAssessmentProblem[];
+
     if (!submission) {
       submission = await AssessmentSubmission.create({
         userId,
         assessmentId: assessment._id,
         status: 'in_progress',
         startedAt: new Date(),
-        maxScore: (assessment.problems || []).reduce((acc: number, p: any) => acc + (p.score || 50), 0),
-        problemResults: (assessment.problems || []).map((p: any) => ({
+        maxScore: problems.reduce((acc: number, p) => acc + (p.score || 50), 0),
+        problemResults: problems.map((p) => ({
           problemId: p.id,
           code: p.starterCode?.cpp || '',
           language: 'cpp',
@@ -113,7 +117,7 @@ export async function POST(
 
     const savedCodes: Record<string, { code: string; language: string }> = {};
     if (submission.problemResults && submission.problemResults.length > 0) {
-      submission.problemResults.forEach((pr: any) => {
+      (submission.problemResults as IProblemResult[]).forEach((pr) => {
         if (pr.code) {
           savedCodes[pr.problemId] = {
             code: pr.code,
@@ -137,7 +141,7 @@ export async function POST(
         role: assessment.role,
         durationMinutes: assessment.durationMinutes,
         passingScore: assessment.passingScore,
-        problems: (assessment.problems || []).map((p: any) => ({
+        problems: problems.map((p) => ({
           id: p.id,
           title: p.title,
           description: p.description,
@@ -145,9 +149,9 @@ export async function POST(
           score: p.score,
           patternTag: p.patternTag,
           starterCode: p.starterCode,
-          visibleTestCases: (p.testCases || [])
-            .filter((tc: any) => !tc.isHidden)
-            .map((tc: any) => ({
+          visibleTestCases: ((p.testCases || []) as ITestCase[])
+            .filter((tc) => !tc.isHidden)
+            .map((tc) => ({
               input: tc.input,
               expectedOutput: tc.expectedOutput,
               explanation: tc.explanation,

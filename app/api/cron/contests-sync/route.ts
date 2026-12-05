@@ -36,10 +36,10 @@ async function handleSync(req: NextRequest) {
       durationMs,
       result,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Cron contests-sync failed:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Contest sync failed' },
+      { success: false, error: error instanceof Error ? error.message : 'Contest sync failed' },
       { status: 500 }
     );
   }

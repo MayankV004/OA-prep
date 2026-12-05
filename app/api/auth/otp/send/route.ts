@@ -72,9 +72,13 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, message: 'Verification code sent to your email.' });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error sending OTP:', err);
-    const message = err.errors?.[0]?.message || err.message || 'Failed to send verification code';
+    const errWithDetails = err as { errors?: Array<{ message?: string }>; message?: string };
+    const message =
+      errWithDetails.errors?.[0]?.message ||
+      (err instanceof Error ? err.message : undefined) ||
+      'Failed to send verification code';
     return NextResponse.json({ error: { message } }, { status: 400 });
   }
   });

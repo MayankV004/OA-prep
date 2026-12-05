@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
           300,
           async () => {
             const { Pattern } = await import('@/models');
-            const flat = await Pattern.aggregate([
+            const flat = await Pattern.aggregate<{ _id: mongoose.Types.ObjectId; difficulty: string }>([
               { $unwind: { path: '$variations', preserveNullAndEmptyArrays: false } },
               { $unwind: { path: '$variations.problems', preserveNullAndEmptyArrays: false } },
               {
@@ -39,19 +39,19 @@ export async function GET(req: NextRequest) {
               },
             ]);
             return Object.fromEntries(
-              flat.map((p: any) => [p._id.toString(), p.difficulty])
+              flat.map((p) => [p._id.toString(), p.difficulty])
             );
           }
         );
 
         const totalPatternProblems = Object.keys(problemDifficultyMap).length;
 
-        const userProgress = await UserProgress.find({ userId: uid, completed: true }).lean();
+        const userProgress = await UserProgress.find({ userId: uid, completed: true }).lean<Array<{ problemId: string }>>();
 
         let completedPatternProblems = 0;
         const difficultyMix: Record<string, number> = { Easy: 0, Medium: 0, Hard: 0 };
 
-        userProgress.forEach((up: any) => {
+        userProgress.forEach((up) => {
           const difficulty = problemDifficultyMap[up.problemId];
           if (difficulty !== undefined) {
             completedPatternProblems++;

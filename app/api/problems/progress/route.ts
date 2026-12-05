@@ -55,17 +55,17 @@ export async function GET(req: NextRequest) {
 
         const latestProgressItem = completedProgress[0];
 
-        const stats = patterns.map((p: any) => {
+        const stats = patterns.map((p) => {
           let completedCount = 0;
           let total = 0;
           let isMatchingLatest = false;
           
           if (p.variations) {
-            p.variations.forEach((v: any) => {
+            p.variations.forEach((v) => {
               if (v.problems) {
                 total += v.problems.length;
-                v.problems.forEach((prob: any) => {
-                  const probIdStr = prob._id ? prob._id.toString() : prob.id;
+                v.problems.forEach((prob) => {
+                  const probIdStr = prob._id ? prob._id.toString() : '';
                   if (completedIds.has(probIdStr)) {
                     completedCount++;
                   }
@@ -133,7 +133,9 @@ export async function GET(req: NextRequest) {
     if (kind === 'nonstandard') {
       const { getNonStandardCategories } = await import('@/lib/non-standard-dsa');
       const categories = getNonStandardCategories();
-      const resultMap = new Map(result.map((r: any) => [r.group, r]));
+      const resultMap = new Map(
+        (result as Array<{ group: string; total: number; completed: number }>).map((r) => [r.group, r])
+      );
 
       return categories.map((cat) => {
         const existing = resultMap.get(cat.category);
@@ -174,6 +176,7 @@ export async function POST(req: NextRequest) {
       await problem.save();
     }
 
+    const problemMeta = problem as ({ pattern?: string } & typeof problem) | null;
     recordActivity({
       actorId: userId,
       targetUserId: userId,
@@ -181,7 +184,7 @@ export async function POST(req: NextRequest) {
       entity: { type: 'problem', id: problemId, title: problem?.title || problem?.name || 'Problem' },
       metadata: {
         difficulty: problem?.difficulty,
-        pattern: (problem as any)?.pattern,
+        pattern: problemMeta?.pattern,
       },
     });
 

@@ -20,7 +20,7 @@ export async function GET() {
         },
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in /api/pricing:', error);
     return NextResponse.json(
       { success: false, message: 'Failed to retrieve pricing plans' },

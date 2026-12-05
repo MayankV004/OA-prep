@@ -24,10 +24,13 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     const body = await req.json();
     const validated = updatePromoSchema.parse(body);
 
-    const updatePayload: any = { ...validated };
-    if (validated.expiresAt !== undefined) {
-      updatePayload.expiresAt = validated.expiresAt ? new Date(validated.expiresAt) : null;
-    }
+    const { expiresAt, ...restValidated } = validated;
+    const updatePayload: typeof restValidated & { expiresAt?: Date | null } = {
+      ...restValidated,
+      ...(expiresAt !== undefined
+        ? { expiresAt: expiresAt ? new Date(expiresAt) : null }
+        : {}),
+    };
 
     const updated = await PromoCode.findByIdAndUpdate(
       id,

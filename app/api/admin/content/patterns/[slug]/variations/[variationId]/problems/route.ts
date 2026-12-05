@@ -28,11 +28,13 @@ export async function GET(
     await dbConnect();
     const { slug, variationId } = await params;
 
-    const pattern = await Pattern.findOne({ slug }).select('variations').lean();
+    const pattern = await Pattern.findOne({ slug })
+      .select('variations')
+      .lean<{ variations?: Array<{ _id?: { toString(): string }; problems?: unknown[] }> } | null>();
     if (!pattern) throw { status: 404, message: 'Pattern not found' };
 
-    const variation = (pattern as any).variations?.find(
-      (v: any) => v._id?.toString() === variationId
+    const variation = pattern.variations?.find(
+      (v) => v._id?.toString() === variationId
     );
     if (!variation) throw { status: 404, message: 'Variation not found' };
 
@@ -78,7 +80,7 @@ export async function PUT(
     const { problemId, ...fields } = updateProblemSchema.parse(body);
 
     // Update nested array element — requires ArrayFilters
-    const setObj: Record<string, any> = {};
+    const setObj: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(fields)) {
       if (val !== undefined) setObj[`variations.$[v].problems.$[p].${key}`] = val;
     }
