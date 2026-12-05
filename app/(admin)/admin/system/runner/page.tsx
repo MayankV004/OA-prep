@@ -99,7 +99,7 @@ export default function RunnerOperationsPage() {
       toast.success(`Benchmark finished in ${data.latencyMs}ms`);
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.runner() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err.message || 'Execution error');
     },
   });

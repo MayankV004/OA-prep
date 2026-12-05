@@ -114,7 +114,7 @@ export default function AdminTopicsPage() {
       setTopicSlideOverOpen(false);
       resetTopicForm();
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add('Failed to save topic note', { description: err.message, type: 'error' });
     },
   });
@@ -128,7 +128,7 @@ export default function AdminTopicsPage() {
       toast.add('Topic note deleted', { type: 'success' });
       setConfirmingDeleteTopic(null);
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add("Couldn't delete topic note", { description: err.message, type: 'error' });
     },
   });
@@ -149,7 +149,7 @@ export default function AdminTopicsPage() {
       setSubjectSlideOverOpen(false);
       resetSubjectForm();
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add('Failed to save subject', { description: err.message, type: 'error' });
     },
   });
@@ -165,7 +165,7 @@ export default function AdminTopicsPage() {
       toast.add('Subject deleted', { type: 'success' });
       setConfirmingDeleteSubject(null);
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add("Couldn't delete subject", { description: err.message, type: 'error' });
     },
   });
@@ -227,8 +227,11 @@ export default function AdminTopicsPage() {
 
       setTopicFormData((prev) => ({ ...prev, body: prev.body + imageMarkdown }));
       toast.add('Image attached', { type: 'success' });
-    } catch (err: any) {
-      toast.add('Image upload failed', { description: err.message, type: 'error' });
+    } catch (err: unknown) {
+      toast.add('Image upload failed', {
+        description: err instanceof Error ? err.message : 'Upload failed',
+        type: 'error',
+      });
     } finally {
       setUploadingImage(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

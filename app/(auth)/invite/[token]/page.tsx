@@ -27,7 +27,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const [error, setError] = useState('');
 
   const { data: invite, isLoading, error: fetchError } = useQuery(
-    authQueries.invite<any>(token)
+    authQueries.invite<{ email: string; role?: string; name?: string }>(token)
   );
 
   const handleAccept = async (e: React.FormEvent) => {
@@ -45,7 +45,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 
       // Sign in automatically using the new credentials
       const { error: signInError } = await authClient.signIn.email({
-        email: invite.email,
+        email: invite?.email ?? '',
         password,
       });
 
@@ -120,7 +120,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         <Heading level="page">Join BigO</Heading>
         <Text size="compact" tone="muted">
           You&apos;ve been invited as{' '}
-          <span className="font-medium text-foreground">{invite.email}</span>.
+          <span className="font-medium text-foreground">{invite?.email}</span>.
           Set a password to finish setting up.
         </Text>
       </div>

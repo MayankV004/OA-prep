@@ -134,7 +134,23 @@ const getLastPatternSnapshot = () => {
 
 const getLastPatternServerSnapshot = () => null;
 
-export default function DSAPageClient({ initialPatterns }: { initialPatterns: any[] }) {
+interface PatternCardItem {
+  _id?: string;
+  slug: string;
+  title: string;
+  description?: string;
+  concept?: string;
+  useCases?: string[];
+  timeComplexity?: string;
+  spaceComplexity?: string;
+  variations?: Array<{ _id?: string; id?: string; problems?: unknown[] }>;
+}
+
+type ProgressApiResponse =
+  | PatternStat[]
+  | { stats?: PatternStat[]; lastPracticed?: LastPracticedInfo | null };
+
+export default function DSAPageClient({ initialPatterns }: { initialPatterns: PatternCardItem[] }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'in-progress' | 'mastered' | 'unstarted'>('all');
@@ -172,9 +188,9 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: an
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const { data: progressResponse } = useQuery<any>({
+  const { data: progressResponse } = useQuery<ProgressApiResponse>({
     queryKey: ['problems', 'progress', 'pattern'],
-    queryFn: () => problemsApi.getProgressRaw<any>('pattern'),
+    queryFn: () => problemsApi.getProgressRaw<ProgressApiResponse>('pattern'),
     staleTime: 15_000,
   });
 
@@ -183,7 +199,8 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: an
     [progressResponse]
   );
 
-  const apiLastPracticed: LastPracticedInfo | null = progressResponse?.lastPracticed || null;
+  const apiLastPracticed: LastPracticedInfo | null =
+    !Array.isArray(progressResponse) ? progressResponse?.lastPracticed || null : null;
   const lastPracticed: LastPracticedInfo | null = apiLastPracticed || localLastPattern;
 
   const statsMap = useMemo(() => {

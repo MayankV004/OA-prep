@@ -22,10 +22,16 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const patternDoc = await Pattern.findOne({ slug })
+    interface LeanPatternMeta {
+      title: string;
+      description?: string;
+      concept?: string;
+      timeComplexity?: string;
+      spaceComplexity?: string;
+    }
+    const pattern = await Pattern.findOne({ slug })
       .select('title description concept timeComplexity spaceComplexity')
-      .lean();
-    const pattern = patternDoc as any;
+      .lean<LeanPatternMeta | null>();
 
     if (!pattern) {
       return {
@@ -79,27 +85,36 @@ export default async function DSAPatternPage({ params }: { params: Promise<{ pat
   const baseTemplateHtml = pattern.templateCode ? await highlightCode(pattern.templateCode, 'java') : '';
 
   const htmlBlocks: Record<string, string> = {};
-  if (pattern.variations) {
+  const variations: Array<{
+    _id?: string;
+    id?: string;
+    variation?: string;
+    title?: string;
+    templateCode?: string;
+    template_code?: string;
+    problems?: unknown[];
+  }> = pattern.variations || [];
+  if (variations.length > 0) {
     const variationHighlights = await Promise.all(
-      pattern.variations.map(async (v: any) => {
+      variations.map(async (v) => {
         const code = v.templateCode || v.template_code;
         if (code) {
           const html = await highlightCode(code, 'java');
-          return { id: v._id || v.id, html };
+          return { id: v._id || v.id || '', html };
         }
         return null;
       })
     );
 
     for (const item of variationHighlights) {
-      if (item) {
+      if (item && item.id) {
         htmlBlocks[item.id] = item.html;
       }
     }
   }
 
-  const totalProblems = (pattern.variations || []).reduce(
-    (acc: number, v: any) => acc + (v.problems?.length || 0),
+  const totalProblems = variations.reduce(
+    (acc: number, v) => acc + (v.problems?.length || 0),
     0
   );
 
@@ -132,7 +147,7 @@ export default async function DSAPatternPage({ params }: { params: Promise<{ pat
       }] : []),
     ],
     keywords: [pattern.title, 'DSA Pattern', 'Algorithmic Optimization', ...(pattern.useCases || [])].join(', '),
-    hasPart: (pattern.variations || []).map((v: any) => ({
+    hasPart: variations.map((v) => ({
       '@type': 'HowTo',
       name: v.variation || v.title,
       description: `Implementation variation for ${pattern.title}`,

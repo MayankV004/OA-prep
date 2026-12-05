@@ -71,7 +71,7 @@ export default function ContestsPage() {
       queryClient.invalidateQueries({ queryKey: ['contests'] });
       toast.success('Contests refreshed from LeetCode & Codeforces!');
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err?.message || 'Sync failed');
     },
   });
@@ -88,7 +88,7 @@ export default function ContestsPage() {
         );
       }
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err?.message || 'Failed to scan alerts');
     },
   });

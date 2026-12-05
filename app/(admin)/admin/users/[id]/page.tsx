@@ -90,7 +90,7 @@ export default function AdminUserDetailPage({
         type: 'success',
       });
     },
-    onError: (err: any) =>
+    onError: (err: Error) =>
       toast.add('Could not change role', {
         description: err?.message ?? 'Please try again.',
         type: 'error',
@@ -112,7 +112,7 @@ export default function AdminUserDetailPage({
         type: 'success',
       });
     },
-    onError: (err: any) =>
+    onError: (err: Error) =>
       toast.add('Could not update status', {
         description: err?.message ?? 'Please try again.',
         type: 'error',
@@ -132,7 +132,7 @@ export default function AdminUserDetailPage({
         type: 'success',
       });
     },
-    onError: (err: any) =>
+    onError: (err: Error) =>
       toast.add('Could not delete user', {
         description: err?.message ?? 'Please try again.',
         type: 'error',

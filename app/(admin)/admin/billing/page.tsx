@@ -111,7 +111,7 @@ export default function AdminBillingPage() {
       setGrantUserId('');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.billing() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Action failed', { description: err.message });
     },
   });
@@ -471,7 +471,7 @@ export default function AdminBillingPage() {
                 <Label className="text-xs font-semibold">Plan Level</Label>
                 <select
                   value={grantPlan}
-                  onChange={(e) => setGrantPlan(e.target.value as any)}
+                  onChange={(e) => setGrantPlan(e.target.value as 'pro_monthly' | 'pro_annual' | 'oa_pass')}
                   className="w-full h-10 rounded-lg bg-surface-sunken px-3 text-xs text-foreground outline-none border border-border"
                 >
                   <option value="pro_monthly">Pro Monthly</option>

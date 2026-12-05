@@ -68,6 +68,18 @@ const EMPTY_VARIATION = { variation: '', description: '', important_details: '',
 type ProblemFormData = { name: string; difficulty: 'Easy' | 'Medium' | 'Hard'; platform: string; link: string; priority: string; company_tags: string };
 const EMPTY_PROBLEM: ProblemFormData = { name: '', difficulty: 'Easy', platform: 'LeetCode', link: '', priority: '', company_tags: '' };
 
+const VARIATION_FIELDS: Array<{
+  label: string;
+  key: keyof typeof EMPTY_VARIATION;
+  type: 'input' | 'textarea' | 'textarea-mono';
+}> = [
+  { label: 'Name *', key: 'variation', type: 'input' },
+  { label: 'Description (Markdown)', key: 'description', type: 'textarea' },
+  { label: 'Key Details (one per line)', key: 'important_details', type: 'textarea' },
+  { label: 'Template Code', key: 'template_code', type: 'textarea-mono' },
+  { label: 'Additional Info (Markdown)', key: 'other_relevant_details', type: 'textarea' },
+];
+
 /* ── Problem form ───────────────────────────────────────────────────────── */
 function ProblemForm({ initial, onSave, onCancel, saving }: {
   initial: ProblemFormData;
@@ -76,7 +88,10 @@ function ProblemForm({ initial, onSave, onCancel, saving }: {
   saving: boolean;
 }) {
   const [f, setF] = useState(initial);
-  const s = (k: string) => (e: any) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const s =
+    (k: keyof ProblemFormData) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setF((p) => ({ ...p, [k]: e.target.value }));
   return (
     <div className="space-y-3 rounded-xl border border-border bg-surface-sunken p-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -193,13 +208,13 @@ function VariationPanel({ variation, patternSlug, onDeleteVariation }: {
           {editingVar && (
             <div className="space-y-3 rounded-xl border border-border bg-surface-sunken p-4">
               <Heading level="overline">Edit Variation</Heading>
-              {[['Name *', 'variation', 'input'], ['Description (Markdown)', 'description', 'textarea'], ['Key Details (one per line)', 'important_details', 'textarea'], ['Template Code', 'template_code', 'textarea-mono'], ['Additional Info (Markdown)', 'other_relevant_details', 'textarea']].map(([label, key, type]) => (
+              {VARIATION_FIELDS.map(({ label, key, type }) => (
                 <div key={key}>
                   <Label>{label}</Label>
                   {type === 'input' ? (
-                    <Input value={(vForm as any)[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />
+                    <Input value={vForm[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />
                   ) : (
-                    <Textarea rows={type === 'textarea-mono' ? 6 : 4} className={type === 'textarea-mono' ? 'font-mono text-xs' : ''} value={(vForm as any)[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />
+                    <Textarea rows={type === 'textarea-mono' ? 6 : 4} className={type === 'textarea-mono' ? 'font-mono text-xs' : ''} value={vForm[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />
                   )}
                 </div>
               ))}
@@ -332,10 +347,10 @@ export default function AdminPatternDetailPage() {
           <Card className="shadow-e2">
             <CardHeader><Heading level="overline">New Variation</Heading></CardHeader>
             <CardContent className="space-y-3">
-              {[['Name *', 'variation', 'input'], ['Description (Markdown)', 'description', 'textarea'], ['Key Details (one per line)', 'important_details', 'textarea'], ['Template Code', 'template_code', 'textarea-mono'], ['Additional Info', 'other_relevant_details', 'textarea']].map(([label, key, type]) => (
+              {VARIATION_FIELDS.map(({ label, key, type }) => (
                 <div key={key}>
                   <Label>{label}</Label>
-                  {type === 'input' ? <Input value={(vForm as any)[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} /> : <Textarea rows={type === 'textarea-mono' ? 6 : 4} className={type === 'textarea-mono' ? 'font-mono text-xs' : ''} value={(vForm as any)[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />}
+                  {type === 'input' ? <Input value={vForm[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} /> : <Textarea rows={type === 'textarea-mono' ? 6 : 4} className={type === 'textarea-mono' ? 'font-mono text-xs' : ''} value={vForm[key]} onChange={e => setVForm(f => ({ ...f, [key]: e.target.value }))} />}
                 </div>
               ))}
               <div className="flex justify-end gap-2 pt-1">

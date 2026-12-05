@@ -73,7 +73,7 @@ export default function AdminAssessmentsPage() {
       toast.success('Assessment removed successfully');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.assessments() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Failed to delete assessment', { description: err.message });
     },
   });

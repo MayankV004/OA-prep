@@ -381,7 +381,7 @@ export default function AdminQuestionsPage() {
               <select
                 id="question-difficulty"
                 value={formDifficulty}
-                onChange={(e) => setFormDifficulty(e.target.value as any)}
+                onChange={(e) => setFormDifficulty(e.target.value as 'Easy' | 'Medium' | 'Hard')}
                 className="h-10 w-full rounded-lg border border-border/50 bg-surface-sunken px-3 text-sm text-foreground outline-none focus:border-emerald-500/50"
               >
                 <option value="Easy">Easy</option>

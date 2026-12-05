@@ -12,8 +12,9 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const sheetDoc = await Cheatsheet.findOne({ slug }).select('title body tags').lean();
-    const sheet = sheetDoc as any;
+    const sheet = await Cheatsheet.findOne({ slug })
+      .select('title body tags')
+      .lean<{ title?: string; body?: string; tags?: string[] } | null>();
 
     if (!sheet) {
       return {

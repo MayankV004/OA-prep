@@ -22,8 +22,9 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const groupDoc = await Group.findOne({ slug, kind: 'advanced' }).select('name description').lean();
-    const g = groupDoc as any;
+    const g = await Group.findOne({ slug, kind: 'advanced' })
+      .select('name description')
+      .lean<{ name?: string; description?: string } | null>();
     if (g?.name) {
       trackName = g.name;
       if (g.description) description = g.description;

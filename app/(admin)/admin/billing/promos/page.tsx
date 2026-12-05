@@ -70,14 +70,23 @@ export default function AdminPromosPage() {
   );
 
   const createMutation = useMutation({
-    mutationFn: (payload: any) => adminApi.createPromo(payload),
+    mutationFn: (payload: {
+      code: string;
+      description: string;
+      discountType: 'percentage' | 'fixed';
+      discountValue: number;
+      applicablePlans: string[];
+      maxRedemptions: number | null;
+      expiresAt: string | null;
+      isActive: boolean;
+    }) => adminApi.createPromo(payload),
     onSuccess: () => {
       toast.success('Promo code created successfully!');
       setIsCreateOpen(false);
       resetForm();
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Failed to create promo code', { description: err.message });
     },
   });
@@ -89,7 +98,7 @@ export default function AdminPromosPage() {
       toast.success(variables.isActive ? 'Promo code activated' : 'Promo code deactivated');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Failed to update promo status', { description: err.message });
     },
   });
@@ -100,7 +109,7 @@ export default function AdminPromosPage() {
       toast.success('Promo code deleted');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Failed to delete promo code', { description: err.message });
     },
   });
@@ -364,7 +373,7 @@ export default function AdminPromosPage() {
                   <Label className="text-xs font-semibold">Discount Type</Label>
                   <select
                     value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as any)}
+                    onChange={(e) => setDiscountType(e.target.value as 'percentage' | 'fixed')}
                     className="w-full h-10 rounded-lg bg-surface-sunken px-3 text-xs text-foreground outline-none border border-border"
                   >
                     <option value="percentage">Percentage (%)</option>

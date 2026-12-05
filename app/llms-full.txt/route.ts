@@ -16,21 +16,50 @@ export async function GET() {
   try {
     await dbConnect();
 
+    interface LlmsPatternLean {
+      title: string;
+      slug: string;
+      timeComplexity?: string;
+      spaceComplexity?: string;
+      description?: string;
+      concept?: string;
+      useCases?: string[];
+      variations?: Array<{ variation?: string; title?: string; problems?: unknown[] }>;
+    }
+    interface LlmsSubjectLean {
+      name: string;
+      slug: string;
+      description?: string;
+    }
+    interface LlmsAssessmentLean {
+      slug?: string;
+      company: string;
+      role?: string;
+      durationMinutes?: number;
+      difficulty?: string;
+      problemCount?: number;
+    }
+    interface LlmsCheatsheetLean {
+      title: string;
+      slug: string;
+      tags?: string[];
+    }
+
     const [patterns, subjectGroups, assessments, sheets] = await Promise.all([
       Pattern.find()
         .select('title slug timeComplexity spaceComplexity description concept useCases variations')
         .sort({ title: 1 })
-        .lean(),
-      Group.find({ kind: 'subject' }).select('name slug description').lean(),
-      Assessment.find().select('title company role durationMinutes difficulty problemCount').lean(),
-      Cheatsheet.find().select('title slug tags').lean(),
+        .lean<LlmsPatternLean[]>(),
+      Group.find({ kind: 'subject' }).select('name slug description').lean<LlmsSubjectLean[]>(),
+      Assessment.find().select('title slug company role durationMinutes difficulty problemCount').lean<LlmsAssessmentLean[]>(),
+      Cheatsheet.find().select('title slug tags').lean<LlmsCheatsheetLean[]>(),
     ]);
 
     if (patterns?.length) {
       patternsSection = patterns
-        .map((p: any) => {
+        .map((p) => {
           const variationsList = (p.variations || [])
-            .map((v: any) => `  - **${v.variation || v.title}**: ${(v.problems || []).length} curated problems`)
+            .map((v) => `  - **${v.variation || v.title}**: ${(v.problems || []).length} curated problems`)
             .join('\n');
           return `### ${p.title}
 - **Canonical URL:** ${siteUrl}/dsa/${p.slug}
@@ -47,19 +76,19 @@ ${variationsList || '  - Standard implementation template'}
 
     if (subjectGroups?.length) {
       subjectsSection = subjectGroups
-        .map((s: any) => `- **${s.name}** (${siteUrl}/subjects/${s.slug}): ${s.description || 'Core curriculum for technical rounds.'}`)
+        .map((s) => `- **${s.name}** (${siteUrl}/subjects/${s.slug}): ${s.description || 'Core curriculum for technical rounds.'}`)
         .join('\n');
     }
 
     if (assessments?.length) {
       assessmentsSection = assessments
-        .map((a: any) => `- **${a.company} ${a.role || 'Software Engineer'} OA** (${siteUrl}/oa/${a.slug}): ${a.durationMinutes || 60} mins · ${a.difficulty || 'Medium'} · ${a.problemCount || 3} algorithmic challenges`)
+        .map((a) => `- **${a.company} ${a.role || 'Software Engineer'} OA** (${siteUrl}/oa/${a.slug}): ${a.durationMinutes || 60} mins · ${a.difficulty || 'Medium'} · ${a.problemCount || 3} algorithmic challenges`)
         .join('\n');
     }
 
     if (sheets?.length) {
       cheatsheetsSection = sheets
-        .map((s: any) => `- **${s.title}** (${siteUrl}/cheatsheets/${s.slug}): Tags: ${(s.tags || []).join(', ')}`)
+        .map((s) => `- **${s.title}** (${siteUrl}/cheatsheets/${s.slug}): Tags: ${(s.tags || []).join(', ')}`)
         .join('\n');
     }
   } catch (error) {

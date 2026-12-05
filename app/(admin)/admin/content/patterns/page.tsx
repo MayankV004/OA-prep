@@ -20,6 +20,7 @@ import { PageHeading, Text } from '@/components/ui/typography';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
+import type { PatternVariation } from '@/types/pattern';
 
 interface Pattern {
   _id: string;
@@ -32,7 +33,7 @@ interface Pattern {
   concept?: string;
   templateCode?: string;
   explanation?: string;
-  variations?: any[];
+  variations?: PatternVariation[];
   createdAt: string;
 }
 
@@ -90,7 +91,7 @@ export default function AdminPatternsPage() {
     adminQueries.patterns<{ data?: Pattern[] }>()
   );
 
-  const patterns: Pattern[] = (data?.data || []).filter((p: any) =>
+  const patterns: Pattern[] = (data?.data || []).filter((p) =>
     p.title.toLowerCase().includes(search.toLowerCase())
   );
 

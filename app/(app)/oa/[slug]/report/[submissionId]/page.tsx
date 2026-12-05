@@ -26,6 +26,61 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { oaQueries } from '@/lib/queries/oa';
 
+interface TelemetryTimelineEvent {
+  timestamp: string | Date;
+  type: string;
+  details?: string;
+}
+
+interface ReportProblemResult {
+  problemId: string;
+  code: string;
+  language: string;
+  passedTestCases: number;
+  totalTestCases: number;
+  score: number;
+  status: string;
+}
+
+interface ReportPatternDiagnostic {
+  patternTag: string;
+  verdict: 'mastered' | 'needs_practice' | 'failed';
+  recommendation: string;
+}
+
+interface AssessmentReport {
+  totalScore: number;
+  maxScore: number;
+  passed: boolean;
+  percentile: number;
+  timeSpentSeconds: number;
+  startedAt: string;
+  submittedAt?: string;
+  assessment?: {
+    company?: string;
+    role?: string;
+    title?: string;
+    passingScore?: number;
+    problems?: Array<{ title?: string; patternTag?: string; score?: number }>;
+  };
+  integrity: {
+    cheatingRiskPercentage: number;
+    integrityVerdict: string;
+    tabSwitchCount: number;
+    timeAwaySeconds: number;
+    faceAbsenceCount: number;
+    multipleFacesCount: number;
+    gazeDivertedCount: number;
+    voiceInterruptionCount: number;
+    pasteAttemptsBlocked: number;
+    keystrokesCount: number;
+    telemetryTimeline: TelemetryTimelineEvent[];
+    activityAnalysisNarrative?: string;
+  };
+  problemResults: ReportProblemResult[];
+  patternDiagnostic: ReportPatternDiagnostic[];
+}
+
 export default function AssessmentReportPage({
   params,
 }: {
@@ -38,7 +93,7 @@ export default function AssessmentReportPage({
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
   const { data: reportData, isLoading: loading } = useQuery(
-    oaQueries.submission<{ success: boolean; report?: any }>(submissionId)
+    oaQueries.submission<{ success: boolean; report?: AssessmentReport }>(submissionId)
   );
   const report = reportData?.success ? reportData.report : null;
 
@@ -71,7 +126,7 @@ export default function AssessmentReportPage({
     // Automatically expand all code blocks before triggering native PDF print
     if (report?.problemResults) {
       const allExpanded: Record<string, boolean> = {};
-      report.problemResults.forEach((p: any) => {
+      report.problemResults.forEach((p) => {
         allExpanded[p.problemId] = true;
       });
       setExpandedCodes(allExpanded);
@@ -257,7 +312,7 @@ export default function AssessmentReportPage({
             <div>
               <span className="text-muted-foreground uppercase text-2xs block">Problems Solved</span>
               <span className="text-lg font-bold text-foreground">
-                {problemResults.filter((p: any) => p.status === 'accepted').length} of {problemResults.length}
+                {problemResults.filter((p) => p.status === 'accepted').length} of {problemResults.length}
               </span>
             </div>
           </div>
@@ -402,7 +457,7 @@ export default function AssessmentReportPage({
                 Chronological Audit Event Log ({integrity.telemetryTimeline.length} events)
               </span>
               <div className="space-y-1.5 max-h-40 overflow-y-auto pr-2 font-mono text-xs">
-                {integrity.telemetryTimeline.map((ev: any, idx: number) => (
+                {integrity.telemetryTimeline.map((ev, idx) => (
                   <div
                     key={idx}
                     className="flex items-center justify-between p-2 rounded-xl bg-muted/30 text-xs"
@@ -495,7 +550,7 @@ export default function AssessmentReportPage({
           </h3>
 
           <div className="space-y-3">
-            {problemResults.map((result: any, idx: number) => {
+            {problemResults.map((result, idx) => {
               const isAccepted = result.status === 'accepted';
               const isExpanded = Boolean(expandedCodes[result.problemId]);
 
@@ -590,7 +645,7 @@ export default function AssessmentReportPage({
           </p>
 
           <div className="space-y-3 pt-2">
-            {patternDiagnostic.map((diag: any, i: number) => (
+            {patternDiagnostic.map((diag, i) => (
               <div
                 key={i}
                 className="p-4 rounded-2xl bg-muted/25 flex flex-wrap items-center justify-between gap-4"

@@ -22,8 +22,7 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const groupDoc = await Group.findOne({ slug }).select('name').lean();
-    const group = groupDoc as any;
+    const group = await Group.findOne({ slug }).select('name').lean<{ name?: string } | null>();
     if (group?.name) subjectName = group.name;
   } catch {}
 

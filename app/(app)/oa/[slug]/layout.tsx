@@ -15,10 +15,9 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const assessment = await Assessment.findOne({ slug })
+    const a = await Assessment.findOne({ slug })
       .select('title company role description durationMinutes')
-      .lean();
-    const a = assessment as any;
+      .lean<{ title?: string; company?: string; role?: string; description?: string; durationMinutes?: number } | null>();
 
     if (a) {
       title = `${a.company} ${a.role || 'Software Engineer'} Online Assessment`;

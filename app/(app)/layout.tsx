@@ -19,16 +19,22 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     redirect('/sign-in');
   }
 
-  if (!(session.user as any).emailVerified) {
+  const userMeta = session.user as typeof session.user & {
+    emailVerified?: boolean;
+    disabled?: boolean;
+    role?: string;
+  };
+
+  if (!userMeta.emailVerified) {
     const email = session.user.email ?? '';
     redirect(`/verify-email?email=${encodeURIComponent(email)}&unverified=true`);
   }
 
-  if ((session.user as any).disabled) {
+  if (userMeta.disabled) {
     redirect('/sign-in?error=account_disabled');
   }
 
-  const isAdmin = (session.user as any).role === 'admin';
+  const isAdmin = userMeta.role === 'admin';
 
   return (
     <AppShell

@@ -127,7 +127,7 @@ export default function ProctoringDetailPage() {
         type: 'success',
       });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add('Update Failed', {
         description: err.message,
         type: 'error',

@@ -16,13 +16,16 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const patternDoc = await Pattern.findOne({ slug: patternSlug }).lean();
-    const pattern = patternDoc as any;
+    interface PracticePatternLean {
+      title: string;
+      variations?: Array<{ _id?: { toString(): string }; id?: string; variation?: string; title?: string }>;
+    }
+    const pattern = await Pattern.findOne({ slug: patternSlug }).lean<PracticePatternLean | null>();
 
     if (!pattern) return { title: 'Practice Session' };
 
     const variation = (pattern.variations || []).find(
-      (v: any) => (v._id?.toString() || v.id?.toString()) === variationId
+      (v) => (v._id?.toString() || v.id?.toString()) === variationId
     );
 
     const varTitle = variation?.variation || variation?.title || 'Practice Session';
@@ -62,23 +65,40 @@ export default async function PracticePage({
 
   if (!pattern) notFound();
 
-  const variation = (pattern.variations || []).find(
-    (v: any) => (v._id?.toString() || v.id?.toString()) === variationId
+  interface SerializedVariation {
+    _id?: string;
+    id?: string;
+    variation?: string;
+    title?: string;
+    problems?: Array<{
+      _id?: string;
+      id?: string;
+      name: string;
+      difficulty: 'Easy' | 'Medium' | 'Hard';
+      platform: string;
+      link: string;
+      priority?: string;
+      company_tags?: string[];
+    }>;
+  }
+
+  const variation = ((pattern.variations || []) as SerializedVariation[]).find(
+    (v) => (v._id?.toString() || v.id?.toString()) === variationId
   );
 
   if (!variation) notFound();
 
-  const problems = (variation.problems || []).map((p: any) => ({
-    _id: p._id?.toString() || p.id?.toString(),
+  const problems = (variation.problems || []).map((p) => ({
+    _id: p._id?.toString() || p.id?.toString() || '',
     name: p.name,
     difficulty: p.difficulty,
-    platform: p.platform,
-    link: p.link,
+    platform: p.platform || 'LeetCode',
+    link: p.link || '',
     priority: p.priority,
     company_tags: p.company_tags || [],
   }));
 
-  const varTitle = variation.variation || variation.title;
+  const varTitle = variation.variation || variation.title || '';
 
   return (
     <div className="pb-24 space-y-8">

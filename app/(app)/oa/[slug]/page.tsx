@@ -18,10 +18,39 @@ import { ApiError } from '@/lib/api/client';
 import { oaApi } from '@/lib/api/oa';
 import { oaQueries } from '@/lib/queries/oa';
 
+interface BriefingAssessment {
+  id: string;
+  title: string;
+  slug: string;
+  company: string;
+  role?: string;
+  description?: string;
+  durationMinutes: number;
+  passingScore: number;
+  isProOnly?: boolean;
+  isLocked?: boolean;
+  difficulty?: string;
+  problems?: Array<{
+    id: string;
+    title: string;
+    difficulty?: string;
+    score?: number;
+    patternTag?: string;
+  }>;
+  companyInstructions?: string[];
+}
+
+interface LatestCompletedSubmission {
+  submissionId: string;
+  totalScore: number;
+  maxScore: number;
+  passed: boolean;
+}
+
 interface AssessmentBriefingResponse {
   success: boolean;
-  assessment?: any;
-  latestCompletedSubmission?: any;
+  assessment?: BriefingAssessment;
+  latestCompletedSubmission?: LatestCompletedSubmission | null;
 }
 
 export default function AssessmentBriefingPage({

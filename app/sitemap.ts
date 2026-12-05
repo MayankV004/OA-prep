@@ -123,15 +123,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     await dbConnect();
 
+    interface SitemapSlugDoc {
+      slug: string;
+      updatedAt?: Date | string;
+    }
+
     const [patterns, sheets, subjectGroups, assessments] = await Promise.all([
-      Pattern.find().select('slug updatedAt').lean(),
-      Cheatsheet.find().select('slug updatedAt').lean(),
-      Group.find({ kind: 'subject' }).select('slug updatedAt').lean(),
-      Assessment.find().select('slug updatedAt').lean(),
+      Pattern.find().select('slug updatedAt').lean<SitemapSlugDoc[]>(),
+      Cheatsheet.find().select('slug updatedAt').lean<SitemapSlugDoc[]>(),
+      Group.find({ kind: 'subject' }).select('slug updatedAt').lean<SitemapSlugDoc[]>(),
+      Assessment.find().select('slug updatedAt').lean<SitemapSlugDoc[]>(),
     ]);
 
     if (patterns?.length) {
-      patternEntries = patterns.map((p: any) => ({
+      patternEntries = patterns.map((p) => ({
         url: `${siteUrl}/dsa/${p.slug}`,
         lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
         changeFrequency: 'weekly',
@@ -140,7 +145,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     if (sheets?.length) {
-      cheatsheetEntries = sheets.map((s: any) => ({
+      cheatsheetEntries = sheets.map((s) => ({
         url: `${siteUrl}/cheatsheets/${s.slug}`,
         lastModified: s.updatedAt ? new Date(s.updatedAt) : now,
         changeFrequency: 'weekly',
@@ -149,7 +154,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     if (subjectGroups?.length) {
-      subjectEntries = subjectGroups.map((g: any) => ({
+      subjectEntries = subjectGroups.map((g) => ({
         url: `${siteUrl}/subjects/${g.slug}`,
         lastModified: g.updatedAt ? new Date(g.updatedAt) : now,
         changeFrequency: 'weekly',
@@ -158,7 +163,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     if (assessments?.length) {
-      assessmentEntries = assessments.map((a: any) => ({
+      assessmentEntries = assessments.map((a) => ({
         url: `${siteUrl}/oa/${a.slug}`,
         lastModified: a.updatedAt ? new Date(a.updatedAt) : now,
         changeFrequency: 'weekly',

@@ -15,8 +15,9 @@ export async function generateMetadata({
 
   try {
     await dbConnect();
-    const topicDoc = await Topic.findById(topicId).select('title body').lean();
-    const t = topicDoc as any;
+    const t = await Topic.findById(topicId)
+      .select('title body')
+      .lean<{ title?: string; body?: string } | null>();
     if (t?.title) {
       title = `${t.title} - ${group.toUpperCase()} Notes`;
       if (t.body) {

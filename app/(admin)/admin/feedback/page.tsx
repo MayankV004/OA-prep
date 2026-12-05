@@ -98,7 +98,7 @@ export default function AdminFeedbackPage() {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.feedback() });
       setSelectedItem(null);
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.add('Update failed', {
         description: err.message || 'Please try again',
         type: 'error',

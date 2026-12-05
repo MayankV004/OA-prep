@@ -78,7 +78,14 @@ export default function AdminNonStandardPage() {
   const [tagsInput, setTagsInput] = useState('');
 
   const { data, isLoading, isRefetching, refetch } = useQuery(
-    adminQueries.nonStandard<{ problems?: NonStandardProblemRow[]; metrics?: any }>({
+    adminQueries.nonStandard<{
+      problems?: NonStandardProblemRow[];
+      metrics?: {
+        total?: number;
+        bucketCounts?: Record<string, number>;
+        difficultyCounts?: Record<string, number>;
+      };
+    }>({
       search,
       bucket: bucketFilter,
       difficulty: diffFilter,
@@ -86,14 +93,21 @@ export default function AdminNonStandardPage() {
   );
 
   const saveMutation = useMutation({
-    mutationFn: (payload: any) => adminApi.saveNonStandard(editingId, payload),
+    mutationFn: (payload: {
+      title: string;
+      url: string;
+      difficulty: string;
+      bucket: string;
+      notes: string;
+      tags: string[];
+    }) => adminApi.saveNonStandard(editingId, payload),
     onSuccess: () => {
       toast.success(editingId ? 'Problem updated' : 'Non-standard problem added');
       setIsDialogOpen(false);
       resetForm();
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.nonStandard() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err.message || 'Save failed');
     },
   });
@@ -104,7 +118,7 @@ export default function AdminNonStandardPage() {
       toast.success('Problem removed');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.nonStandard() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err.message || 'Delete failed');
     },
   });
@@ -367,7 +381,7 @@ export default function AdminNonStandardPage() {
                       </label>
                       <select
                         value={difficulty}
-                        onChange={(e) => setDifficulty(e.target.value as any)}
+                        onChange={(e) => setDifficulty(e.target.value as 'Easy' | 'Medium' | 'Hard')}
                         className="w-full h-11 rounded-lg border border-input bg-background/50 px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                       >
                         <option value="Easy">Easy</option>

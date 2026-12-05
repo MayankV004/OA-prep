@@ -95,8 +95,8 @@ export function ContactPageClient() {
       setEmail('');
       setSubject('');
       setMessage('');
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }

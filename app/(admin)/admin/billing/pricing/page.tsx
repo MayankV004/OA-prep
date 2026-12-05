@@ -145,15 +145,15 @@ export default function AdminPricingPage() {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.pricing() });
       queryClient.invalidateQueries({ queryKey: queryKeys.pricing.plans() });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Failed to update plan', { description: err.message });
     },
   });
 
-  const handleUpdateField = (
+  const handleUpdateField = <K extends keyof PricingPlanData>(
     key: CheckoutPlanKey,
-    field: keyof PricingPlanData,
-    value: any
+    field: K,
+    value: PricingPlanData[K]
   ) => {
     setDrafts((prev) => ({
       ...prev,
