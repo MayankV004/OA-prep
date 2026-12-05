@@ -12,16 +12,6 @@ import { Printer, Shield, FileCode2 } from 'lucide-react';
 import { ReaderLayout } from '@/components/reader/ReaderLayout';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
-interface Cheatsheet {
-  _id: string;
-  title: string;
-  slug: string;
-  body?: string;
-  tags?: string[];
-  updatedAt: string;
-  createdAt?: string;
-}
-
 function relative(value?: string) {
   if (!value) return undefined;
   try {

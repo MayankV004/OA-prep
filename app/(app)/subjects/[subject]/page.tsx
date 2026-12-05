@@ -3,7 +3,6 @@
 import { use } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   ArrowLeft,
   ArrowRight,
@@ -38,15 +37,6 @@ interface TopicNote {
   groupId: string;
   updatedAt?: string;
   createdAt?: string;
-}
-
-function relative(value?: string) {
-  if (!value) return '—';
-  try {
-    return formatDistanceToNow(parseISO(value), { addSuffix: true });
-  } catch {
-    return '—';
-  }
 }
 
 export default function SubjectPage({ params }: { params: Promise<{ subject: string }> }) {

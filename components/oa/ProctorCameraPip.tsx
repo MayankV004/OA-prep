@@ -56,6 +56,10 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
   const [initError, setInitError] = useState<string | null>(null);
 
   // Consecutive counters for debouncing alerts
+  const callbacksRef = useRef({ onViolation, onMediaStateChange });
+  useEffect(() => {
+    callbacksRef.current = { onViolation, onMediaStateChange };
+  });
   const partialOrAbsentStreak = useRef(0);
   const gazeDivertedStreak = useRef(0);
   const voiceActivityStreak = useRef(0);
@@ -78,6 +82,7 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
   // 1. Initialize Camera and Microphone Stream
   useEffect(() => {
     let active = true;
+    let activeStream: MediaStream | null = null;
 
     async function startMedia() {
       try {
@@ -106,10 +111,11 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
           return;
         }
 
+        activeStream = mediaStream;
         setStream(mediaStream);
         setHasCamera(true);
         setHasMic(true);
-        onMediaStateChange?.({ camera: true, mic: true });
+        callbacksRef.current.onMediaStateChange?.({ camera: true, mic: true });
 
         // Setup Modular Web Audio API
         const acoustic = setupAcousticAnalyzer(mediaStream);
@@ -126,8 +132,8 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
         setHasMic(false);
         setFaceStatus('absent');
         setGazeStatus('no_face');
-        onMediaStateChange?.({ camera: false, mic: false });
-        onViolation({
+        callbacksRef.current.onMediaStateChange?.({ camera: false, mic: false });
+        callbacksRef.current.onViolation({
           type: 'camera_disabled',
           details: 'Candidate started assessment without webcam authorization',
         });
@@ -144,8 +150,8 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
       if (phonePersistenceTimer.current) {
         clearTimeout(phonePersistenceTimer.current);
       }
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
       }
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         audioContextRef.current.close();

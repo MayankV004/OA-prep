@@ -15,13 +15,21 @@ const eslintConfig = defineConfig([
   ]),
   {
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unused-vars": ["warn", {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": ["error", {
         "argsIgnorePattern": "^_",
         "varsIgnorePattern": "^_",
         "caughtErrorsIgnorePattern": "^_"
       }],
-      "@typescript-eslint/no-require-imports": "warn"
+      "@typescript-eslint/no-require-imports": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "no-console": "error"
+    }
+  },
+  {
+    files: ["lib/telemetry/logger.ts"],
+    rules: {
+      "no-console": "off"
     }
   },
   {

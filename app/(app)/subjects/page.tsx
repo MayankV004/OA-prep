@@ -101,8 +101,6 @@ function getSubjectMeta(slug: string, name: string) {
   };
 }
 
-import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
-
 export default function SubjectsPage() {
   const [searchQuery, setSearchQuery] = useState('');
 

@@ -26,7 +26,7 @@ interface ProblemTableProps {
   showRating?: boolean;
 }
 
-export function ProblemTable({ kind, group, groupLabel, showRating }: ProblemTableProps) {
+export function ProblemTable({ kind, group, groupLabel, showRating: _showRating }: ProblemTableProps) {
   const [notesTarget, setNotesTarget] = useState<Problem | null>(null);
   const [search, setSearch] = useState('');
   const [diffFilter, setDiffFilter] = useState<string>('all');

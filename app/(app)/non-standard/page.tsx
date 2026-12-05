@@ -7,32 +7,16 @@ import Link from 'next/link';
 import { motion, type Variants } from 'motion/react';
 import {
   Layers,
-  Compass,
-  Lightbulb,
-  Trophy,
-  Puzzle,
-  Boxes,
-  Network,
-  Binary,
-  Sigma,
   Search,
   X,
   ArrowRight,
   Check,
   Code2,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { getNonStandardCategories } from '@/lib/non-standard-dsa';
-
-interface Stat {
-  group: string;
-  slug?: string;
-  total: number;
-  completed: number;
-}
 
 function CircularMasteryRing({ pct, isMastered }: { pct: number; isMastered: boolean }) {
   const radius = 13;
@@ -84,18 +68,6 @@ function CircularMasteryRing({ pct, isMastered }: { pct: number; isMastered: boo
     </div>
   );
 }
-
-const ICON_MAP: Record<string, LucideIcon> = {
-  Layers,
-  Compass,
-  Lightbulb,
-  Trophy,
-  Puzzle,
-  Boxes,
-  Network,
-  Binary,
-  Sigma,
-};
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },

@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { groupQueries, questionQueries } from '@/lib/queries/content';
-import { SubjectFlashcardStats, StatsApiResponse } from '@/types/interview';
+import { SubjectFlashcardStats } from '@/types/interview';
 
 interface Group {
   _id: string;

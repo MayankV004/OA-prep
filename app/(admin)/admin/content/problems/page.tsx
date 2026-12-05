@@ -1,14 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, ListChecks } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
 import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { adminQueries } from '@/lib/queries/admin';
@@ -54,8 +53,6 @@ function DifficultyBadge({ value }: { value?: string }) {
 }
 
 export default function AdminProblemsPage() {
-  const queryClient = useQueryClient();
-  const toast = useToast();
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState('all');
   const [patternFilter, setPatternFilter] = useState('all');

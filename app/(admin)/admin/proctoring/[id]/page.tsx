@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import {
@@ -89,7 +89,6 @@ interface SubmissionDetail {
 
 export default function ProctoringDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
 

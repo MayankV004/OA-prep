@@ -85,7 +85,7 @@ export default function AdminTopicsPage() {
   });
 
   // 1. Fetch Groups (Subjects and Advanced Tracks) with cache: 'no-store' to guarantee fresh data
-  const { data: subjects = [], isLoading: subjectsLoading } = useQuery(
+  const { data: subjects = [] } = useQuery(
     adminQueries.groups<SubjectGroup[]>()
   );
 

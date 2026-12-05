@@ -12,7 +12,6 @@ export default function NonStandardBucketPage({ params }: { params: Promise<{ bu
   const bucketName = category ? category.category : slugToBucketName(slug);
   const title = category ? category.shortName : bucketName;
   const description = category?.note || 'Ad-hoc, constructive, geometric, and math-insight problems in this category.';
-  const problemCount = category?.problemCount || 0;
 
   return (
     <div className="space-y-8 pb-16">

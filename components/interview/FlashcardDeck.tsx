@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
@@ -175,39 +175,61 @@ export function FlashcardDeck({
     }));
   };
 
+  const keyboardHandlersRef = useRef({
+    handleFlip,
+    handleNext,
+    handlePrev,
+    handleRate,
+    handleBookmark,
+    handleShuffleToggle,
+    isFlipped,
+  });
+  useEffect(() => {
+    keyboardHandlersRef.current = {
+      handleFlip,
+      handleNext,
+      handlePrev,
+      handleRate,
+      handleBookmark,
+      handleShuffleToggle,
+      isFlipped,
+    };
+  });
+
   // Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // Don't intercept typing in inputs
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
 
+      const h = keyboardHandlersRef.current;
       if (e.code === 'Space') {
         e.preventDefault();
-        handleFlip();
+        h.handleFlip();
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
-        handleNext();
+        h.handleNext();
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
-        handlePrev();
-      } else if (e.key === '1' && isFlipped) {
-        handleRate(1);
-      } else if (e.key === '2' && isFlipped) {
-        handleRate(2);
-      } else if (e.key === '3' && isFlipped) {
-        handleRate(3);
-      } else if (e.key === '4' && isFlipped) {
-        handleRate(4);
+        h.handlePrev();
+      } else if (e.key === '1' && h.isFlipped) {
+        h.handleRate(1);
+      } else if (e.key === '2' && h.isFlipped) {
+        h.handleRate(2);
+      } else if (e.key === '3' && h.isFlipped) {
+        h.handleRate(3);
+      } else if (e.key === '4' && h.isFlipped) {
+        h.handleRate(4);
       } else if (e.key.toLowerCase() === 'b') {
-        handleBookmark();
+        h.handleBookmark();
       } else if (e.key.toLowerCase() === 's') {
-        handleShuffleToggle();
+        h.handleShuffleToggle();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleFlip, handleNext, handlePrev, isFlipped, currentCard]);
+  }, []);
 
   // Restart Deck
   const handleRestart = () => {
