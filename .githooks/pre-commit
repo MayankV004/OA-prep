@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_files=()
+while IFS= read -r file; do
+  [ -n "$file" ] && staged_files+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+if [ "${#staged_files[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+lint_files=()
+has_ts=0
+size_warnings=0
+
+for file in "${staged_files[@]}"; do
+  [ -f "$file" ] || continue
+
+  case "$file" in
+    *.ts|*.tsx|*.mts)
+      has_ts=1
+      ;;
+  esac
+
+  case "$file" in
+    app/*.ts|app/*.tsx|app/*.mts|app/*.mjs|\
+    lib/*.ts|lib/*.tsx|lib/*.mts|lib/*.mjs|\
+    components/*.ts|components/*.tsx|components/*.mts|components/*.mjs|\
+    models/*.ts|models/*.tsx|models/*.mts|models/*.mjs|\
+    hooks/*.ts|hooks/*.tsx|hooks/*.mts|hooks/*.mjs|\
+    types/*.ts|types/*.tsx|types/*.mts|types/*.mjs)
+      lint_files+=("$file")
+      ;;
+  esac
+
+  case "$file" in
+    app/api/*)
+      ;;
+    app/*.ts|app/*.tsx|components/*.ts|components/*.tsx|hooks/*.ts|hooks/*.tsx)
+      lines=$(wc -l < "$file" | tr -d ' ')
+      if [ "$lines" -gt 300 ]; then
+        echo "Warning: $file has $lines lines (soft limit: 300 lines — consider extracting hooks or subcomponents)."
+        size_warnings=$((size_warnings + 1))
+      fi
+      ;;
+  esac
+done
+
+if [ "${#lint_files[@]}" -gt 0 ]; then
+  echo "Running ESLint on ${#lint_files[@]} staged file(s)..."
+  npx eslint "${lint_files[@]}"
+fi
+
+if [ "$has_ts" -eq 1 ]; then
+  echo "Running TypeScript check (npx tsc --noEmit)..."
+  npx tsc --noEmit
+fi
+
+if [ "$size_warnings" -gt 0 ]; then
+  echo "Pre-commit passed with $size_warnings file-size advisory notice(s)."
+fi

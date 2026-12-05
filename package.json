@@ -7,6 +7,7 @@
     "dev:tunnel": "bash scripts/dev-tunnel.sh",
     "build": "next build",
     "start": "next start",
+    "prepare": "git config core.hooksPath .githooks || true",
     "lint": "eslint app lib components models hooks types",
     "test": "vitest run",
     "test:watch": "vitest",
