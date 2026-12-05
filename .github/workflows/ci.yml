@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -52,3 +54,21 @@ jobs:
           CASHFREE_CLIENT_SECRET: cf_secret_test_mock
           RESEND_API_KEY: re_mock
         run: npm run build
+
+      - name: 5. Soft File-Size Check (300-line guideline)
+        run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            DIFF_RANGE="origin/${{ github.base_ref }}...HEAD"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            DIFF_RANGE="HEAD~1...HEAD"
+          else
+            exit 0
+          fi
+
+          git diff --name-only --diff-filter=ACMR "$DIFF_RANGE" -- 'app/**/*.ts' 'app/**/*.tsx' 'components/**/*.ts' 'components/**/*.tsx' 'hooks/**/*.ts' 'hooks/**/*.tsx' ':!app/api/**' | while IFS= read -r file; do
+            [ -f "$file" ] || continue
+            lines=$(wc -l < "$file" | tr -d ' ')
+            if [ "$lines" -gt 300 ]; then
+              echo "::warning file=${file},line=1::File exceeds 300-line soft limit (${lines} lines). Consider extracting hooks or child components."
+            fi
+          done
