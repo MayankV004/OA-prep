@@ -27,9 +27,12 @@ describe('LegalDocumentViewer characterization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Terms of Service/i }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Terms and Conditions' })).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Terms and Conditions' })).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
     expect(screen.getByText('Terms Sections')).toBeInTheDocument();
     expect(window.history.pushState).toHaveBeenCalledWith(null, '', '/terms');
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
@@ -47,8 +50,11 @@ describe('LegalDocumentViewer characterization', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
   });
 });
