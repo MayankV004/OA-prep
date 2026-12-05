@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { withRole } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { logger } from '@/lib/telemetry/logger';
 
 function detectImageExtension(buffer: Buffer): string | null {
   if (buffer.length < 12) return null;
@@ -119,7 +120,9 @@ export async function POST(req: NextRequest) {
       const url = `/uploads/${safeFilename}`;
       return NextResponse.json({ url });
     } catch (err: unknown) {
-      console.error('Image upload error:', err);
+      logger.error('Image upload error', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return NextResponse.json(
         { error: { message: err instanceof Error ? err.message : 'Failed to upload image' } },
         { status: 500 }

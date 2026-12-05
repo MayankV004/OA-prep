@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { CameraOff, Mic, Eye, ShieldAlert, Smartphone, Users, BookOpen, Minimize2, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { logger } from '@/lib/telemetry/logger';
 import {
   ProctorViolationEvent,
   FaceStatus,
@@ -117,7 +118,9 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
           analyserRef.current = acoustic.analyser;
         }
       } catch (err: unknown) {
-        console.warn('Camera/Microphone access error:', err);
+        logger.warn('Camera/Microphone access error', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         setInitError('Camera or Microphone access was denied.');
         setHasCamera(false);
         setHasMic(false);
@@ -162,7 +165,9 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
 
     const playVideo = () => {
       video.play().catch((err) => {
-        console.warn('Video auto-play delayed/blocked:', err);
+        logger.warn('Video auto-play delayed/blocked', {
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
     };
 
@@ -239,7 +244,9 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
           setModelStatus('fallback');
         }
       } catch (err) {
-        console.warn('Neural models initialization failed, using fallback:', err);
+        logger.warn('Neural models initialization failed, using fallback', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         if (isMounted) setModelStatus('fallback');
       }
     }
@@ -499,7 +506,9 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
           }
         }
       } catch (err) {
-        console.warn('Neural device inference error:', err);
+        logger.warn('Neural device inference error', {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     }
 

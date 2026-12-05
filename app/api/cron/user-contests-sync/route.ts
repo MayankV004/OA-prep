@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
+import { logger } from '@/lib/telemetry/logger';
 import { UserCpProfile } from '@/models/userCpProfile';
 import { UserContestHistory } from '@/models/userContestHistory';
 import {
@@ -60,7 +61,11 @@ async function handleUserSync(req: NextRequest) {
               upsert: true,
             },
           }));
-          await UserContestHistory.bulkWrite(ops).catch(console.warn);
+          await UserContestHistory.bulkWrite(ops).catch((err) =>
+            logger.warn('Failed updating user contest history', {
+              error: err instanceof Error ? err.message : String(err),
+            })
+          );
         }
       }
     }
@@ -84,7 +89,11 @@ async function handleUserSync(req: NextRequest) {
               upsert: true,
             },
           }));
-          await UserContestHistory.bulkWrite(ops).catch(console.warn);
+          await UserContestHistory.bulkWrite(ops).catch((err) =>
+            logger.warn('Failed updating user contest history', {
+              error: err instanceof Error ? err.message : String(err),
+            })
+          );
         }
       }
     }
@@ -119,7 +128,11 @@ async function handleUserSync(req: NextRequest) {
               upsert: true,
             },
           }));
-          await UserContestHistory.bulkWrite(ops).catch(console.warn);
+          await UserContestHistory.bulkWrite(ops).catch((err) =>
+            logger.warn('Failed updating user contest history', {
+              error: err instanceof Error ? err.message : String(err),
+            })
+          );
         }
       }
     }

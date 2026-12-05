@@ -2,6 +2,8 @@
  * Web Audio API Acoustic Speech & Volume Analyzer
  */
 
+import { logger } from '@/lib/telemetry/logger';
+
 export interface AcousticSetupResult {
   audioContext: AudioContext;
   analyser: AnalyserNode;
@@ -24,7 +26,9 @@ export function setupAcousticAnalyzer(stream: MediaStream): AcousticSetupResult 
 
     return { audioContext: ctx, analyser };
   } catch (err) {
-    console.warn('Web Audio API initialization failed:', err);
+    logger.warn('Web Audio API initialization failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

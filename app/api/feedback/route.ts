@@ -5,6 +5,7 @@ import { Feedback } from '@/models/feedback';
 import { auth, withPublic } from '@/lib/auth';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sendFeedbackNotificationEmail } from '@/lib/email';
+import { logger } from '@/lib/telemetry/logger';
 
 const feedbackSchema = z.object({
   type: z.enum(['bug', 'feedback']),
@@ -111,7 +112,9 @@ export async function POST(req: NextRequest) {
       severity: parsed.severity,
       pageUrl: parsed.pageUrl,
     }).catch((err) => {
-      console.error('Failed to trigger admin feedback notification email:', err);
+      logger.error('Failed to trigger admin feedback notification email', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     });
 
     const remainingToday = Math.max(0, 5 - (countInLast24h + 1));
@@ -139,7 +142,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.error('Error submitting feedback:', error);
+    logger.error('Error submitting feedback', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { error: { code: 'INTERNAL_SERVER_ERROR', message: error instanceof Error ? error.message : 'Failed to submit feedback' } },
       { status: 500 }

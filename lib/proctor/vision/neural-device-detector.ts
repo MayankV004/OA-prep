@@ -2,6 +2,7 @@
 
 import type { ObjectDetection } from '@tensorflow-models/coco-ssd';
 import { NeuralDeviceResult, NeuralDetectedObject } from '../types';
+import { logger } from '@/lib/telemetry/logger';
 
 let cocoModel: ObjectDetection | null = null;
 let cocoPromise: Promise<ObjectDetection | null> | null = null;
@@ -23,10 +24,12 @@ export async function initNeuralDeviceModel(): Promise<ObjectDetection | null> {
 
       const cocoSsd = await import('@tensorflow-models/coco-ssd');
       cocoModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-      console.log('COCO-SSD MobileNet neural device model loaded successfully');
+      logger.info('COCO-SSD MobileNet neural device model loaded successfully');
       return cocoModel;
     } catch (err: unknown) {
-      console.warn('COCO-SSD neural model failed to load, using optical fallback:', err);
+      logger.warn('COCO-SSD neural model failed to load, using optical fallback', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return null;
     } finally {
       cocoPromise = null;
@@ -74,14 +77,14 @@ export async function detectNeuralDevices(
         const normalizedScore = Math.round(score * 100);
         if (normalizedScore > phoneScore) phoneScore = normalizedScore;
         detectedObjects.push({ label: 'cell phone', score, bbox });
-        console.log(`[PROCTOR NEURAL] Device detected: ${label} (${normalizedScore}%)`);
+        logger.debug('[PROCTOR NEURAL] Device detected', { label, scorePct: normalizedScore });
       }
 
       // 2. Physical Reference Material / Textbook (COCO Class: 'book')
       else if (label === 'book' && score >= 0.40) {
         isBookDetected = true;
         detectedObjects.push({ label: 'book', score, bbox });
-        console.log(`[PROCTOR NEURAL] Book detected: (${Math.round(score * 100)}%)`);
+        logger.debug('[PROCTOR NEURAL] Book detected', { scorePct: Math.round(score * 100) });
       }
 
       // 3. Human Count (COCO Class: 'person')
@@ -107,7 +110,9 @@ export async function detectNeuralDevices(
       detectedObjects,
     };
   } catch (err) {
-    console.warn('Neural device detection error:', err);
+    logger.warn('Neural device detection error', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

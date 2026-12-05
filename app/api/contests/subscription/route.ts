@@ -8,6 +8,7 @@ import { ContestAlertLog } from '@/models/contestAlertLog';
 import { sendContestAlertEmail } from '@/lib/email';
 import { generateGoogleCalendarUrl } from '@/lib/contests/calendar';
 import { env } from '@/lib/config';
+import { logger } from '@/lib/telemetry/logger';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -171,7 +172,9 @@ export async function POST(req: NextRequest) {
           emailId,
         };
       } catch (err: unknown) {
-        console.error('[Contest Test Alert] Failed to send email:', err);
+        logger.error('[Contest Test Alert] Failed to send email', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         throw {
           status: 500,
           message: `Failed to dispatch test email: ${err instanceof Error ? err.message : 'Email provider error'}`,

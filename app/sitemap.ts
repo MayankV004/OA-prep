@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import dbConnect from '@/lib/db';
 import { Pattern, Cheatsheet, Group, Assessment } from '@/models';
 import { getNonStandardCategories } from '@/lib/non-standard-dsa';
+import { logger } from '@/lib/telemetry/logger';
 
 export const revalidate = 3600; // revalidate sitemap every hour
 
@@ -171,7 +172,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }));
     }
   } catch (error) {
-    console.error('Failed to query dynamic sitemap entries from database:', error);
+    logger.error('Failed to query dynamic sitemap entries from database', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   return [

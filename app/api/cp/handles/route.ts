@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 import { connectDB } from '@/lib/db';
 import { UserCpProfile } from '@/models/userCpProfile';
 import { UserContestHistory } from '@/models/userContestHistory';
@@ -142,7 +143,9 @@ export async function POST(req: NextRequest) {
       }));
 
       await UserContestHistory.bulkWrite(operations).catch((err) =>
-        console.warn('Error saving contest history:', err)
+        logger.warn('Error saving contest history', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       );
     }
 

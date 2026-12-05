@@ -8,6 +8,7 @@ import { withAuth } from '@/lib/auth';
 import { generateActivityAnalysis } from '@/lib/proctor/activity-analyzer';
 import { executeTestCases } from '@/lib/runner/judge0';
 import { SupportedLanguage } from '@/lib/runner/types';
+import { logger } from '@/lib/telemetry/logger';
 
 const submitSchema = z.object({
   submissionId: z.string().min(1).nullish(),
@@ -267,7 +268,9 @@ export async function POST(
         timeline: Array.isArray(telemetry.timeline) ? telemetry.timeline : [],
       });
     } catch (analysisErr) {
-      console.error('Error generating activity analysis narrative:', analysisErr);
+      logger.error('Error generating activity analysis narrative', {
+        error: analysisErr instanceof Error ? analysisErr.message : String(analysisErr),
+      });
     }
 
     // 4. Persist submission

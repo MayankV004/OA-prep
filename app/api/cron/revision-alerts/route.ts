@@ -8,6 +8,7 @@ import { enqueueEmail } from '@/lib/qstash';
 import { env } from '@/lib/config';
 import { WeeklyRevisionItem } from '@/types/email';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 export async function GET(req: NextRequest) {
   return withPublic(req, 'cron:bearer-secret', () => handleRevisionAlerts(req));
@@ -88,7 +89,9 @@ async function handleRevisionAlerts(req: NextRequest) {
       }
     }
   } catch (err) {
-    console.error('[cron/revision-alerts] Failed to build problem metadata map:', err);
+    logger.error('[cron/revision-alerts] Failed to build problem metadata map', {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   // 2. Fetch all active revision progress items
@@ -172,7 +175,10 @@ async function handleRevisionAlerts(req: NextRequest) {
 
       emailsDispatched++;
     } catch (err) {
-      console.error(`[cron/revision-alerts] Failed to process user ${userId}:`, err);
+      logger.error('[cron/revision-alerts] Failed to process user', {
+        userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

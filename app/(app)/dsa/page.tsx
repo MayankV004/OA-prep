@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import DSAPageClient from './DSAPageClient';
 import dbConnect from '@/lib/db';
 import { Pattern } from '@/models';
+import { logger } from '@/lib/telemetry/logger';
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bigoprep.tech';
 
@@ -38,7 +39,9 @@ async function getPatterns() {
     
     return JSON.parse(JSON.stringify(patterns));
   } catch (error) {
-    console.error('Failed to fetch patterns during build/rendering:', error);
+    logger.error('Failed to fetch patterns during build/rendering', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return [];
   }
 }

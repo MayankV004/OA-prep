@@ -7,6 +7,7 @@ import { ProcessedWebhookEvent, Subscription } from '@/models';
 import { recordActivity } from '@/lib/activity';
 import dbConnect from '@/lib/db';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,7 +128,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     if (isDuplicateError(error)) return NextResponse.json({ received: true, duplicate: true });
-    console.error('Cashfree webhook idempotency record failed:', error);
+    logger.error('Cashfree webhook idempotency record failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 
@@ -209,7 +212,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error('Error processing Cashfree webhook:', error);
+    logger.error('Error processing Cashfree webhook', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     // Allow Cashfree to retry after a transient processing failure. The event
     // is only permanently deduplicated once its side effects complete.
     await ProcessedWebhookEvent.deleteOne({ eventId }).catch(() => undefined);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useId, useMemo } from 'react';
 import { useTheme } from 'next-themes';
+import { logger } from '@/lib/telemetry/logger';
 
 interface MermaidProps {
   chart: string;
@@ -55,7 +56,9 @@ export function Mermaid({ chart }: MermaidProps) {
         }
       } catch (err: unknown) {
         if (isMounted) {
-          console.error('Mermaid render error:', err);
+          logger.error('Mermaid render error', {
+            error: err instanceof Error ? err.message : String(err),
+          });
           setAsyncResult({
             key: cacheKey,
             svg: '',

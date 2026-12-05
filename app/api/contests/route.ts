@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/db';
 import { Contest } from '@/models/contest';
 import { syncContests, getMockUpcomingContests } from '@/lib/contests/aggregator';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 export async function GET(req: NextRequest) {
   return withPublic(req, 'public:contests-catalog', async () => {
@@ -37,7 +38,11 @@ export async function GET(req: NextRequest) {
     // If database is completely empty, seed initial contests
     const totalContestsInDb = await Contest.estimatedDocumentCount();
     if (totalContestsInDb === 0) {
-      await syncContests().catch(console.error);
+      await syncContests().catch((err) =>
+        logger.error('Failed initial contest sync', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
       contests = await Contest.find(filter)
         .sort({ startTime: 1 })
         .limit(limit)

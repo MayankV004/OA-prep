@@ -1,5 +1,6 @@
 import { createHmac, createHash } from 'node:crypto';
 import type { UploadResult } from './types';
+import { logger } from '@/lib/telemetry/logger';
 
 const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || '';
 const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '';
@@ -83,10 +84,15 @@ export async function uploadProctorSnapshot(
 
         return { url, key, storage: 'r2' };
       } else {
-        console.warn('R2 upload returned status', response.status, await response.text());
+        logger.warn('R2 upload returned non-OK status', {
+          status: response.status,
+          body: await response.text(),
+        });
       }
     } catch (err) {
-      console.warn('Cloudflare R2 native upload error, using fallback:', err);
+      logger.warn('Cloudflare R2 native upload error, using fallback', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

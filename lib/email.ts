@@ -12,6 +12,7 @@ import { WeeklyRevisionDigestEmail } from '@/emails/WeeklyRevisionDigestEmail';
 import { ContestAlertEmailProps, WeeklyContestDigestEmailProps, WeeklyRevisionDigestEmailProps } from '@/types/email';
 import React from 'react';
 import { env } from '@/lib/config';
+import { logger } from '@/lib/telemetry/logger';
 
 function getResendClient() {
   const resendApiKey = process.env.RESEND_API_KEY || env.RESEND_API_KEY;
@@ -62,13 +63,12 @@ export async function sendInviteEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Invite Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Invite Link: ${url}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Invite Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      url,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -82,8 +82,10 @@ export async function sendInviteEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send invite email via Resend API:', error);
-    console.log(`Fallback Invite Link: ${url}`);
+    logger.error('Failed to send invite email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+      fallbackUrl: url,
+    });
     throw error;
   }
 }
@@ -112,13 +114,12 @@ export async function sendWelcomeEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Welcome Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Dashboard URL: ${dashboardUrl}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Welcome Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      dashboardUrl,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -132,7 +133,9 @@ export async function sendWelcomeEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send welcome email via Resend API:', error);
+    logger.error('Failed to send welcome email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -167,12 +170,11 @@ export async function sendInviteAcceptedEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Invite Accepted Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Invite Accepted Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -186,7 +188,9 @@ export async function sendInviteAcceptedEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send invite accepted notification via Resend API:', error);
+    logger.error('Failed to send invite accepted notification via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -218,13 +222,12 @@ export async function sendPasswordResetEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Password Reset Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Reset URL: ${resetUrl}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Password Reset Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      resetUrl,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -238,7 +241,9 @@ export async function sendPasswordResetEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send password reset email via Resend API:', error);
+    logger.error('Failed to send password reset email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -268,13 +273,11 @@ export async function sendOTPEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] OTP Verification Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`OTP Code: ${args.otp}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] OTP Verification Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -288,7 +291,9 @@ export async function sendOTPEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send OTP email via Resend API:', error);
+    logger.error('Failed to send OTP email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -335,15 +340,13 @@ export async function sendFeedbackNotificationEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Feedback Notification Email Triggered');
-    console.log(`To Admin: ${adminEmail}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Type: ${args.type.toUpperCase()}`);
-    console.log(`Title: ${args.title}`);
-    console.log(`Reporter: ${args.reporterEmail}`);
-    console.log(`Details: ${args.description}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Feedback Notification Email Triggered', {
+      toAdmin: adminEmail,
+      from: fromEmail,
+      type: args.type.toUpperCase(),
+      title: args.title,
+      reporter: args.reporterEmail,
+    });
     return { id: 'mock_email_id', mock: true };
   }
 
@@ -357,7 +360,9 @@ export async function sendFeedbackNotificationEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send feedback notification email via Resend API:', error);
+    logger.error('Failed to send feedback notification email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     // Don't throw — keep submission successful even if email fails
     return null;
   }
@@ -387,15 +392,15 @@ export async function sendContestAlertEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Contest Alert Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Contest: ${args.contestName} (${args.platform})`);
-    console.log(`Start Time: ${args.startTimeFormatted}`);
-    console.log(`URL: ${args.contestUrl}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Contest Alert Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      contest: args.contestName,
+      platform: args.platform,
+      startTime: args.startTimeFormatted,
+      url: args.contestUrl,
+    });
     return { id: 'mock_contest_alert_id', mock: true };
   }
 
@@ -413,7 +418,9 @@ export async function sendContestAlertEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send contest alert email via Resend API:', error);
+    logger.error('Failed to send contest alert email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -442,13 +449,12 @@ export async function sendWeeklyContestDigestEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Weekly Contest Digest Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Contests Count: ${args.contests.length}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Weekly Contest Digest Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      contestsCount: args.contests.length,
+    });
     return { id: 'mock_weekly_digest_id', mock: true };
   }
 
@@ -466,7 +472,9 @@ export async function sendWeeklyContestDigestEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send weekly contest digest email via Resend API:', error);
+    logger.error('Failed to send weekly contest digest email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }
@@ -493,13 +501,12 @@ export async function sendWeeklyRevisionDigestEmail(args: {
   const resend = getResendClient();
 
   if (!resend) {
-    console.log('\n----------------------------------------------------');
-    console.log('[DEV EMAIL MOCK] Weekly Revision Digest Email Triggered');
-    console.log(`To: ${args.to}`);
-    console.log(`From: ${fromEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log(`Revision Count: ${args.totalRevisionCount}`);
-    console.log('----------------------------------------------------\n');
+    logger.info('[DEV EMAIL MOCK] Weekly Revision Digest Email Triggered', {
+      to: args.to,
+      from: fromEmail,
+      subject,
+      revisionCount: args.totalRevisionCount,
+    });
     return { id: 'mock_weekly_revision_digest_id', mock: true };
   }
 
@@ -513,7 +520,9 @@ export async function sendWeeklyRevisionDigestEmail(args: {
     });
     return data;
   } catch (error) {
-    console.error('Failed to send weekly revision digest email via Resend API:', error);
+    logger.error('Failed to send weekly revision digest email via Resend API', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }

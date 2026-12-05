@@ -1,6 +1,7 @@
 import { dbConnect } from '@/lib/db';
 import { PricingPlan } from '@/models/pricingPlan';
 import { PLANS, type CheckoutPlanKey, type PlanPricingDetail } from './types';
+import { logger } from '@/lib/telemetry/logger';
 
 /**
  * Fetch dynamic pricing plans from the database, falling back to static constants.
@@ -36,7 +37,9 @@ export async function getDynamicPlans(): Promise<Record<CheckoutPlanKey, PlanPri
 
     return mergedPlans;
   } catch (err) {
-    console.error('Failed to load dynamic pricing from DB, falling back to default:', err);
+    logger.error('Failed to load dynamic pricing from DB, falling back to default', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return PLANS;
   }
 }

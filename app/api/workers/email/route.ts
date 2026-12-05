@@ -2,6 +2,7 @@ import { Receiver } from '@upstash/qstash';
 import { dispatchEmail, type EmailJob } from '@/lib/qstash';
 import { env } from '@/lib/config';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 /**
  * POST /api/workers/email
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
 
   // Verify QStash signature — fail-closed in production
   if (!isDev && !env.QSTASH_CURRENT_SIGNING_KEY) {
-    console.error('QSTASH_CURRENT_SIGNING_KEY is missing in production');
+    logger.error('QSTASH_CURRENT_SIGNING_KEY is missing in production');
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

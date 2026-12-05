@@ -2,6 +2,7 @@
 
 import type { BlazeFaceModel } from '@tensorflow-models/blazeface';
 import { NeuralFaceResult, FaceStatus, GazeStatus } from '../types';
+import { logger } from '@/lib/telemetry/logger';
 
 let blazeFaceModel: BlazeFaceModel | null = null;
 let blazeFacePromise: Promise<BlazeFaceModel | null> | null = null;
@@ -22,10 +23,12 @@ export async function initNeuralFaceModel(): Promise<BlazeFaceModel | null> {
 
       const blazeface = await import('@tensorflow-models/blazeface');
       blazeFaceModel = await blazeface.load();
-      console.log('Google BlazeFace neural model loaded successfully');
+      logger.info('Google BlazeFace neural model loaded successfully');
       return blazeFaceModel;
     } catch (err: unknown) {
-      console.warn('BlazeFace neural model failed to initialize, using fallback:', err);
+      logger.warn('BlazeFace neural model failed to initialize, using fallback', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return null;
     } finally {
       blazeFacePromise = null;
@@ -195,7 +198,9 @@ export async function analyzeNeuralFaceFrame(
       landmarks: structuredLandmarks,
     };
   } catch (err) {
-    console.warn('Neural face detection inference error:', err);
+    logger.warn('Neural face detection inference error', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

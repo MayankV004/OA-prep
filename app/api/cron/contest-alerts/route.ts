@@ -8,6 +8,7 @@ import { enqueueEmail } from '@/lib/qstash';
 import { generateGoogleCalendarUrl } from '@/lib/contests/calendar';
 import { env } from '@/lib/config';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 interface LeadTimeConfig {
   key: '24h' | '2h' | '30m';
@@ -104,7 +105,9 @@ async function handleAlerts(req: NextRequest) {
             totalSkippedIdempotent++;
             continue;
           }
-          console.error('Error recording contest alert log:', err);
+          logger.error('Error recording contest alert log', {
+            error: err instanceof Error ? err.message : String(err),
+          });
           continue;
         }
 

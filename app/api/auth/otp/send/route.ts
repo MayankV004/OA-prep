@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 const sendOtpSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -73,7 +74,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Verification code sent to your email.' });
   } catch (err: unknown) {
-    console.error('Error sending OTP:', err);
+    logger.error('Error sending OTP', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     const errWithDetails = err as { errors?: Array<{ message?: string }>; message?: string };
     const message =
       errWithDetails.errors?.[0]?.message ||

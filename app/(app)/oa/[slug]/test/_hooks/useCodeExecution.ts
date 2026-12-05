@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ApiError } from '@/lib/api/client';
 import { oaApi } from '@/lib/api/oa';
+import { logger } from '@/lib/telemetry/logger';
 import type {
   AssessmentProblem,
   CodeExecutionResult,
@@ -83,7 +84,9 @@ export function useCodeExecution({
           onWarning(err.message || 'Code execution error occurred.');
         }
       } else {
-        console.error('Run tests error:', err);
+        logger.error('Run tests error', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         onWarning('Failed to connect to code execution service.');
       }
     } finally {
@@ -122,7 +125,9 @@ export function useCodeExecution({
       if (err instanceof ApiError) {
         toast.error(err.message || 'Execution error');
       } else {
-        console.error('Run custom input error:', err);
+        logger.error('Run custom input error', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         toast.error('Failed to execute code with custom input.');
       }
     } finally {

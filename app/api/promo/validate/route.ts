@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 const validatePromoSchema = z.object({
   code: z.string().min(1).max(50),
@@ -105,7 +106,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    console.error('Error validating promo code:', error);
+    logger.error('Error validating promo code', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { valid: false, message: 'Failed to validate promo code.' },
       { status: 500 }

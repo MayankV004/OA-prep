@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api/client';
 import { oaApi } from '@/lib/api/oa';
+import { logger } from '@/lib/telemetry/logger';
 import type {
   AssessmentData,
   AssessmentProblem,
@@ -110,7 +111,9 @@ export function useOaSession({
         }
       })
       .catch((err) => {
-        console.error('Failed to init test runner:', err);
+        logger.error('Failed to init test runner', {
+          error: err instanceof Error ? err.message : String(err),
+        });
         router.replace(`/oa/${slug}`);
       })
       .finally(() => setLoading(false));
@@ -248,7 +251,9 @@ export function useOaSession({
       if (err instanceof ApiError) {
         alert(err.message || 'Submission failed');
       } else {
-        console.error('Error submitting assessment:', err);
+        logger.error('Error submitting assessment', {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
       setIsSubmitting(false);
     }

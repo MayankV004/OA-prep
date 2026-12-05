@@ -1,5 +1,6 @@
 import { Contest, ContestPlatform, ContestStatus } from '@/models/contest';
 import { connectDB } from '@/lib/db';
+import { logger } from '@/lib/telemetry/logger';
 
 interface NormalizedContestInput {
   externalId: string;
@@ -86,7 +87,10 @@ async function fetchFromKontests(): Promise<NormalizedContestInput[]> {
 
       if (mapped.length > 0) return mapped;
     } catch (err) {
-      console.warn(`Failed fetching from Kontests URL ${url}:`, err);
+      logger.warn('Failed fetching from Kontests URL', {
+        url,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -135,7 +139,9 @@ async function fetchFromCodeforces(): Promise<NormalizedContestInput[]> {
 
     return mapped;
   } catch (err) {
-    console.warn('Failed fetching directly from Codeforces API:', err);
+    logger.warn('Failed fetching directly from Codeforces API', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return [];
   }
 }
@@ -197,7 +203,9 @@ async function fetchFromLeetCode(): Promise<NormalizedContestInput[]> {
 
     return mapped;
   } catch (err) {
-    console.warn('Failed fetching directly from LeetCode GraphQL:', err);
+    logger.warn('Failed fetching directly from LeetCode GraphQL', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return [];
   }
 }
@@ -292,7 +300,7 @@ export async function syncContests(): Promise<{
   if (allFetched.length === 0) {
     const existingCount = await Contest.countDocuments({ status: 'UPCOMING' });
     if (existingCount === 0) {
-      console.log('No contests fetched from remote APIs, generating initial upcoming contests...');
+      logger.info('No contests fetched from remote APIs, generating initial upcoming contests');
       allFetched.push(...getMockUpcomingContests());
     }
   }

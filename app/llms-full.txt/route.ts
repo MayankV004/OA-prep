@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { Pattern, Group, Assessment, Cheatsheet } from '@/models';
 import { getNonStandardCategories } from '@/lib/non-standard-dsa';
+import { logger } from '@/lib/telemetry/logger';
 
 export const revalidate = 3600; // Cache for 1 hour
 
@@ -92,7 +93,9 @@ ${variationsList || '  - Standard implementation template'}
         .join('\n');
     }
   } catch (error) {
-    console.error('Failed to query data for llms-full.txt:', error);
+    logger.error('Failed to query data for llms-full.txt', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   // Fallback defaults if database had partial data

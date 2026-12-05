@@ -8,6 +8,7 @@ import { Mail, Eye, EyeOff } from 'lucide-react';
 import { Lock } from '@/components/animate-ui/icons/lock';
 
 import { authClient } from '@/lib/auth-client';
+import { logger } from '@/lib/telemetry/logger';
 import { authApi } from '@/lib/api/auth';
 import { AuthSubmitButton, GoogleAuthButton } from '@/components/auth/AuthButtons';
 import { FormBanner } from '@/components/auth/AuthField';
@@ -85,7 +86,9 @@ export default function SignInPage() {
         try {
           await authApi.sendOtp({ email });
         } catch (e) {
-          console.error('Failed to trigger OTP on sign in:', e);
+          logger.error('Failed to trigger OTP on sign in', {
+            error: e instanceof Error ? e.message : String(e),
+          });
         }
         router.push(`/verify-email?email=${encodeURIComponent(email)}&unverified=true`);
         return;

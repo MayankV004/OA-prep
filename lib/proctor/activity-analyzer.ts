@@ -1,6 +1,7 @@
 import { IActivityAnalysisInput } from './types';
 import { callGroqLlama, callHuggingFaceInference } from './llm-client';
 import { generateDeterministicForensicReport } from './deterministic-fallback';
+import { logger } from '@/lib/telemetry/logger';
 
 export type { IActivityAnalysisInput };
 
@@ -21,14 +22,18 @@ export async function generateActivityAnalysis(input: IActivityAnalysisInput): P
       const result = await callGroqLlama(input, groqApiKey);
       if (result && result.trim().length > 100) return result;
     } catch (err) {
-      console.warn('Groq LLM activity analysis fallback:', err);
+      logger.warn('Groq LLM activity analysis fallback', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   } else if (hfApiKey) {
     try {
       const result = await callHuggingFaceInference(input, hfApiKey);
       if (result && result.trim().length > 100) return result;
     } catch (err) {
-      console.warn('Hugging Face LLM activity analysis fallback:', err);
+      logger.warn('Hugging Face LLM activity analysis fallback', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

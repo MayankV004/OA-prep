@@ -8,6 +8,7 @@ import { Mail, CheckCircle2, Loader2, ArrowLeft, RefreshCw } from 'lucide-react'
 import { authClient } from '@/lib/auth-client';
 import { ApiError } from '@/lib/api/client';
 import { authApi } from '@/lib/api/auth';
+import { logger } from '@/lib/telemetry/logger';
 import { Button } from '@/components/ui/button';
 import { FormBanner } from '@/components/auth/AuthField';
 import { authContainerVariants, authItemVariants, motionTheme } from '@/lib/motion-theme';
@@ -117,7 +118,9 @@ function VerifyEmailForm() {
       try {
         await authClient.getSession();
       } catch (e) {
-        console.error('Session refresh error:', e);
+        logger.error('Session refresh error', {
+          error: e instanceof Error ? e.message : String(e),
+        });
       }
 
       setTimeout(() => {

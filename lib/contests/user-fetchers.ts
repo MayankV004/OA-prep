@@ -1,6 +1,7 @@
 /**
  * Public CP Platform Adapters for candidate handle verification and contest history ingestion
  */
+import { logger } from '@/lib/telemetry/logger';
 
 export interface NormalizedContestHistoryItem {
   contestId: string;
@@ -94,7 +95,9 @@ export async function fetchCodeforcesProfile(handle: string): Promise<PlatformPr
         }
       }
     } catch (err) {
-      console.warn('Failed fetching Codeforces rating history:', err);
+      logger.warn('Failed fetching Codeforces rating history', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
 
     return {
@@ -108,7 +111,9 @@ export async function fetchCodeforcesProfile(handle: string): Promise<PlatformPr
       history,
     };
   } catch (error: unknown) {
-    console.error('Error fetching Codeforces profile:', error);
+    logger.error('Error fetching Codeforces profile', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to Codeforces' };
   }
 }
@@ -216,7 +221,9 @@ export async function fetchLeetCodeProfile(username: string): Promise<PlatformPr
       history: validHistory,
     };
   } catch (error: unknown) {
-    console.error('Error fetching LeetCode profile:', error);
+    logger.error('Error fetching LeetCode profile', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { valid: false, handle: cleanUsername, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to LeetCode' };
   }
 }
@@ -322,7 +329,9 @@ export async function fetchAtCoderProfile(handle: string): Promise<PlatformProfi
       history,
     };
   } catch (error: unknown) {
-    console.error('Error fetching AtCoder profile:', error);
+    logger.error('Error fetching AtCoder profile', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to AtCoder' };
   }
 }

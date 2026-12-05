@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api/client';
 import { oaApi } from '@/lib/api/oa';
 import { oaQueries } from '@/lib/queries/oa';
+import { logger } from '@/lib/telemetry/logger';
 
 interface BriefingAssessment {
   id: string;
@@ -100,7 +101,9 @@ export default function AssessmentBriefingPage({
           alert(err.message || 'Failed to start assessment. Please ensure you are logged in.');
         }
       } else {
-        console.error('Failed to start test:', err);
+        logger.error('Failed to start test', {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     } finally {
       setStarting(false);

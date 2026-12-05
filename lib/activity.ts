@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import dbConnect from '@/lib/db';
 import { RecordActivityArgs } from '@/types/activity';
+import { logger } from '@/lib/telemetry/logger';
 
 /**
  * Schedules an activity log write to run AFTER the response is sent.
@@ -23,7 +24,9 @@ export function recordActivity(args: RecordActivityArgs): void {
         ip: args.ip,
       });
     } catch (err) {
-      console.error('Failed to record activity:', err);
+      logger.error('Failed to record activity', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       // Never throw — activity logging must not break the main transaction
     }
   });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logger } from '@/lib/telemetry/logger';
 
 const envSchema = z.object({
   // MongoDB Database Configuration
@@ -81,9 +82,9 @@ export function parseEnv(
     );
   }
 
-  console.warn(
-    `⚠️ Invalid environment variables (${invalidFields.join(', ')}), falling back per-field to defaults in non-production:`,
-    result.error.format()
+  logger.warn(
+    `Invalid environment variables (${invalidFields.join(', ')}), falling back per-field to defaults in non-production`,
+    { invalidFields, details: result.error.format() }
   );
 
   // Per-field fallback in dev/test: preserve all valid env values and only default invalid keys

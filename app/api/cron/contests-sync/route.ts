@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { syncContests } from '@/lib/contests/aggregator';
 import { env } from '@/lib/config';
 import { withPublic } from '@/lib/auth';
+import { logger } from '@/lib/telemetry/logger';
 
 export async function GET(req: NextRequest) {
   return withPublic(req, 'cron:bearer-secret', () => handleSync(req));
@@ -37,7 +38,9 @@ async function handleSync(req: NextRequest) {
       result,
     });
   } catch (error: unknown) {
-    console.error('Cron contests-sync failed:', error);
+    logger.error('Cron contests-sync failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Contest sync failed' },
       { status: 500 }

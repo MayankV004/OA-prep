@@ -1,4 +1,5 @@
 import { PhoneAnalysisResult } from '../types';
+import { logger } from '@/lib/telemetry/logger';
 
 export interface CandidateRegion {
   centroidX: number;
@@ -145,7 +146,11 @@ export function detectOpticalPhone(
   const bestEval = evalRight.detected ? evalRight : evalLeft.detected ? evalLeft : evalLower;
 
   if (isPhoneDetected) {
-    console.log(`[PROCTOR OPTICAL] Handheld smartphone detected in ${evalRight.detected ? 'RIGHT' : evalLeft.detected ? 'LEFT' : 'LOWER'} zone (Aspect: ${bestEval.aspect.toFixed(2)}, Size: ${bestEval.width}x${bestEval.height})`);
+    logger.debug('[PROCTOR OPTICAL] Handheld smartphone detected', {
+      zone: evalRight.detected ? 'RIGHT' : evalLeft.detected ? 'LEFT' : 'LOWER',
+      aspect: bestEval.aspect.toFixed(2),
+      size: `${bestEval.width}x${bestEval.height}`,
+    });
   }
 
   return {

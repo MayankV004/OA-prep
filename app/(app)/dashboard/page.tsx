@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { toast } from 'sonner';
 import { subscriptionApi } from '@/lib/api/subscription';
+import { logger } from '@/lib/telemetry/logger';
 import {
   ArrowRight,
   Compass,
@@ -95,7 +96,9 @@ export default function DashboardPage() {
           }
         })
         .catch((err) => {
-          console.error('Session verification error:', err);
+          logger.error('Session verification error', {
+            error: err instanceof Error ? err.message : String(err),
+          });
         })
         .finally(() => {
           router.replace('/dashboard');

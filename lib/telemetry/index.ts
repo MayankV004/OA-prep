@@ -1,6 +1,7 @@
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
+import { logger } from './logger';
 
 let sdk: NodeSDK | null = null;
 
@@ -19,18 +20,22 @@ export function initOpenTelemetry() {
 
   try {
     sdk.start();
-    console.log('⚡ OpenTelemetry telemetry engine active.');
+    logger.info('OpenTelemetry telemetry engine active');
   } catch (error) {
-    console.error('❌ Failed to initialize OpenTelemetry SDK:', error);
+    logger.error('Failed to initialize OpenTelemetry SDK', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 
   // Gracefully shutdown OpenTelemetry on process exit
   process.on('SIGTERM', async () => {
     try {
       await sdk?.shutdown();
-      console.log('OpenTelemetry SDK shut down cleanly.');
+      logger.info('OpenTelemetry SDK shut down cleanly');
     } catch (err) {
-      console.error('Error shutting down OpenTelemetry SDK:', err);
+      logger.error('Error shutting down OpenTelemetry SDK', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   });
 }

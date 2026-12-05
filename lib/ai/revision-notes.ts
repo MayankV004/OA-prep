@@ -1,3 +1,5 @@
+import { logger } from '@/lib/telemetry/logger';
+
 export interface GenerateRevisionNotesInput {
   problemTitle: string;
   patternTitle?: string;
@@ -174,7 +176,7 @@ async function callNvidiaNemotron(
       clearTimeout(timeoutId);
 
       if (!res.ok) {
-        console.warn(`NVIDIA NIM (${model}) returned status ${res.status}`);
+        logger.warn(`NVIDIA NIM (${model}) returned status ${res.status}`);
         continue;
       }
 
@@ -185,7 +187,9 @@ async function callNvidiaNemotron(
       }
     } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn(`NVIDIA NIM (${model}) call failed:`, err instanceof Error ? err.message : err);
+      logger.warn(`NVIDIA NIM (${model}) call failed`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -234,12 +238,12 @@ async function callGroqWithFallback(
       clearTimeout(timeoutId);
 
       if (res.status === 404) {
-        console.warn(`Groq model ${model} not found (404), trying next candidate...`);
+        logger.warn(`Groq model ${model} not found (404), trying next candidate`);
         continue;
       }
 
       if (!res.ok) {
-        console.warn(`Groq API (${model}) returned status ${res.status}`);
+        logger.warn(`Groq API (${model}) returned status ${res.status}`);
         continue;
       }
 
@@ -250,7 +254,9 @@ async function callGroqWithFallback(
       }
     } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn(`Groq call (${model}) failed:`, err instanceof Error ? err.message : err);
+      logger.warn(`Groq call (${model}) failed`, {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 
@@ -317,7 +323,9 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
       }
     } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn('Hugging Face AI notes generation failed:', err instanceof Error ? err.message : err);
+      logger.warn('Hugging Face AI notes generation failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

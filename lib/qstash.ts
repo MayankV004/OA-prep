@@ -2,6 +2,7 @@ import { Client } from '@upstash/qstash';
 import { after } from 'next/server';
 import { env } from '@/lib/config';
 import { EmailJob } from '@/types/qstash';
+import { logger } from '@/lib/telemetry/logger';
 
 export type { EmailJob };
 
@@ -35,12 +36,18 @@ export async function enqueueEmail(job: EmailJob): Promise<void> {
         try {
           await dispatchEmail(job);
         } catch (err) {
-          console.error('[lib/qstash] Failed to dispatch email in background after():', err);
+          logger.error('[lib/qstash] Failed to dispatch email in background after()', {
+            error: err instanceof Error ? err.message : String(err),
+          });
         }
       });
     } catch {
       // In non-request contexts where after() cannot be used, run directly
-      dispatchEmail(job).catch((err) => console.error('[lib/qstash] Failed to dispatch email directly:', err));
+      dispatchEmail(job).catch((err) =>
+        logger.error('[lib/qstash] Failed to dispatch email directly', {
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
     }
     return;
   }
@@ -53,7 +60,9 @@ export async function enqueueEmail(job: EmailJob): Promise<void> {
       retries: 3,
     });
   } catch (err: unknown) {
-    console.warn('QStash publishJSON failed, falling back to direct dispatch:', err instanceof Error ? err.message : err);
+    logger.warn('QStash publishJSON failed, falling back to direct dispatch', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     try {
       after(() => dispatchEmail(job));
     } catch {

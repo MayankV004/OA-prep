@@ -1,4 +1,5 @@
 import { env } from '../config';
+import { logger } from '@/lib/telemetry/logger';
 import {
   SupportedLanguage,
   ExecutionTestCase,
@@ -242,7 +243,7 @@ export async function executeTestCases(
       return dockerResult;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Docker Runner] Failed (${msg}); checking remote or fallback.`);
+      logger.warn('[Docker Runner] Failed; checking remote or fallback', { error: msg });
     }
   }
 
@@ -307,7 +308,7 @@ export async function executeTestCases(
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[Judge0] Failed (${msg}); falling back to local evaluator.`);
+      logger.warn('[Judge0] Failed; falling back to local evaluator', { error: msg });
     }
   }
 
