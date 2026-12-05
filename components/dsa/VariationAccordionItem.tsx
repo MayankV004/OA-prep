@@ -22,9 +22,9 @@ export function VariationAccordionItem({ variation, patternSlug, html, completed
 
   // Calculate solved problems count for this variation
   const solvedCount = completedIds
-    ? problems.filter((p: any) => {
-      const idStr = p._id ? p._id.toString() : p.id;
-      return completedIds.has(idStr);
+    ? problems.filter((p) => {
+      const idStr = p._id ? p._id.toString() : p.id || '';
+      return idStr ? completedIds.has(idStr) : false;
     }).length
     : 0;
 

@@ -37,7 +37,7 @@ export function ProblemList({ problems, onToggleComplete }: ProblemListProps) {
     <ul className="flex flex-col overflow-hidden rounded-xl bg-card shadow-e1">
       {problems.map((p, i) => {
         const label = p.name || p.title || 'problem';
-        const platform = p.platform || (p as any).source;
+        const platform = p.platform || p.source;
         const tone =
           DIFFICULTY_TONE[String(p.difficulty).toLowerCase()] ?? "bg-muted text-text-muted";
 
@@ -70,7 +70,7 @@ export function ProblemList({ problems, onToggleComplete }: ProblemListProps) {
 
             <div className="flex min-w-0 flex-1 flex-col gap-1 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <Link
-                href={p.link || (p as any).url || '#'}
+                href={p.link || p.url || '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(

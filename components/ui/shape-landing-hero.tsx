@@ -98,7 +98,7 @@ export function HeroGeometric({
   const heroScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.92]);
   const heroY = useTransform(scrollYProgress, [0, 0.8], [0, 80]);
 
-  const fadeUpVariants: any = {
+  const fadeUpVariants = {
     hidden: { opacity: 0, y: 30 },
     visible: (i: number) => ({
       opacity: 1,
@@ -106,7 +106,7 @@ export function HeroGeometric({
       transition: {
         duration: 1,
         delay: 0.2 + i * 0.15,
-        ease: [0.25, 0.4, 0.25, 1],
+        ease: [0.25, 0.4, 0.25, 1] as const,
       },
     }),
   };

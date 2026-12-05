@@ -73,7 +73,15 @@ export async function fetchCodeforcesProfile(handle: string): Promise<PlatformPr
       if (ratingRes.ok) {
         const ratingData = await ratingRes.json();
         if (ratingData.status === 'OK' && Array.isArray(ratingData.result)) {
-          history = ratingData.result.map((item: any) => ({
+          interface CodeforcesRatingEntry {
+            contestId: number | string;
+            contestName: string;
+            ratingUpdateTimeSeconds: number;
+            rank: number;
+            oldRating: number;
+            newRating: number;
+          }
+          history = ratingData.result.map((item: CodeforcesRatingEntry) => ({
             contestId: String(item.contestId),
             contestName: item.contestName,
             contestUrl: `https://codeforces.com/contest/${item.contestId}`,
@@ -99,9 +107,9 @@ export async function fetchCodeforcesProfile(handle: string): Promise<PlatformPr
       attendedContestsCount: history.length,
       history,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching Codeforces profile:', error);
-    return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error.message || 'Failed to connect to Codeforces' };
+    return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to Codeforces' };
   }
 }
 
@@ -207,9 +215,9 @@ export async function fetchLeetCodeProfile(username: string): Promise<PlatformPr
       badge: ranking?.badge?.name,
       history: validHistory,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching LeetCode profile:', error);
-    return { valid: false, handle: cleanUsername, rating: 0, attendedContestsCount: 0, history: [], error: error.message || 'Failed to connect to LeetCode' };
+    return { valid: false, handle: cleanUsername, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to LeetCode' };
   }
 }
 
@@ -273,7 +281,14 @@ export async function fetchAtCoderProfile(handle: string): Promise<PlatformProfi
       return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: 'Invalid AtCoder response' };
     }
 
-    const history: NormalizedContestHistoryItem[] = data.map((item: any) => ({
+    interface AtCoderHistoryEntry {
+      ContestScreenName?: string;
+      EndTime: string;
+      Place?: number;
+      OldRating?: number;
+      NewRating?: number;
+    }
+    const history: NormalizedContestHistoryItem[] = (data as AtCoderHistoryEntry[]).map((item) => ({
       contestId: item.ContestScreenName || `atcoder-${Date.parse(item.EndTime)}`,
       contestName: item.ContestScreenName || 'AtCoder Contest',
       contestUrl: `https://atcoder.jp/contests/${item.ContestScreenName?.replace(/\.json$/, '')}`,
@@ -306,9 +321,9 @@ export async function fetchAtCoderProfile(handle: string): Promise<PlatformProfi
       attendedContestsCount: history.length,
       history,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching AtCoder profile:', error);
-    return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error.message || 'Failed to connect to AtCoder' };
+    return { valid: false, handle: cleanHandle, rating: 0, attendedContestsCount: 0, history: [], error: error instanceof Error ? error.message : 'Failed to connect to AtCoder' };
   }
 }
 

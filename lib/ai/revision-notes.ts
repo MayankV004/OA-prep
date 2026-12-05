@@ -183,9 +183,9 @@ async function callNvidiaNemotron(
       if (content && content.length > 50) {
         return content;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn(`NVIDIA NIM (${model}) call failed:`, err?.message || err);
+      console.warn(`NVIDIA NIM (${model}) call failed:`, err instanceof Error ? err.message : err);
     }
   }
 
@@ -248,9 +248,9 @@ async function callGroqWithFallback(
       if (content && content.length > 50) {
         return content;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn(`Groq call (${model}) failed:`, err?.message || err);
+      console.warn(`Groq call (${model}) failed:`, err instanceof Error ? err.message : err);
     }
   }
 
@@ -315,9 +315,9 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
           return content;
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timeoutId);
-      console.warn('Hugging Face AI notes generation failed:', err?.message || err);
+      console.warn('Hugging Face AI notes generation failed:', err instanceof Error ? err.message : err);
     }
   }
 

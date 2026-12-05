@@ -31,7 +31,7 @@ export const queryKeys = {
 
   // ── Questions & Flashcards ────────────────────────────────────────────────
   questions: {
-    list: (filters?: Record<string, any>) => ['questions', filters ?? {}] as const,
+    list: (filters?: Record<string, string | number | boolean | undefined>) => ['questions', filters ?? {}] as const,
     stats: (subjectId?: string) => ['questions', 'stats', subjectId ?? 'all'] as const,
     detail: (id: string) => ['questions', 'detail', id] as const,
   },

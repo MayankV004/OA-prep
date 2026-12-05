@@ -20,10 +20,10 @@ export async function traceSpan<T>(
       const result = await fn(span);
       span.setStatus({ code: SpanStatusCode.OK });
       return result;
-    } catch (error: any) {
+    } catch (error: unknown) {
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: error?.message || 'Error executing span',
+        message: error instanceof Error ? error.message : 'Error executing span',
       });
       if (error instanceof Error) {
         span.recordException(error);

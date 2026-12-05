@@ -21,13 +21,19 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
   await dbConnect();
   const db = mongoose.connection.db;
 
-  const idQueries: any[] = [{ _id: userId }];
+  const idQueries: Array<{ _id: string | mongoose.Types.ObjectId } | { id: string }> = [
+    { _id: userId },
+  ];
   if (mongoose.Types.ObjectId.isValid(userId)) {
     idQueries.push({ _id: new mongoose.Types.ObjectId(userId) });
   }
   idQueries.push({ id: userId });
 
-  const userDoc: any = db ? await db.collection('user').findOne({ $or: idQueries }) : null;
+  const userDoc = db
+    ? await db
+        .collection<{ _id: mongoose.Types.ObjectId | string; role?: string }>('user')
+        .findOne({ $or: idQueries })
+    : null;
   const isAdmin = userDoc?.role === 'admin';
   const targetId = userDoc?._id || (mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : userId);
 

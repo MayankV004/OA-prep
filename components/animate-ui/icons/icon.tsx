@@ -110,8 +110,12 @@ function useAnimateIconContext() {
   return context;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyProps = Record<string, any>;
+type ChildInteractiveProps = {
+  onMouseEnter?: (event: React.MouseEvent<HTMLElement>) => void;
+  onMouseLeave?: (event: React.MouseEvent<HTMLElement>) => void;
+  onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
+  onPointerUp?: (event: React.PointerEvent<HTMLElement>) => void;
+};
 
 function AnimateIcon({
   asChild = false,
@@ -425,9 +429,9 @@ function AnimateIcon({
 
   const childProps = React.useMemo(
     () =>
-      (React.isValidElement(children)
-        ? (children as React.ReactElement).props
-        : {}) as AnyProps,
+      (React.isValidElement<ChildInteractiveProps>(children)
+        ? children.props
+        : {}) as ChildInteractiveProps,
     [children],
   );
 

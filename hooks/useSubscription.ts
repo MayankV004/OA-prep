@@ -69,7 +69,7 @@ export function useSubscription() {
         window.location.href = res.url;
       }
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Checkout failed', {
         description: err.message || 'Unable to start checkout. Please try again.',
       });
@@ -82,7 +82,7 @@ export function useSubscription() {
       toast.success(res.message || 'Subscription cancellation requested');
       queryClient.invalidateQueries({ queryKey: ['subscription'] });
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error('Unable to cancel subscription', {
         description: err.message || 'Please try again later.',
       });

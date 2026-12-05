@@ -9,7 +9,7 @@ function getRedis(): Redis | null {
 }
 
 interface MemoryCacheEntry {
-  val: any;
+  val: unknown;
   exp: number;
 }
 

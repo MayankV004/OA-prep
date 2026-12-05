@@ -7,7 +7,7 @@ import { PatternData } from '@/types/pattern';
 import { VariationAccordionItem } from './VariationAccordionItem';
 
 interface PatternContentClientProps {
-  pattern: PatternData & { variations?: any[] };
+  pattern: PatternData;
   htmlBlocks: Record<string, string>;
 }
 

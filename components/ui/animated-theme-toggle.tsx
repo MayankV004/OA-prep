@@ -7,6 +7,10 @@ import { cn } from '@/lib/utils';
 
 const emptySubscribe = () => () => {};
 
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+};
+
 export function AnimatedThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -22,7 +26,8 @@ export function AnimatedThemeToggle({ className }: { className?: string }) {
     const nextTheme = isDark ? 'light' : 'dark';
 
     // Fallback if View Transitions API is not supported in browser
-    if (typeof document === 'undefined' || !(document as any).startViewTransition) {
+    const doc = typeof document !== 'undefined' ? (document as ViewTransitionDoc) : null;
+    if (!doc?.startViewTransition) {
       setTheme(nextTheme);
       return;
     }
@@ -36,7 +41,7 @@ export function AnimatedThemeToggle({ className }: { className?: string }) {
       Math.max(y, window.innerHeight - y)
     );
 
-    const transition = (document as any).startViewTransition(() => {
+    const transition = doc.startViewTransition(() => {
       setTheme(nextTheme);
     });
 
@@ -87,12 +92,12 @@ export function AnimatedThemeToggle({ className }: { className?: string }) {
 const SolarSwitch = ({ isDark }: { isDark: boolean }) => {
   const duration = 0.5;
 
-  const moonVariants: any = {
+  const moonVariants = {
     checked: { scale: 1, rotate: 0 },
     unchecked: { scale: 0, rotate: -90 },
   };
 
-  const sunVariants: any = {
+  const sunVariants = {
     checked: { scale: 0, rotate: 90 },
     unchecked: { scale: 1, rotate: 0 },
   };

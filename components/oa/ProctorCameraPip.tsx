@@ -116,7 +116,7 @@ export function ProctorCameraPip({ onViolation, onMediaStateChange }: ProctorCam
           audioContextRef.current = acoustic.audioContext;
           analyserRef.current = acoustic.analyser;
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('Camera/Microphone access error:', err);
         setInitError('Camera or Microphone access was denied.');
         setHasCamera(false);

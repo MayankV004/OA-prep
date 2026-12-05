@@ -12,7 +12,8 @@ export interface AcousticSetupResult {
  */
 export function setupAcousticAnalyzer(stream: MediaStream): AcousticSetupResult | null {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const win = window as unknown as { webkitAudioContext?: typeof AudioContext };
+    const AudioContextClass = window.AudioContext || win.webkitAudioContext;
     if (!AudioContextClass) return null;
 
     const ctx = new AudioContextClass();
@@ -31,8 +32,8 @@ export function setupAcousticAnalyzer(stream: MediaStream): AcousticSetupResult 
 /**
  * Computes normalized RMS audio level (0 - 100%) from frequency data
  */
-export function computeRmsVolume(analyser: AnalyserNode, dataArray: Uint8Array): number {
-  analyser.getByteFrequencyData(dataArray as any);
+export function computeRmsVolume(analyser: AnalyserNode, dataArray: Uint8Array<ArrayBuffer>): number {
+  analyser.getByteFrequencyData(dataArray);
 
   let sum = 0;
   for (let i = 0; i < dataArray.length; i++) {

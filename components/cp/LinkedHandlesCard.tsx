@@ -218,10 +218,22 @@ export function LinkedHandlesCard() {
       {/* ── Platform Grid (Borderless Clean Surfaces) ────────────────────── */}
       <div className="grid gap-3 sm:grid-cols-2">
         {PLATFORM_CONFIGS.map((cfg) => {
-          const dataKey = cfg.id as keyof UserCpProfileData;
-          const connectedData = profile?.[dataKey] as any;
+          const dataKey = cfg.id as 'codeforces' | 'leetcode' | 'codechef' | 'atcoder';
+          const connectedData = profile?.[dataKey] as
+            | {
+                handle?: string;
+                username?: string;
+                rating?: number;
+                rank?: string;
+                stars?: string;
+                topPercentage?: number;
+                maxRating?: number;
+                lastSyncedAt?: string;
+              }
+            | undefined;
           const isConnected = Boolean(connectedData?.handle || connectedData?.username);
-          const handleValue = connectedData?.handle || connectedData?.username;
+          const handleValue = connectedData?.handle || connectedData?.username || '';
+          const rating = connectedData?.rating ?? 0;
           const isPending =
             linkMutation.isPending && linkMutation.variables?.platform === cfg.id;
           const isUnlinkPending =
@@ -260,12 +272,12 @@ export function LinkedHandlesCard() {
                   )}
                 </div>
 
-                {isConnected ? (
+                {isConnected && connectedData ? (
                   <div className="space-y-1.5 py-1">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-mono font-medium text-foreground">{handleValue}</span>
                       <span className="text-xs font-bold font-mono text-primary">
-                        {connectedData.rating > 0 ? `${connectedData.rating} rating` : 'Unrated'}
+                        {rating > 0 ? `${rating} rating` : 'Unrated'}
                       </span>
                     </div>
 
@@ -274,10 +286,10 @@ export function LinkedHandlesCard() {
                         <span className="capitalize">{connectedData.rank}</span>
                       )}
                       {connectedData.stars && <span>{connectedData.stars}</span>}
-                      {connectedData.topPercentage > 0 && (
+                      {(connectedData.topPercentage ?? 0) > 0 && (
                         <span>Top {connectedData.topPercentage}%</span>
                       )}
-                      {connectedData.maxRating > 0 && (
+                      {(connectedData.maxRating ?? 0) > 0 && (
                         <span className="text-muted-foreground font-mono">(Peak: {connectedData.maxRating})</span>
                       )}
                     </div>
@@ -331,7 +343,7 @@ export function LinkedHandlesCard() {
               {isConnected && (
                 <div className="flex items-center justify-between pt-3 mt-2">
                   <span className="text-[10px] text-muted-foreground font-mono">
-                    Synced {connectedData.lastSyncedAt ? new Date(connectedData.lastSyncedAt).toLocaleDateString() : 'recently'}
+                    Synced {connectedData?.lastSyncedAt ? new Date(connectedData.lastSyncedAt).toLocaleDateString() : 'recently'}
                   </span>
                   <Button
                     variant="ghost"

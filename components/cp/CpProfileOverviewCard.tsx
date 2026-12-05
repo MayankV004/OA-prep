@@ -167,10 +167,21 @@ export function CpProfileOverviewCard({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {PLATFORMS.map((plat) => {
-              const dataKey = plat.id as keyof UserCpProfileData;
-              const data = profile?.[dataKey] as any;
+              const dataKey = plat.id as 'codeforces' | 'leetcode' | 'codechef' | 'atcoder';
+              const data = profile?.[dataKey] as
+                | {
+                    handle?: string;
+                    username?: string;
+                    rating?: number;
+                    rank?: string;
+                    stars?: string;
+                    topPercentage?: number;
+                    maxRating?: number;
+                  }
+                | undefined;
               const isConnected = Boolean(data?.handle || data?.username);
-              const handle = data?.handle || data?.username;
+              const handle = data?.handle || data?.username || '';
+              const rating = data?.rating ?? 0;
 
               return (
                 <div
@@ -202,22 +213,22 @@ export function CpProfileOverviewCard({
                       )}
                     </div>
 
-                    {isConnected ? (
+                    {isConnected && data ? (
                       <div>
                         <div className="flex items-baseline justify-between">
                           <span className="font-mono text-xs font-bold text-foreground truncate max-w-[120px]">
                             {handle}
                           </span>
                           <span className="font-mono text-sm font-black text-primary">
-                            {data.rating > 0 ? data.rating : 'Unrated'}
+                            {rating > 0 ? rating : 'Unrated'}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-1 flex-wrap font-mono">
                           {data.rank && <span className="capitalize">{data.rank}</span>}
                           {data.stars && <span>• {data.stars}</span>}
-                          {data.topPercentage > 0 && <span>• Top {data.topPercentage}%</span>}
-                          {data.maxRating > 0 && (
+                          {(data.topPercentage ?? 0) > 0 && <span>• Top {data.topPercentage}%</span>}
+                          {(data.maxRating ?? 0) > 0 && (
                             <span className="text-muted-foreground">(Peak {data.maxRating})</span>
                           )}
                         </div>

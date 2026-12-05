@@ -444,7 +444,7 @@ export default function PracticePageClient({
       await problemsApi.toggleProgress(problemId, completed);
     },
     onMutate: ({ problemId, completed }) => {
-      queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
+      queryClient.setQueryData<Record<string, { completed?: boolean; revision?: boolean; userNotes?: string }>>(progressKey, (old = {}) => ({
         ...old,
         [problemId]: { ...old[problemId], completed },
       }));
@@ -463,7 +463,7 @@ export default function PracticePageClient({
       await problemsApi.updateRevision({ problemId, revision });
     },
     onMutate: ({ problemId, revision }) => {
-      queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
+      queryClient.setQueryData<Record<string, { completed?: boolean; revision?: boolean; userNotes?: string }>>(progressKey, (old = {}) => ({
         ...old,
         [problemId]: { ...old[problemId], revision },
       }));
@@ -490,7 +490,7 @@ export default function PracticePageClient({
   /* Save notes */
   const saveNotes = useCallback(async (problemId: string, userNotes: string) => {
     await problemsApi.saveNote(problemId, userNotes);
-    queryClient.setQueryData<Record<string, any>>(progressKey, (old = {}) => ({
+    queryClient.setQueryData<Record<string, { completed?: boolean; revision?: boolean; userNotes?: string }>>(progressKey, (old = {}) => ({
       ...old,
       [problemId]: { ...old[problemId], userNotes },
     }));

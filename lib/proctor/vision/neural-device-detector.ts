@@ -25,7 +25,7 @@ export async function initNeuralDeviceModel(): Promise<ObjectDetection | null> {
       cocoModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
       console.log('COCO-SSD MobileNet neural device model loaded successfully');
       return cocoModel;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('COCO-SSD neural model failed to load, using optical fallback:', err);
       return null;
     } finally {

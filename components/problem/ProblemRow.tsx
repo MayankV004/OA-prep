@@ -22,6 +22,7 @@ export interface Problem {
   variation?: string;
   bucket?: string;
   platform?: string;
+  source?: string;
   contest?: string;
   rating?: number;
   company_tags?: string[];

@@ -24,7 +24,7 @@ export async function initNeuralFaceModel(): Promise<BlazeFaceModel | null> {
       blazeFaceModel = await blazeface.load();
       console.log('Google BlazeFace neural model loaded successfully');
       return blazeFaceModel;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('BlazeFace neural model failed to initialize, using fallback:', err);
       return null;
     } finally {
@@ -80,8 +80,12 @@ export async function analyzeNeuralFaceFrame(
     }
 
     // Filter confident predictions (probability > 45% to reliably detect secondary background faces)
-    const confidentFaces = predictions.filter((p: any) => {
-      const prob = Array.isArray(p.probability) ? p.probability[0] : (p.probability ?? 1);
+    const confidentFaces = predictions.filter((p) => {
+      const prob = Array.isArray(p.probability)
+        ? p.probability[0]
+        : typeof p.probability === 'number'
+          ? p.probability
+          : 1;
       return prob >= 0.45;
     });
 

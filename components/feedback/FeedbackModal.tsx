@@ -115,8 +115,8 @@ function FeedbackModalBody({
       // Reset form fields
       setTitle('');
       setDescription('');
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -332,7 +332,7 @@ function FeedbackModalBody({
                     <select
                       id="fb-severity"
                       value={severity}
-                      onChange={(e) => setSeverity(e.target.value as any)}
+                      onChange={(e) => setSeverity(e.target.value as 'low' | 'medium' | 'high' | 'critical')}
                       className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
                     >
                       <option value="low">Low - Minor cosmetic / typo</option>

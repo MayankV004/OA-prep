@@ -79,9 +79,17 @@ function hashUserRef(id: string): string {
   return crypto.createHash('sha256').update(id).digest('hex').substring(0, 12);
 }
 
+type AuthSession = Awaited<ReturnType<typeof auth.api.getSession>>;
+
+interface SessionUserFields {
+  disabled?: boolean;
+  emailVerified?: boolean;
+  role?: 'admin' | 'user';
+}
+
 interface CachedSession {
   userId: string;
-  session: any;
+  session: AuthSession;
   expiresAt: number;
 }
 
@@ -209,12 +217,14 @@ export async function withAuth<T>(
       return Response.json({ error: { code: 'UNAUTHORIZED', message: 'Not authenticated' } }, { status: 401 });
     }
     
-    if ((session.user as any).disabled) {
+    const userMeta = session.user as typeof session.user & SessionUserFields;
+
+    if (userMeta.disabled) {
       recordHttpRequest(req.method, url.pathname, 403, Date.now() - startTime);
       return Response.json({ error: { code: 'FORBIDDEN', message: 'Account disabled' } }, { status: 403 });
     }
 
-    if (!(session.user as any).emailVerified) {
+    if (!userMeta.emailVerified) {
       recordHttpRequest(req.method, url.pathname, 403, Date.now() - startTime);
       return Response.json({ error: { code: 'EMAIL_NOT_VERIFIED', message: 'Email address not verified. Please verify your email address to continue.' } }, { status: 403 });
     }
@@ -223,7 +233,7 @@ export async function withAuth<T>(
     span.setAttribute('user.id_hash', hashedUser);
     
     try {
-      const result = await fn({ userId: session.user.id, role: (session.user as any).role });
+      const result = await fn({ userId: session.user.id, role: userMeta.role });
       const durationMs = Date.now() - startTime;
       recordHttpRequest(req.method, url.pathname, 200, durationMs);
 
@@ -254,7 +264,7 @@ export function withRole<T>(
     if (ctx.role !== role) {
       throw { status: 403, message: 'Forbidden: Insufficient permissions' };
     }
-    return fn(ctx as any);
+    return fn({ userId: ctx.userId, role });
   });
 }
 

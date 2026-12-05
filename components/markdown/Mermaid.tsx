@@ -53,13 +53,13 @@ export function Mermaid({ chart }: MermaidProps) {
         if (isMounted) {
           setAsyncResult({ key: cacheKey, svg: renderedSvg, error: null });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isMounted) {
           console.error('Mermaid render error:', err);
           setAsyncResult({
             key: cacheKey,
             svg: '',
-            error: err?.message || 'Failed to render Mermaid diagram',
+            error: err instanceof Error ? err.message : 'Failed to render Mermaid diagram',
           });
         }
       }

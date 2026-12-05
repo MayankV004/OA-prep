@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { isValidElement, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
@@ -82,7 +82,7 @@ function PreferencesForm({
       );
       onClose();
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       toast.error(err?.message || 'Failed to save alert preferences');
     },
   });
@@ -368,7 +368,7 @@ export function ContestAlertPreferencesModal({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       {trigger ? (
-        <DialogTrigger render={trigger as any} />
+        <DialogTrigger render={isValidElement(trigger) ? trigger : <span>{trigger}</span>} />
       ) : (
         <DialogTrigger
           render={

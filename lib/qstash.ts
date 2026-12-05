@@ -52,8 +52,8 @@ export async function enqueueEmail(job: EmailJob): Promise<void> {
       body: job,
       retries: 3,
     });
-  } catch (err: any) {
-    console.warn('QStash publishJSON failed, falling back to direct dispatch:', err?.message || err);
+  } catch (err: unknown) {
+    console.warn('QStash publishJSON failed, falling back to direct dispatch:', err instanceof Error ? err.message : err);
     try {
       after(() => dispatchEmail(job));
     } catch {

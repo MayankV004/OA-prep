@@ -57,16 +57,24 @@ export async function apiFetch<T>(
     try {
       parsedBody = await res.json();
       if (parsedBody && typeof parsedBody === 'object') {
-        const obj = parsedBody as Record<string, any>;
-        if (typeof obj.error?.message === 'string') {
-          message = obj.error.message;
+        const obj = parsedBody as {
+          message?: unknown;
+          code?: unknown;
+          error?: unknown;
+        };
+        const errObj =
+          obj.error && typeof obj.error === 'object'
+            ? (obj.error as { message?: unknown; code?: unknown })
+            : undefined;
+        if (typeof errObj?.message === 'string') {
+          message = errObj.message;
         } else if (typeof obj.message === 'string') {
           message = obj.message;
         } else if (typeof obj.error === 'string') {
           message = obj.error;
         }
-        if (typeof obj.error?.code === 'string') {
-          code = obj.error.code;
+        if (typeof errObj?.code === 'string') {
+          code = errObj.code;
         } else if (typeof obj.code === 'string') {
           code = obj.code;
         }

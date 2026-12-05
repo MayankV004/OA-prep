@@ -153,11 +153,12 @@ function DataTable<T>({
     const rowsData = sorted.map((row) => {
       return colsToExport
         .map((c) => {
-          let val: any = '';
+          let val: unknown = '';
+          const recordRow = row as Record<string, unknown>;
           if (c.sortValue) {
             val = c.sortValue(row);
-          } else if (c.id in (row as any)) {
-            val = (row as any)[c.id];
+          } else if (c.id in recordRow) {
+            val = recordRow[c.id];
           }
           if (val == null) val = '';
           if (typeof val === 'object') {

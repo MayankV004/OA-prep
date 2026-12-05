@@ -1,6 +1,6 @@
 'use client';
 
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, keepPreviousData } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
@@ -18,7 +18,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             gcTime: 10 * 60 * 1000, // 10 minutes cache lifetime
             retry: 1,
             refetchOnWindowFocus: false, // prevents refetch spam when switching tabs
-            placeholderData: (previousData: any) => previousData, // smooth transitions without blank skeletons
+            placeholderData: keepPreviousData, // smooth transitions without blank skeletons
           },
         },
       })
