@@ -483,7 +483,7 @@ sequenceDiagram
 ## 11. Automated Testing, CI Pipeline & Verification
 
 ### Vitest Suite (`npm test`, `vitest.config.mts`)
-**Verified: `10` test files / `40` passing tests (`100%` pass rate, JSDOM + Testing Library + mocked services):**
+**Verified: `22` test files / `80` passing tests (`100%` pass rate, JSDOM + Testing Library + V8 coverage + mocked services):**
 
 | Category | Test File | Specs | What Is Verified |
 | --- | --- | --- | --- |
@@ -491,21 +491,38 @@ sequenceDiagram
 | **Unit** | [`tests/unit/runner.test.ts`](../tests/unit/runner.test.ts) | `5` | Harness generation for Python/C++/Java & runner execution logic |
 | **Unit** | [`tests/unit/cache.test.ts`](../tests/unit/cache.test.ts) | `3` | Cache miss compute, L1 memory hit reuse, explicit key invalidation |
 | **Unit** | [`tests/unit/cashfree.test.ts`](../tests/unit/cashfree.test.ts) | `4` | Cashfree HMAC signature verification, tamper rejection, session creation, replay timestamp freshness |
+| **Unit** | [`tests/unit/config.test.ts`](../tests/unit/config.test.ts) | `3` | `parseEnv` valid env pass-through, fail-fast in prod, per-field fallback in dev |
+| **Unit** | [`tests/unit/api-client.test.ts`](../tests/unit/api-client.test.ts) | `4` | `apiFetch` typed JSON parsing, `ApiError` normalization, 401 redirect behavior |
+| **Unit** | [`tests/unit/oa-proctoring-hook.test.ts`](../tests/unit/oa-proctoring-hook.test.ts) | `2` | OA proctoring hook listener wiring & violation telemetry capture |
 | **Unit** | [`tests/unit/interview-flashcards.test.ts`](../tests/unit/interview-flashcards.test.ts) | `6` | Leitner flashcard SRS interval & mastery logic |
 | **Unit** | [`tests/unit/revision-notes.test.ts`](../tests/unit/revision-notes.test.ts) | `4` | AI revision notes failover & deterministic Markdown structure |
-| **Integration** | [`tests/integration/auth-gate.test.ts`](../tests/integration/auth-gate.test.ts) | `5` | `withAuth` (401 unauth, 403 disabled, 200 pass) & `withRole('admin')` (403 non-admin, 200 admin) |
+| **Integration** | [`tests/integration/auth-gate.test.ts`](../tests/integration/auth-gate.test.ts) | `9` | `withAuth` (401 unauth, 403 disabled/unverified, sanitized 500 + requestId) & `withRole('admin')` (403 non-admin, 200 admin) |
+| **Integration** | [`tests/integration/cashfree-webhook.test.ts`](../tests/integration/cashfree-webhook.test.ts) | `6` | Cashfree webhook HMAC verification, timestamp replay rejection, duplicate event idempotency, malformed JSON |
+| **Integration** | [`tests/integration/oa-submit.test.ts`](../tests/integration/oa-submit.test.ts) | `7` | `/api/oa/assessments/[slug]/submit` grading, auth/disabled checks, idempotency, invalid payload |
 | **Component** | [`tests/components/Badge.test.tsx`](../tests/components/Badge.test.tsx) | `4` | Badge variants & custom class composition |
+| **Component** | [`tests/components/CommandPalette.test.tsx`](../tests/components/CommandPalette.test.tsx) | `1` | Command palette search & navigation |
+| **Component** | [`tests/components/DataTable.test.tsx`](../tests/components/DataTable.test.tsx) | `1` | Admin table sorting, filtering & CSV export |
 | **Component** | [`tests/components/ThemeToggle.test.tsx`](../tests/components/ThemeToggle.test.tsx) | `2` | Theme toggle button & accessibility text |
 | **Component** | [`tests/components/AuthPages.test.tsx`](../tests/components/AuthPages.test.tsx) | `4` | Sign-up/Sign-in/Verify-email button loading states, mutex locking & error recovery |
+| **Component** | [`tests/components/OaTestRunner.test.tsx`](../tests/components/OaTestRunner.test.tsx) | `3` | OA test runner timer, code execution & submission wiring |
+| **Component** | [`tests/components/ProfilePage.test.tsx`](../tests/components/ProfilePage.test.tsx) | `3` | Profile overview tabs, error fallback & pattern progress filters |
+| **Component** | [`tests/components/AdminAssessmentEditor.test.tsx`](../tests/components/AdminAssessmentEditor.test.tsx) | `2` | Admin assessment creation, test case sync & updates |
+| **Component** | [`tests/components/LegalDocumentViewer.test.tsx`](../tests/components/LegalDocumentViewer.test.tsx) | `2` | Legal policy viewer document switching & browser history sync |
+| **Component** | [`tests/components/InterviewSubjectPage.test.tsx`](../tests/components/InterviewSubjectPage.test.tsx) | `2` | Interview subject drill mode & custom flashcard creation |
 
 ### GitHub Actions CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml))
 Runs on every push and PR to `main`/`master` on Node 22:
 1. `npx tsc --noEmit` (strict TypeScript check)
-2. `npm run test` (Vitest 40 specs)
-3. `npm run build` (Next.js production build with test/mock env vars)
+2. `npm run lint` (`eslint app lib components models hooks types`, zero errors allowed)
+3. `npm run test:coverage` (Vitest 80 specs + V8 coverage report)
+4. `npm run build` (Next.js production build with test/mock env vars)
+5. Soft file-size guardrail warning on changed `.ts`/`.tsx` files over 300 lines
+
+### Contributing Guardrails ([`CONTRIBUTING.md`](../CONTRIBUTING.md))
+API wrappers (`withAuth` / `withRole` / `withPublic`), typed data-fetching (`apiFetch` + `lib/queries/`), ESLint error rules (`no-explicit-any`, `no-unused-vars`, `no-console`, `react-hooks/exhaustive-deps`, restricted raw `fetch`), ~300-line component soft limit, and pre-commit hook usage are documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ### Remaining Test Coverage Gaps
-No automated CI/E2E tests currently cover TensorFlow.js browser webcam loops, live Docker Piston container HTTP execution, `/api/oa/assessments/[slug]/submit` end-to-end grading, or `/api/cron/*` routes.
+No automated CI/E2E browser tests currently exercise live TensorFlow.js webcam inference frames, live Docker Piston container HTTP execution, or `/api/cron/*` routes end-to-end against a real MongoDB instance.
 
 ---
 
@@ -640,9 +657,9 @@ Use this section to rehearse **why** each architectural choice was made, **how**
 #### Q9. How did you secure OTP verification, file uploads, and API sessions—and what auth gaps would you harden next?
 - **OTP Security ([`app/api/auth/otp/verify/route.ts`](../app/api/auth/otp/verify/route.ts))**: 6-digit OTPs are generated with `crypto.randomInt(100000, 999999)`, stored as SHA-256 hashes with a 10m TTL, rate-limited (`5/10m` send with 60s cooldown, `10/10m` verify), capped at `5` failed attempts, and compared via `crypto.timingSafeEqual`.
 - **Upload Security ([`app/api/upload/route.ts`](../app/api/upload/route.ts))**: Restricted to `withRole('admin')` (`10/min`), enforces 2MB max, inspects **binary magic bytes** (ignoring client MIME headers) for PNG/JPEG/WebP/GIF, and saves under a `crypto.randomUUID()` filename.
-- **Two Honest Auth Gaps**:
-  1. `sessionCache` in [`lib/auth.ts`](../lib/auth.ts) caches sessions for `60s` (`5,000` max keys), meaning disabling a user in admin can take up to 60s to reject cached API calls unless a Redis `disabled_users` revocation check is added to `withAuth()`.
-  2. `/api/oa/execute` and `/api/oa/assessments/[slug]/{start,submit}` call `auth.api.getSession()` directly rather than `withAuth()`, so wrapping them in `withAuth()` would unify `disabled`/`emailVerified` enforcement and OpenTelemetry span tracking.
+- **Two Auth Design Notes (Post-Hardening):**
+  1. `sessionCache` in [`lib/auth.ts`](../lib/auth.ts) caches sessions for `60s` (`5,000` max keys); `invalidateUserSessionCache(userId)` evicts entries in the current isolate on admin role/disable mutations, while separate serverless isolates observe up to `60s` staleness unless backed by Redis revocation.
+  2. All authenticated API routes (including `/api/oa/execute` and `/api/oa/assessments/[slug]/{start,submit}`) now use `withAuth()` or `withRole()`, while intentionally open/custom-verified endpoints are explicitly wrapped in `withPublic()`.
 
 ---
 
@@ -652,10 +669,10 @@ Use this section to rehearse **why** each architectural choice was made, **how**
 - **Our Thinking**: Serverless functions scale horizontally; creating TCP Redis or Mongoose connections per request causes connection storms and cold-start latency.
 - **How We Implemented It**:
   - **2-Tier Cache ([`lib/cache.ts`](../lib/cache.ts))**: `withCache()` checks **L1** in-process `Map` (`<1ms`) → **L2** Upstash Redis over **HTTP REST** (zero persistent TCP sockets) → **L3** MongoDB `$aggregate` (`global:stats` 600s, `global:problemDifficultyMap` 300s).
-  - **Mongoose Global Cache ([`lib/db.ts`](../lib/db.ts))**: Caches the Mongoose connection promise on `(global as any).mongoose` with `bufferCommands: false`, `maxPoolSize: 10`, `minPoolSize: 2`, and `serverSelectionTimeoutMS: 5000`.
+  - **Mongoose Global Cache ([`lib/db.ts`](../lib/db.ts))**: Caches the Mongoose connection promise on a typed `globalThis` slot (`MongooseCache`) with `bufferCommands: false`, `maxPoolSize: 10`, `minPoolSize: 2`, and `serverSelectionTimeoutMS: 5000`.
 - **Trade-Offs**:
   1. `memoryCache` in `lib/cache.ts` lacks `sessionCache`'s 5,000-key cap (safe for low-cardinality global keys, needs an LRU bound before caching user-scoped data) and per-Lambda L1 isn't invalidated across other instances until TTL expires.
-  2. BetterAuth in `lib/auth.ts` opens a separate native `MongoClient` at module load because `mongodbAdapter` requires it, meaning two pools exist per warm instance—an important factor when sizing for MongoDB Atlas M0's 500-connection limit.
+  2. BetterAuth in [`lib/auth.ts`](../lib/auth.ts) requires a synchronous `Db` instance at module load (before `await dbConnect()` runs), so it maintains a dedicated `MongoClient` cached on `globalThis` (`__betterAuthMongoClient`, `maxPoolSize: 5`, `minPoolSize: 1`) so dev HMR reloads never leak pools.
 
 #### Q11. Why use Mongoose discriminators and two different Spaced Repetition intervals?
 - **Discriminators ([`models/problem.ts`](../models/problem.ts))**: Pattern DSA (`pattern`), Non-Standard (`nonstandard`), and CP (`cp`) problems share title, difficulty, tags, and search behavior. Using `discriminatorKey: 'kind'` with `partialFilterExpression` indexes keeps one unified `problems` collection without null-field bloat or duplicate CRUD routes.
