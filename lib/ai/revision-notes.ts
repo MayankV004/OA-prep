@@ -151,9 +151,6 @@ async function callNvidiaNemotron(
   ].filter(Boolean) as string[];
 
   for (const model of candidateModels) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 35000);
-
     try {
       const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
         method: 'POST',
@@ -161,7 +158,7 @@ async function callNvidiaNemotron(
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        signal: controller.signal,
+        signal: AbortSignal.timeout(35000),
         body: JSON.stringify({
           model,
           messages: [
@@ -172,8 +169,6 @@ async function callNvidiaNemotron(
           max_tokens: 2000,
         }),
       });
-
-      clearTimeout(timeoutId);
 
       if (!res.ok) {
         logger.warn(`NVIDIA NIM (${model}) returned status ${res.status}`);
@@ -186,7 +181,6 @@ async function callNvidiaNemotron(
         return content;
       }
     } catch (err: unknown) {
-      clearTimeout(timeoutId);
       logger.warn(`NVIDIA NIM (${model}) call failed`, {
         error: err instanceof Error ? err.message : String(err),
       });
@@ -213,9 +207,6 @@ async function callGroqWithFallback(
   ].filter(Boolean) as string[];
 
   for (const model of candidateModels) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
-
     try {
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
@@ -223,7 +214,7 @@ async function callGroqWithFallback(
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        signal: controller.signal,
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           model,
           messages: [
@@ -234,8 +225,6 @@ async function callGroqWithFallback(
           max_tokens: 1600,
         }),
       });
-
-      clearTimeout(timeoutId);
 
       if (res.status === 404) {
         logger.warn(`Groq model ${model} not found (404), trying next candidate`);
@@ -253,7 +242,6 @@ async function callGroqWithFallback(
         return content;
       }
     } catch (err: unknown) {
-      clearTimeout(timeoutId);
       logger.warn(`Groq call (${model}) failed`, {
         error: err instanceof Error ? err.message : String(err),
       });
@@ -290,9 +278,6 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
   // 3. Try Hugging Face if configured
   const hfApiKey = process.env.HUGGINGFACE_API_KEY;
   if (hfApiKey && !hfApiKey.startsWith('hf_dummy')) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
-
     try {
       const res = await fetch('https://router.huggingface.co/hf-inference/v1/chat/completions', {
         method: 'POST',
@@ -300,7 +285,7 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
           Authorization: `Bearer ${hfApiKey}`,
           'Content-Type': 'application/json',
         },
-        signal: controller.signal,
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           model: 'Qwen/Qwen2.5-Coder-32B-Instruct',
           messages: [
@@ -312,8 +297,6 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
         }),
       });
 
-      clearTimeout(timeoutId);
-
       if (res.ok) {
         const data = await res.json();
         const content = data.choices?.[0]?.message?.content?.trim();
@@ -322,7 +305,6 @@ export async function generateRevisionNotes(input: GenerateRevisionNotesInput): 
         }
       }
     } catch (err: unknown) {
-      clearTimeout(timeoutId);
       logger.warn('Hugging Face AI notes generation failed', {
         error: err instanceof Error ? err.message : String(err),
       });

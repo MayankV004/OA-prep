@@ -26,8 +26,7 @@ export const subscriptionApi = {
   createCheckout: (plan: CheckoutPlanKey, currency: PaymentCurrency, promoCode?: string) =>
     apiFetch<{ success: boolean; url: string; provider: string; sessionId?: string; sessionType?: 'order' | 'subscription' }>('/api/checkout', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan, currency, promoCode }),
+      json: { plan, currency, promoCode },
     }),
 
   cancelSubscription: () =>
@@ -38,7 +37,6 @@ export const subscriptionApi = {
   verifySession: (params: { orderId?: string; subscriptionId?: string; plan?: CheckoutPlanKey }) =>
     apiFetch<{ success: boolean; isPro: boolean; plan: string; message: string }>('/api/checkout/verify-session', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(params),
+      json: params,
     }),
 };

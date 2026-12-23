@@ -1,6 +1,6 @@
 import { Schema, model, models, type Document, type Types } from 'mongoose';
 
-export type SubmissionStatus = 'in_progress' | 'completed' | 'abandoned';
+type SubmissionStatus = 'in_progress' | 'completed' | 'abandoned';
 export type IntegrityVerdict = 'clean' | 'suspicious' | 'flagged';
 
 export interface ITelemetryEvent {

@@ -31,12 +31,6 @@ export const topicWriteSchema = z.object({
   tags: z.array(z.string()).optional(),
 });
 
-export const topicUpdateSchema = z.object({
-  title: z.string().min(1).optional(),
-  body: z.string().optional(),
-  tags: z.array(z.string()).optional(),
-});
-
 // --- Problems ---
 const problemBaseSchema = z.object({
   title: z.string().min(1),
@@ -46,17 +40,17 @@ const problemBaseSchema = z.object({
   tags: z.array(z.string()).optional(),
 });
 
-export const patternProblemSchema = problemBaseSchema.extend({
+const patternProblemSchema = problemBaseSchema.extend({
   kind: z.literal('pattern'),
   pattern: z.string().min(1),
 });
 
-export const nonstandardProblemSchema = problemBaseSchema.extend({
+const nonstandardProblemSchema = problemBaseSchema.extend({
   kind: z.literal('nonstandard'),
   bucket: z.string().min(1),
 });
 
-export const cpProblemSchema = problemBaseSchema.extend({
+const cpProblemSchema = problemBaseSchema.extend({
   kind: z.literal('cp'),
   platform: z.string().min(1),
   contest: z.string().optional(),

@@ -17,8 +17,7 @@ export const problemsApi = {
   create: (payload: ProblemWritePayload) =>
     apiFetch<Problem>('/api/problems', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      json: payload,
     }),
 
   /** Update problem completion state */

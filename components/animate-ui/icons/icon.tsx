@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   motion,
   useAnimation,
+  useInView,
   type SVGMotionProps,
   type UseInViewOptions,
   type LegacyAnimationControls,
@@ -12,7 +13,6 @@ import {
 } from 'motion/react';
 
 import { cn } from '@/lib/utils';
-import { useIsInView } from '@/hooks/use-is-in-view';
 import { Slot, type WithAsChild } from '@/components/animate-ui/primitives/animate/slot';
 
 const staticAnimations = {
@@ -244,11 +244,13 @@ function AnimateIcon({
   }, []);
 
   const viewOuterRef = React.useRef<HTMLElement>(null);
-  const { ref: inViewRef, isInView } = useIsInView(viewOuterRef, {
-    inView: !!animateOnView,
-    inViewOnce: animateOnViewOnce,
-    inViewMargin: animateOnViewMargin,
+  const inViewRef = React.useRef<HTMLElement>(null);
+  React.useImperativeHandle(viewOuterRef, () => inViewRef.current as HTMLElement);
+  const inViewResult = useInView(inViewRef, {
+    once: animateOnViewOnce,
+    margin: animateOnViewMargin,
   });
+  const isInView = !animateOnView || inViewResult;
 
   const startAnim = React.useCallback(
     async (anim: 'initial' | 'animate', method: 'start' | 'set' = 'start') => {

@@ -2,7 +2,7 @@ import { Schema, model, models, type Types } from 'mongoose';
 import crypto from 'crypto';
 import type { ContestPlatform } from './contest';
 
-export type ContestLeadTime = '24h' | '2h' | '30m';
+type ContestLeadTime = '24h' | '2h' | '30m';
 
 export interface IContestSubscription {
   userId: Types.ObjectId;

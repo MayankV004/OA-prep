@@ -56,9 +56,6 @@ export async function callGroqLlama(input: IActivityAnalysisInput, apiKey: strin
   ].filter(Boolean) as string[];
 
   for (const model of candidateModels) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
-
     try {
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
@@ -66,7 +63,7 @@ export async function callGroqLlama(input: IActivityAnalysisInput, apiKey: strin
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        signal: controller.signal,
+        signal: AbortSignal.timeout(20000),
         body: JSON.stringify({
           model,
           messages: [
@@ -82,14 +79,13 @@ export async function callGroqLlama(input: IActivityAnalysisInput, apiKey: strin
         }),
       });
 
-      clearTimeout(timeoutId);
       if (!res.ok) continue;
 
       const data = await res.json();
       const content = data.choices?.[0]?.message?.content;
       if (content) return content;
     } catch {
-      clearTimeout(timeoutId);
+      // Try next candidate model
     }
   }
 
@@ -101,9 +97,6 @@ export async function callGroqLlama(input: IActivityAnalysisInput, apiKey: strin
  */
 export async function callHuggingFaceInference(input: IActivityAnalysisInput, apiKey: string): Promise<string> {
   const prompt = buildProctorPrompt(input);
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
-
   try {
     const res = await fetch('https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3', {
       method: 'POST',
@@ -111,14 +104,13 @@ export async function callHuggingFaceInference(input: IActivityAnalysisInput, ap
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(6000),
       body: JSON.stringify({
         inputs: `<s>[INST] ${prompt} [/INST]`,
         parameters: { max_new_tokens: 700, temperature: 0.3 },
       }),
     });
 
-    clearTimeout(timeoutId);
     if (!res.ok) return '';
 
     const data = await res.json();
@@ -127,7 +119,6 @@ export async function callHuggingFaceInference(input: IActivityAnalysisInput, ap
     }
     return '';
   } catch {
-    clearTimeout(timeoutId);
     return '';
   }
 }

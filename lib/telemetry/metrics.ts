@@ -6,8 +6,6 @@ let meter: Meter | null = null;
 let httpRequestsCounter: Counter | null = null;
 let httpRequestDurationHistogram: Histogram | null = null;
 let authAttemptsCounter: Counter | null = null;
-let dbQueriesCounter: Counter | null = null;
-let dbQueryDurationHistogram: Histogram | null = null;
 let rateLimitExceededCounter: Counter | null = null;
 
 const startTime = Date.now();
@@ -92,31 +90,6 @@ export function recordAuthAttempt(action: 'sign_in' | 'sign_up' | 'reset_passwor
     snapshot.authAttempts.failed += 1;
     snapshot.authAttempts.byAction[action].failed += 1;
   }
-}
-
-export function recordDbQuery(operation: string, collection: string, durationMs: number) {
-  const m = getMeter();
-  if (!dbQueriesCounter) {
-    dbQueriesCounter = m.createCounter('db_queries_total', {
-      description: 'Total database query executions',
-    });
-  }
-  if (!dbQueryDurationHistogram) {
-    dbQueryDurationHistogram = m.createHistogram('db_query_duration_ms', {
-      description: 'Database query execution duration in milliseconds',
-      unit: 'ms',
-    });
-  }
-
-  const attrs = { operation, collection };
-  dbQueriesCounter.add(1, attrs);
-  dbQueryDurationHistogram.record(durationMs, attrs);
-
-  snapshot.dbQueries.total += 1;
-  snapshot.dbQueries.totalDurationMs += durationMs;
-  snapshot.dbQueries.avgDurationMs = Math.round(
-    snapshot.dbQueries.totalDurationMs / snapshot.dbQueries.total
-  );
 }
 
 export function recordRateLimitExceeded(keyPrefix: string, ip: string) {

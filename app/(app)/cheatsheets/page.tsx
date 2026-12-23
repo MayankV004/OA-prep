@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { authClient } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,6 @@ import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
 import { CheatsheetFilterBar } from '@/components/cheatsheets/CheatsheetFilterBar';
 import { CheatsheetGrid } from '@/components/cheatsheets/CheatsheetGrid';
 import { CreateCheatsheetDialog } from '@/components/cheatsheets/CreateCheatsheetDialog';
-import { useDebounce } from '@/hooks/use-debounce';
 
 export default function CheatsheetsPage() {
   const { data: session } = authClient.useSession();
@@ -20,7 +19,11 @@ export default function CheatsheetsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('');
 
-  const debouncedSearch = useDebounce(searchQuery, 200);
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Centralized TanStack Query v5 queryOptions
   const { data: cheatsheets = [], isLoading } = useQuery(cheatsheetQueries.all());

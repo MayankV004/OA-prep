@@ -19,16 +19,14 @@ export const cheatsheetsApi = {
   create: (payload: CreateCheatsheetPayload) =>
     apiFetch<Cheatsheet>('/api/cheatsheets', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      json: payload,
     }),
 
   /** Update a cheat sheet (admin only) */
   update: (id: string, payload: UpdateCheatsheetPayload) =>
     apiFetch<Cheatsheet>(`/api/cheatsheets/${id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      json: payload,
     }),
 
   /** Delete a cheat sheet (admin only) */

@@ -4,21 +4,29 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { CameraOff, Mic, Eye, ShieldAlert, Smartphone, Users, BookOpen, Minimize2, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { logger } from '@/lib/telemetry/logger';
-import {
+import type {
   ProctorViolationEvent,
   FaceStatus,
   GazeStatus,
   NeuralModelStatus,
-  CandidateRegion,
+} from '@/lib/proctor/types';
+import {
   analyzeNeuralFaceFrame,
   initNeuralFaceModel,
+} from '@/lib/proctor/vision/neural-face-detector';
+import {
   detectNeuralDevices,
   initNeuralDeviceModel,
-  analyzeFaceFrame,
+} from '@/lib/proctor/vision/neural-device-detector';
+import { analyzeFaceFrame } from '@/lib/proctor/vision/face-analyzer';
+import {
+  type CandidateRegion,
   detectOpticalPhone,
+} from '@/lib/proctor/vision/device-analyzer';
+import {
   setupAcousticAnalyzer,
   computeRmsVolume,
-} from '@/lib/proctor';
+} from '@/lib/proctor/audio/acoustic-analyzer';
 
 export type { ProctorViolationEvent };
 

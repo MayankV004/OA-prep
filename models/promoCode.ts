@@ -1,6 +1,6 @@
 import { Schema, model, models, type Document, type Types } from 'mongoose';
 
-export type PromoDiscountType = 'percentage' | 'fixed';
+type PromoDiscountType = 'percentage' | 'fixed';
 
 export interface IPromoCode extends Document {
   code: string;

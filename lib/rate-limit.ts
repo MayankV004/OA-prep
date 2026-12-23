@@ -1,16 +1,8 @@
-import { Redis } from '@upstash/redis';
 import { NextRequest, NextResponse } from 'next/server';
+import { getRedis } from '@/lib/cache';
 import { recordRateLimitExceeded } from '@/lib/telemetry/metrics';
 import { logger } from '@/lib/telemetry/logger';
-import { env } from '@/lib/config';
 import { RateLimitOptions } from '@/types/rate-limit';
-
-let _redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  if (!env.UPSTASH_REDIS_REST_URL) return null;
-  return (_redis ??= Redis.fromEnv());
-}
 
 export function getClientIp(req: Request | NextRequest): string {
   const headers = req.headers;
