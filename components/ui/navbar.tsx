@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Code2,
   Terminal,
@@ -17,6 +17,7 @@ import {
   FileCode,
   BarChart2,
   LayoutDashboard,
+  ArrowUpRight,
 } from 'lucide-react';
 import { ChevronDown } from '@/components/animate-ui/icons/chevron-down';
 import { ArrowRight } from '@/components/animate-ui/icons/arrow-right';
@@ -157,12 +158,21 @@ const NAV_CATEGORIES: NavCategory[] = [
 export function Navbar() {
   const { data: session } = authClient.useSession();
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileCategory, setExpandedMobileCategory] = useState<string | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const handleMouseEnter = (id: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (activeDropdown && activeDropdown !== id) {
+      const prevIdx = NAV_CATEGORIES.findIndex((c) => c.id === activeDropdown);
+      const nextIdx = NAV_CATEGORIES.findIndex((c) => c.id === id);
+      if (prevIdx !== -1 && nextIdx !== -1) {
+        setSlideDir(nextIdx >= prevIdx ? 1 : -1);
+      }
+    }
     setActiveDropdown(id);
   };
 
@@ -181,153 +191,86 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const activeIndex = NAV_CATEGORIES.findIndex((c) => c.id === activeDropdown);
+  const activeCategory = activeIndex !== -1 ? NAV_CATEGORIES[activeIndex] : null;
+  const activeNumber = activeIndex !== -1 ? `0${activeIndex + 1}` : '01';
+
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 py-3.5"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-5 py-2 rounded-full bg-card/90 backdrop-blur-xl border border-border shadow-sm transition-colors">
+    <>
+      <header
+        className={cn(
+          'fixed top-0 inset-x-0 z-50 border-b border-border transition-colors duration-200',
+          activeCategory
+            ? 'bg-background'
+            : 'bg-background/90 backdrop-blur-md'
+        )}
+        onMouseLeave={handleMouseLeave}
+      >
+      <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
 
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-3 shrink-0 group">
           <BigOLogo size="md" showBadge={false} />
         </Link>
 
-        {/* Desktop Nav (>= 1024px so tablets get the drawer cleanly) */}
-        <nav
-          className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-surface-sunken/80 border border-border/60 relative"
-          onMouseLeave={handleMouseLeave}
-        >
+        {/* Desktop Nav (>= 1024px) — flat hairline editorial links */}
+        <nav className="hidden lg:flex items-center gap-1 h-16">
           {NAV_CATEGORIES.map((category) => {
             const isOpen = activeDropdown === category.id;
             return (
-              <div
+              <button
                 key={category.id}
-                className="relative"
+                type="button"
                 onMouseEnter={() => handleMouseEnter(category.id)}
+                onClick={() => setActiveDropdown(isOpen ? null : category.id)}
+                className={cn(
+                  'relative h-16 flex items-center gap-1 whitespace-nowrap px-3.5 text-[13px] font-medium transition-colors duration-150 outline-none cursor-pointer',
+                  isOpen
+                    ? 'text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+                aria-expanded={isOpen}
               >
-                <button
-                  type="button"
-                  onClick={() => setActiveDropdown(isOpen ? null : category.id)}
+                <span>{category.label}</span>
+                <ChevronDown
+                  size={13}
+                  animateOnHover
                   className={cn(
-                    'flex items-center gap-1 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 outline-none cursor-pointer',
-                    isOpen
-                      ? 'text-primary bg-primary/10'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
+                    'transition-transform duration-200 ease-out opacity-70',
+                    isOpen && 'rotate-180 text-emerald-600 dark:text-emerald-400 opacity-100'
                   )}
-                  aria-expanded={isOpen}
-                >
-                  <span>{category.label}</span>
-                  <ChevronDown
-                    size={14}
-                    animateOnHover
-                    className={cn(
-                      'transition-transform duration-200 ease-out',
-                      isOpen && 'rotate-180 text-primary'
-                    )}
+                />
+                {isOpen && (
+                  <motion.span
+                    layoutId="navbar-active-rule"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute bottom-0 inset-x-3 h-[2px] bg-emerald-500"
                   />
-                </button>
-
-                {/* Dropdown Menu Flyout */}
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                      transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
-                      className="absolute top-full left-1/2 -translate-x-1/2 mt-2.5 w-[520px] rounded-2xl bg-card border border-border p-4 shadow-xl z-50"
-                      onMouseEnter={() => handleMouseEnter(category.id)}
-                      onMouseLeave={handleMouseLeave}
-                    >
-                      <div className="grid grid-cols-12 gap-4">
-                        {/* Main Link Items */}
-                        <div className="col-span-7 space-y-1">
-                          {category.items.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                              <Link
-                                key={item.title}
-                                href={item.href}
-                                onClick={() => setActiveDropdown(null)}
-                                className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-primary/10 transition-colors"
-                              >
-                                <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground group-hover:text-primary transition-colors">
-                                  <Icon className="size-4" />
-                                </div>
-                                <div className="space-y-0.5 min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                                      {item.title}
-                                    </span>
-                                    {item.badge && (
-                                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                                        {item.badge}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-[11px] text-muted-foreground line-clamp-1 leading-normal">
-                                    {item.description}
-                                  </p>
-                                </div>
-                              </Link>
-                            );
-                          })}
-                        </div>
-
-                        {/* Featured Sidebar Column */}
-                        {category.featured && (
-                          <div className="col-span-5 flex flex-col justify-between rounded-xl bg-surface-sunken border border-border/60 p-4">
-                            <div className="space-y-1.5">
-                              <span className="text-[11px] font-mono font-semibold text-primary">
-                                {category.featured.tag}
-                              </span>
-                              <h4 className="text-xs font-bold text-foreground leading-snug">
-                                {category.featured.title}
-                              </h4>
-                              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                {category.featured.description}
-                              </p>
-                            </div>
-
-                            <Link
-                              href={category.featured.href}
-                              onClick={() => setActiveDropdown(null)}
-                              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline group/link"
-                            >
-                              <span>Explore</span>
-                              <ArrowRight size={12} animateOnHover />
-                            </Link>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                )}
+              </button>
             );
           })}
 
           <Link
             href="/pricing"
-            className="flex items-center gap-1.5 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card"
+            onMouseEnter={() => setActiveDropdown(null)}
+            className="h-16 flex items-center whitespace-nowrap px-3.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
-            <span>Pricing</span>
+            Pricing
           </Link>
 
           <Link
             href="/dashboard"
-            className="flex items-center gap-1.5 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card"
+            onMouseEnter={() => setActiveDropdown(null)}
+            className="h-16 flex items-center gap-1.5 whitespace-nowrap px-3.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
-            <LayoutDashboard className="size-3.5 text-primary" />
+            <LayoutDashboard className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Dashboard</span>
           </Link>
         </nav>
 
         {/* Right Controls: Theme Toggle & Auth */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <AnimatedThemeToggle className="rounded-full [&>div]:rounded-full" />
 
           {session ? (
@@ -335,14 +278,15 @@ export function Navbar() {
               <UserMenu collapsed={true} isAdmin={(session.user as { role?: string })?.role === 'admin'} side="bottom" />
             </div>
           ) : (
-            <div className="hidden lg:flex items-center gap-1.5">
-              <Link href="/sign-in">
-                <button className="whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-surface-sunken cursor-pointer">
-                  Log in
-                </button>
+            <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-border/70">
+              <Link
+                href="/sign-in"
+                className="whitespace-nowrap px-3 py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Log in
               </Link>
               <Link href="/sign-up">
-                <button className="whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-colors active:scale-95 cursor-pointer">
+                <button className="whitespace-nowrap h-9 px-4 rounded-full text-[13px] font-semibold bg-emerald-500 text-black hover:bg-emerald-400 transition-colors active:scale-[0.98] cursor-pointer">
                   Start free
                 </button>
               </Link>
@@ -353,13 +297,135 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground cursor-pointer"
+            className="lg:hidden flex size-9 items-center justify-center rounded-md border border-border text-foreground hover:bg-surface-sunken transition-colors cursor-pointer"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
       </div>
+
+      {/* Creative Architectural Mega Panel with directional content morph */}
+      <AnimatePresence>
+        {activeCategory && (
+          <motion.div
+            key="mega-panel-shell"
+            initial={reduceMotion ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="hidden lg:block w-full border-t border-border bg-card overflow-hidden"
+            onMouseEnter={() => handleMouseEnter(activeCategory.id)}
+            onMouseLeave={handleMouseLeave}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeCategory.id}
+                  initial={reduceMotion ? false : { opacity: 0, x: slideDir * 18 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * -18 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid grid-cols-12 gap-10 items-stretch"
+                >
+                  {/* Left: Numbered hairline blueprint directory */}
+                  <div className="col-span-8 flex flex-col">
+                    <div className="flex items-center justify-between pb-3 mb-1 border-b border-border/70 text-[11px] font-mono text-muted-foreground">
+                      <span className="flex items-center gap-2">
+                        <span className="inline-block w-2.5 h-px bg-emerald-500" />
+                        <span>{activeNumber} / {activeCategory.label}</span>
+                      </span>
+                      <span className="tabular-nums">
+                        {activeCategory.items.length} destinations
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-x-8">
+                      {activeCategory.items.map((item, idx) => {
+                        const Icon = item.icon;
+                        return (
+                          <motion.div
+                            key={item.title}
+                            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.2,
+                              delay: reduceMotion ? 0 : idx * 0.035,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                          >
+                            <Link
+                              href={item.href}
+                              onClick={() => setActiveDropdown(null)}
+                              className="group relative flex items-start justify-between gap-4 py-4 border-b border-border/60 hover:border-emerald-500/60 transition-colors"
+                            >
+                              <div className="flex items-start gap-3.5 min-w-0">
+                                <span className="text-[11px] font-mono text-muted-foreground/70 tabular-nums pt-0.5 shrink-0">
+                                  0{idx + 1}
+                                </span>
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <Icon className="size-3.5 text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
+                                    <span className="text-sm font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                                      {item.title}
+                                    </span>
+                                    {item.badge && (
+                                      <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-1.5 py-px rounded">
+                                        {item.badge}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                                    {item.description}
+                                  </p>
+                                </div>
+                              </div>
+                              <ArrowUpRight className="size-4 shrink-0 mt-0.5 text-muted-foreground/40 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            </Link>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Right: Watermarked spotlight card echoing Four Pillars */}
+                  {activeCategory.featured && (
+                    <Link
+                      href={activeCategory.featured.href}
+                      onClick={() => setActiveDropdown(null)}
+                      className="group col-span-4 relative overflow-hidden rounded-xl border border-border bg-surface-sunken/70 hover:border-emerald-500/45 p-6 flex flex-col justify-between transition-colors"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none select-none absolute -top-3 right-4 text-[96px] font-mono font-bold leading-none tracking-tighter text-foreground/[0.045]"
+                      >
+                        {activeNumber}
+                      </span>
+
+                      <div className="relative z-10 space-y-2.5 max-w-[28ch]">
+                        <span className="inline-block text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                          {activeCategory.featured.tag}
+                        </span>
+                        <h4 className="text-lg font-bold tracking-tight text-foreground leading-snug">
+                          {activeCategory.featured.title}
+                        </h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {activeCategory.featured.description}
+                        </p>
+                      </div>
+
+                      <div className="relative z-10 mt-6 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        <span>Open track</span>
+                        <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </div>
+                    </Link>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Tablet + Mobile Drawer Menu with Accordion */}
       <AnimatePresence>
@@ -368,10 +434,10 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22 }}
-            className="lg:hidden mt-2 max-w-7xl mx-auto rounded-2xl bg-card border border-border p-4 shadow-xl overflow-hidden"
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:hidden border-t border-border bg-background overflow-hidden"
           >
-            <div className="flex flex-col gap-2">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-2">
               {/* Go to Dashboard Mobile Button */}
               <Link
                 href="/dashboard"
@@ -467,6 +533,23 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+      </header>
+
+      {/* Calm backdrop scrim while desktop mega panel is open */}
+      <AnimatePresence>
+        {activeCategory && (
+          <motion.div
+            key="mega-panel-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setActiveDropdown(null)}
+            aria-hidden="true"
+            className="hidden lg:block fixed inset-0 top-16 z-40 bg-background/50 backdrop-blur-[2px]"
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }
