@@ -50,7 +50,7 @@ interface NavCategory {
 const NAV_CATEGORIES: NavCategory[] = [
   {
     id: 'dsa',
-    label: 'DSA & Patterns',
+    label: 'Patterns',
     featured: {
       title: '19 Core Coding Patterns',
       description: 'Master sliding window, two pointers, monotonic stack, and dynamic programming with curated roadmaps.',
@@ -87,7 +87,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     id: 'oa',
-    label: 'Assessments & OAs',
+    label: 'Assessments',
     featured: {
       title: 'Tier-1 OA Simulator',
       description: 'Practice with real hiring cut-offs, countdown clocks, and AI proctoring emulation.',
@@ -118,7 +118,7 @@ const NAV_CATEGORIES: NavCategory[] = [
   },
   {
     id: 'cs-core',
-    label: 'CS Core & Revision',
+    label: 'CS Core',
     featured: {
       title: 'Engineering Core Essentials',
       description: 'Crack technical HR & managerial rounds with conceptual mastery of systems.',
@@ -188,16 +188,16 @@ export function Navbar() {
       transition={{ duration: 0.5, ease: 'easeOut' }}
       className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 py-3.5"
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2 rounded-full bg-card/85 dark:bg-card/70 backdrop-blur-2xl border border-border/60 shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)] transition-all duration-300 relative before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-emerald-500/30 before:to-transparent">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-5 py-2 rounded-full bg-card/90 backdrop-blur-xl border border-border shadow-sm transition-colors">
 
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group">
+        <Link href="/" className="flex items-center gap-3 shrink-0 group">
           <BigOLogo size="md" showBadge={false} />
         </Link>
 
-        {/* Desktop Nav with Hovering Smooth Dropdowns */}
+        {/* Desktop Nav (>= 1024px so tablets get the drawer cleanly) */}
         <nav
-          className="hidden md:flex items-center gap-1 p-1 rounded-full bg-foreground/[0.03] dark:bg-white/[0.04] border border-border/40 relative"
+          className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-surface-sunken/80 border border-border/60 relative"
           onMouseLeave={handleMouseLeave}
         >
           {NAV_CATEGORIES.map((category) => {
@@ -212,10 +212,10 @@ export function Navbar() {
                   type="button"
                   onClick={() => setActiveDropdown(isOpen ? null : category.id)}
                   className={cn(
-                    'flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 outline-none cursor-pointer',
+                    'flex items-center gap-1 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold rounded-full transition-colors duration-200 outline-none cursor-pointer',
                     isOpen
-                      ? 'text-primary bg-primary/10 dark:bg-primary/15'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card/80'
+                      ? 'text-primary bg-primary/10'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   )}
                   aria-expanded={isOpen}
                 >
@@ -224,7 +224,7 @@ export function Navbar() {
                     size={14}
                     animateOnHover
                     className={cn(
-                      'transition-transform duration-250 ease-out',
+                      'transition-transform duration-200 ease-out',
                       isOpen && 'rotate-180 text-primary'
                     )}
                   />
@@ -237,15 +237,12 @@ export function Navbar() {
                       initial={{ opacity: 0, y: 8, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                      transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
-                      className="absolute top-full left-0 mt-2 w-[540px] -translate-x-12 rounded-3xl bg-card/95 backdrop-blur-2xl border border-border/80 p-4 shadow-2xl z-50 overflow-hidden"
+                      transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
+                      className="absolute top-full left-1/2 -translate-x-1/2 mt-2.5 w-[520px] rounded-2xl bg-card border border-border p-4 shadow-xl z-50"
                       onMouseEnter={() => handleMouseEnter(category.id)}
                       onMouseLeave={handleMouseLeave}
                     >
-                      {/* Ambient corner glow */}
-                      <div className="pointer-events-none absolute -top-12 -right-12 size-36 rounded-full bg-primary/10 blur-2xl" />
-
-                      <div className="grid grid-cols-12 gap-4 relative z-10">
+                      <div className="grid grid-cols-12 gap-4">
                         {/* Main Link Items */}
                         <div className="col-span-7 space-y-1">
                           {category.items.map((item) => {
@@ -255,18 +252,18 @@ export function Navbar() {
                                 key={item.title}
                                 href={item.href}
                                 onClick={() => setActiveDropdown(null)}
-                                className="group flex items-start gap-3 p-2.5 rounded-2xl hover:bg-primary/10 transition-colors"
+                                className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-primary/10 transition-colors"
                               >
                                 <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground group-hover:text-primary transition-colors">
                                   <Icon className="size-4" />
                                 </div>
                                 <div className="space-y-0.5 min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                                    <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                                       {item.title}
                                     </span>
                                     {item.badge && (
-                                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+                                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                         {item.badge}
                                       </span>
                                     )}
@@ -282,9 +279,9 @@ export function Navbar() {
 
                         {/* Featured Sidebar Column */}
                         {category.featured && (
-                          <div className="col-span-5 flex flex-col justify-between rounded-2xl bg-surface-sunken/80 border border-border/60 p-4">
-                            <div className="space-y-2">
-                              <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-primary/15 text-primary">
+                          <div className="col-span-5 flex flex-col justify-between rounded-xl bg-surface-sunken border border-border/60 p-4">
+                            <div className="space-y-1.5">
+                              <span className="text-[11px] font-mono font-semibold text-primary">
                                 {category.featured.tag}
                               </span>
                               <h4 className="text-xs font-bold text-foreground leading-snug">
@@ -298,10 +295,10 @@ export function Navbar() {
                             <Link
                               href={category.featured.href}
                               onClick={() => setActiveDropdown(null)}
-                              className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-hover transition-colors group/link"
+                              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline group/link"
                             >
-                              <span>Explore Now</span>
-                              <ArrowRight size={12} animateOnHover className="transition-transform group-hover/link:translate-x-1" />
+                              <span>Explore</span>
+                              <ArrowRight size={12} animateOnHover />
                             </Link>
                           </div>
                         )}
@@ -313,21 +310,16 @@ export function Navbar() {
             );
           })}
 
-          {/* Direct Link: Pricing */}
           <Link
             href="/pricing"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card/80"
+            className="flex items-center gap-1.5 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card"
           >
             <span>Pricing</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/30">
-              PRO
-            </span>
           </Link>
 
-          {/* Direct Link: Go to Dashboard */}
           <Link
             href="/dashboard"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card/80"
+            className="flex items-center gap-1.5 whitespace-nowrap px-3 xl:px-3.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-card"
           >
             <LayoutDashboard className="size-3.5 text-primary" />
             <span>Dashboard</span>
@@ -335,7 +327,7 @@ export function Navbar() {
         </nav>
 
         {/* Right Controls: Theme Toggle & Auth */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <AnimatedThemeToggle className="rounded-full [&>div]:rounded-full" />
 
           {session ? (
@@ -343,25 +335,25 @@ export function Navbar() {
               <UserMenu collapsed={true} isAdmin={(session.user as { role?: string })?.role === 'admin'} side="bottom" />
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-1.5">
               <Link href="/sign-in">
-                <button className="px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-accent/50 cursor-pointer">
-                  Log In
+                <button className="whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors rounded-full hover:bg-surface-sunken cursor-pointer">
+                  Log in
                 </button>
               </Link>
               <Link href="/sign-up">
-                <button className="px-5 py-2 rounded-full text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm hover:shadow-[0_0_20px_rgba(16,185,129,0.35)] border-t border-white/20 transition-all active:scale-95 cursor-pointer">
-                  <span>Get Started</span>
+                <button className="whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-colors active:scale-95 cursor-pointer">
+                  Start free
                 </button>
               </Link>
             </div>
           )}
 
-          {/* Mobile Menu Toggle Button */}
+          {/* Tablet + Mobile Menu Toggle Button (< 1024px) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden flex size-9 items-center justify-center rounded-full border border-border/60 bg-card/60 text-foreground cursor-pointer"
+            className="lg:hidden flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground cursor-pointer"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -369,15 +361,15 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu with Accordion */}
+      {/* Tablet + Mobile Drawer Menu with Accordion */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="md:hidden mt-2 max-w-7xl mx-auto rounded-3xl bg-card/95 backdrop-blur-2xl border border-border/60 p-4 shadow-2xl overflow-hidden"
+            transition={{ duration: 0.22 }}
+            className="lg:hidden mt-2 max-w-7xl mx-auto rounded-2xl bg-card border border-border p-4 shadow-xl overflow-hidden"
           >
             <div className="flex flex-col gap-2">
               {/* Go to Dashboard Mobile Button */}

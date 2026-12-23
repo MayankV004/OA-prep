@@ -2,72 +2,47 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Terminal } from 'lucide-react';
-import { ArrowRight } from '@/components/animate-ui/icons/arrow-right';
-import { BadgeCheck } from '@/components/animate-ui/icons/badge-check';
+import { ArrowRight } from 'lucide-react';
 import { ScrollReveal } from '@/components/ui/scroll-reveal';
 
 export function CtaSection() {
   return (
-    <section className="py-20 sm:py-28 px-4 sm:px-6 relative overflow-hidden">
-      <div className="max-w-4xl mx-auto relative z-10">
-        <ScrollReveal direction="up" delay={0.1}>
-          <div className="relative p-8 sm:p-12 md:p-14 rounded-3xl bg-card/90 dark:bg-[#0c1017] border border-border/80 dark:border-white/10 shadow-2xl text-center space-y-6 overflow-hidden">
-            {/* Top Specular Edge Glow */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
-            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 bg-emerald-500/10 blur-3xl -z-10" />
+    <section className="relative border-t border-border bg-surface-sunken/40 overflow-hidden">
+      {/* Subtle architectural line grid (no blur orbs, no glow) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:48px_48px] text-foreground/[0.03]"
+      />
 
-            {/* Technical Eyebrow */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <Terminal className="size-3.5" />
-              <span>Start Your Preparation</span>
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+        <ScrollReveal direction="up" delay={0.08}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+            <div className="lg:col-span-8 space-y-4">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold tracking-[-0.035em] leading-[1.04] text-foreground text-balance">
+                Prepare like it&apos;s
+                <br />
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  already test day.
+                </span>
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground max-w-md">
+                Free core roadmaps. No credit card. In-browser runner ready.
+              </p>
             </div>
 
-            {/* Headline in Sentence Case */}
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-display font-black tracking-tight text-foreground leading-[1.14]">
-              Ready to clear your next <br className="hidden sm:inline" />
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-                online assessment?
-              </span>
-            </h2>
-
-            {/* Pragmatic Subtitle */}
-            <p className="text-muted-foreground text-base sm:text-lg max-w-xl mx-auto leading-relaxed font-normal">
-              Master 172 recurring variations across 19 patterns, simulate timed assessments for top companies, and conquer CS core rounds.
-            </p>
-
-            {/* Action Buttons */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-              <Link href="/dsa" className="w-full sm:w-auto">
-                <button className="group w-full sm:w-auto inline-flex items-center justify-center h-12 sm:h-13 px-8 rounded-full font-bold text-sm sm:text-base text-black bg-emerald-500 hover:bg-emerald-400 shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all duration-200 active:scale-95 cursor-pointer">
-                  <span>Start Practice Free</span>
-                  <ArrowRight size={18} animateOnHover className="ml-2" />
+            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+              <Link href="/dsa" className="w-full">
+                <button className="group w-full inline-flex items-center justify-between whitespace-nowrap h-13 px-6 rounded-full font-semibold text-sm sm:text-base text-black bg-emerald-500 hover:bg-emerald-400 transition-colors active:scale-[0.98] cursor-pointer">
+                  <span>Start free</span>
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </button>
               </Link>
-
-              <Link href="/oa" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto inline-flex items-center justify-center h-12 sm:h-13 px-7 rounded-full font-semibold text-sm sm:text-base text-foreground bg-surface-sunken hover:bg-muted/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-border/80 dark:border-white/10 transition-all duration-200 active:scale-95 cursor-pointer">
-                  <span>Explore OA Simulator</span>
+              <Link href="/oa" className="w-full">
+                <button className="w-full inline-flex items-center justify-between whitespace-nowrap h-13 px-6 rounded-full font-semibold text-sm sm:text-base text-foreground bg-card hover:bg-muted/70 border border-border transition-colors active:scale-[0.98] cursor-pointer">
+                  <span>Try mock OA</span>
+                  <ArrowRight className="size-4 text-muted-foreground" />
                 </button>
               </Link>
-            </div>
-
-            {/* Reassurance Checks */}
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground font-medium">
-              <span className="inline-flex items-center gap-1.5">
-                <BadgeCheck size={16} animateOnHover className="text-emerald-500 shrink-0" />
-                <span>Free forever core roadmaps</span>
-              </span>
-              <span className="hidden sm:inline text-border">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <BadgeCheck size={16} animateOnHover className="text-emerald-500 shrink-0" />
-                <span>Zero credit card required</span>
-              </span>
-              <span className="hidden sm:inline text-border">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <BadgeCheck size={16} animateOnHover className="text-emerald-500 shrink-0" />
-                <span>Instant in-browser execution</span>
-              </span>
             </div>
           </div>
         </ScrollReveal>

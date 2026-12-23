@@ -3,7 +3,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion, useInView, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface StickyScrollItem {
@@ -31,60 +31,71 @@ export function StickyScrollSection({ items }: StickyScrollSectionProps) {
     setActiveIdx(idx);
   }, []);
 
+  const progressPct = ((activeIdx + 1) / Math.max(items.length, 1)) * 100;
+
   return (
-    <div className="relative max-w-7xl mx-auto px-4 md:px-8 py-12">
-      {/* 2-Column Grid: Left Sticky (Fixed), Right Scrolling */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        
-        {/* LEFT COLUMN: STRICTLY STICKY (PINNED ON SCROLL) - BORDERLESS UI */}
-        <div className="lg:col-span-5 lg:sticky lg:top-32 z-20 self-start py-4">
-          <div className="space-y-8 bg-transparent">
-            
-            {/* Header pill indicator */}
-            <div className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-              <span>Curated Curriculum</span>
+    <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        {/* LEFT COLUMN: Big Sticky Numbered Scroll Rail */}
+        <div className="lg:col-span-5 lg:sticky lg:top-28 z-20 self-start">
+          <div className="space-y-6">
+            {/* Compact progress track */}
+            <div className="hidden lg:flex items-center gap-3 text-xs font-mono text-muted-foreground">
+              <span className="tabular-nums text-foreground font-semibold">
+                {items[activeIdx]?.number}
+              </span>
+              <div className="relative h-px flex-1 max-w-[140px] bg-border overflow-hidden">
+                <motion.div
+                  className="absolute inset-y-0 left-0 bg-emerald-500"
+                  animate={{ width: `${progressPct}%` }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </div>
+              <span className="tabular-nums">0{items.length}</span>
             </div>
 
-            {/* Giant Borderless Number Stack */}
-            <div className="flex flex-row lg:flex-col gap-4 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scrollbar-none">
+            {/* Big Number Stack */}
+            <div className="flex flex-row lg:flex-col gap-3 lg:gap-2 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scrollbar-none">
               {items.map((item, idx) => {
                 const isActive = activeIdx === idx;
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => {
                       const el = document.getElementById(`sticky-item-${idx}`);
                       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
                     className={cn(
-                      'group flex items-center gap-3 sm:gap-4 lg:gap-6 p-2.5 sm:p-3 lg:p-4 rounded-2xl lg:rounded-3xl transition-all duration-300 text-left cursor-pointer border-0 bg-transparent shrink-0',
-                      isActive ? 'scale-102 lg:scale-105 opacity-100' : 'opacity-40 hover:opacity-80'
+                      'group relative flex items-center gap-4 lg:gap-5 px-3 py-2.5 lg:py-3.5 text-left transition-all duration-300 cursor-pointer shrink-0 border-0 bg-transparent rounded-xl',
+                      isActive ? 'opacity-100' : 'opacity-35 hover:opacity-75'
                     )}
                   >
-                    {/* Big Borderless Number */}
                     <span
                       className={cn(
-                        'text-2xl sm:text-3xl lg:text-6xl font-black font-mono transition-all duration-300',
-                        isActive ? 'text-primary' : 'text-muted-foreground/60'
+                        'text-3xl sm:text-4xl lg:text-6xl font-bold font-mono tracking-tighter tabular-nums leading-none transition-colors duration-300',
+                        isActive
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-muted-foreground/70'
                       )}
                     >
                       {item.number}
                     </span>
 
-                    <div className="space-y-0.5 lg:space-y-1 text-left">
+                    <div className="space-y-1">
                       <div
                         className={cn(
-                          'text-xs sm:text-sm lg:text-xl font-bold tracking-tight transition-colors duration-300 whitespace-nowrap lg:whitespace-normal',
-                          isActive ? 'text-foreground font-extrabold' : 'text-muted-foreground'
+                          'text-sm sm:text-base lg:text-xl font-bold tracking-tight whitespace-nowrap lg:whitespace-normal transition-colors',
+                          isActive ? 'text-foreground' : 'text-muted-foreground'
                         )}
                       >
                         {item.title}
                       </div>
                       {isActive && (
                         <motion.div
-                          layoutId="active-indicator"
-                          className="h-0.5 lg:h-1 w-8 lg:w-16 bg-primary rounded-full"
+                          layoutId="pillar-active-rule"
+                          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                          className="h-0.5 w-10 lg:w-14 bg-emerald-500 rounded-full"
                         />
                       )}
                     </div>
@@ -93,21 +104,21 @@ export function StickyScrollSection({ items }: StickyScrollSectionProps) {
               })}
             </div>
 
-            {/* Borderless Active Subtitle Preview */}
-            <div className="hidden lg:block min-h-[90px] pt-4">
+            {/* Active Module Readout */}
+            <div className="hidden lg:block pt-5 border-t border-border/70 max-w-sm min-h-[84px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeIdx}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.3 }}
-                  className="space-y-2 p-4 rounded-2xl bg-foreground/[0.02] dark:bg-white/[0.02]"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-1.5"
                 >
-                  <span className="text-xs font-mono font-semibold text-primary uppercase tracking-wider">
-                    {items[activeIdx].metric || `Module ${items[activeIdx].number}`}
-                  </span>
-                  <p className="text-sm text-muted-foreground font-light leading-relaxed">
+                  <p className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
+                    {items[activeIdx].metric}
+                  </p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {items[activeIdx].subtitle}
                   </p>
                 </motion.div>
@@ -116,8 +127,8 @@ export function StickyScrollSection({ items }: StickyScrollSectionProps) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: SCROLLS NATURALLY WITH PAGE - BORDERLESS CARDS */}
-        <div className="lg:col-span-7 space-y-20 lg:space-y-32 py-4">
+        {/* RIGHT COLUMN: Architectural Blueprint Sheets */}
+        <div className="lg:col-span-7 space-y-10 lg:space-y-24 py-2">
           {items.map((item, idx) => (
             <StickyItemCard
               key={item.id}
@@ -152,68 +163,87 @@ function StickyItemCard({
   }, [isInView, onInView, index]);
 
   return (
-    <div
-      id={`sticky-item-${index}`}
-      ref={ref}
-      className="scroll-mt-36 transition-all duration-500"
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 50, scale: 0.95 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: false, margin: '-60px' }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="group relative p-7 sm:p-9 md:p-10 rounded-3xl bg-card/85 dark:bg-[#0c1017] border border-border/80 dark:border-white/10 shadow-sm hover:border-emerald-500/40 hover:shadow-md dark:hover:shadow-[0_10px_30px_rgba(16,185,129,0.08)] transition-all duration-300"
+    <div id={`sticky-item-${index}`} ref={ref} className="scroll-mt-32">
+      <motion.article
+        initial={{ opacity: 0, y: 28 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="group relative overflow-hidden bg-card border border-border rounded-2xl transition-colors duration-300 hover:border-emerald-500/40"
       >
-        <div className="space-y-6 relative z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <div className="size-12 sm:size-14 rounded-2xl bg-emerald-500 flex items-center justify-center text-black font-bold shadow-xs">
-                <Icon className="size-6 sm:size-7" />
-              </div>
-              <div>
-                <span className="text-2xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tracking-wider uppercase">
-                  Module {item.number}
+        {/* Crisp top blueprint bar with notch */}
+        <div className="flex items-center justify-between px-6 sm:px-8 py-3 border-b border-border/70 bg-surface-sunken/50">
+          <div className="flex items-center gap-2.5 text-xs font-mono text-muted-foreground">
+            <span className="inline-block w-3 h-0.5 bg-emerald-500" />
+            <span className="font-semibold text-foreground tabular-nums">
+              PILLAR {item.number}
+            </span>
+          </div>
+          {item.metric && (
+            <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
+              {item.metric}
+            </span>
+          )}
+        </div>
+
+        {/* Body with subtle oversized watermark index */}
+        <div className="relative p-6 sm:p-8 lg:p-10">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -top-4 right-5 text-[110px] sm:text-[140px] font-mono font-bold leading-none tracking-tighter text-foreground/[0.035] dark:text-foreground/[0.04]"
+          >
+            {item.number}
+          </span>
+
+          <div className="relative z-10 space-y-8">
+            <div className="space-y-3 max-w-lg">
+              <div className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <Icon className="size-4" />
+                <span className="text-xs font-mono font-medium">
+                  {item.subtitle}
                 </span>
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-foreground tracking-tight">
-                  {item.title}
-                </h3>
               </div>
+              <h3 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+                {item.title}
+              </h3>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                {item.description}
+              </p>
             </div>
 
-            {item.metric && (
-              <span className="px-3 py-1 rounded-full text-2xs sm:text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                {item.metric}
-              </span>
-            )}
-          </div>
+            {/* Numbered specification ledger (replaces generic check-pill boxes) */}
+            <ol className="border-t border-border/70 divide-y divide-border/50">
+              {item.highlights.map((highlight, hIdx) => (
+                <li
+                  key={highlight}
+                  className="flex items-center justify-between gap-4 py-3 text-sm"
+                >
+                  <div className="flex items-baseline gap-4">
+                    <span className="text-[11px] font-mono text-muted-foreground/80 tabular-nums">
+                      {item.number}.{hIdx + 1}
+                    </span>
+                    <span className="font-medium text-foreground">{highlight}</span>
+                  </div>
+                  <span className="hidden sm:inline-block w-8 h-px bg-border group-hover:bg-emerald-500/40 transition-colors" />
+                </li>
+              ))}
+            </ol>
 
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-normal">
-            {item.description}
-          </p>
-
-          {/* Highlights Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            {item.highlights.map((highlight) => (
-              <div
-                key={highlight}
-                className="flex items-center gap-2.5 p-3 rounded-xl bg-surface-sunken/60 dark:bg-white/[0.02] border border-border/60 text-xs sm:text-sm font-medium text-foreground"
+            {/* Footer action row */}
+            <div className="flex items-center justify-between pt-2">
+              <Link
+                href={item.linkUrl}
+                className="group/link inline-flex items-center gap-2 text-sm font-semibold text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
               >
-                <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-                <span>{highlight}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-3 flex items-center justify-between">
-            <Link href={item.linkUrl}>
-              <button className="group/btn inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-black transition-all shadow-xs active:scale-95 cursor-pointer border-0">
-                <span>{item.linkText}</span>
-                <ArrowRight className="size-4 transition-transform group-hover/btn:translate-x-1" />
-              </button>
-            </Link>
+                <span className="border-b border-emerald-500/50 pb-0.5 group-hover/link:border-emerald-500">
+                  {item.linkText}
+                </span>
+                <ArrowUpRight className="size-4 text-emerald-600 dark:text-emerald-400 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
+              </Link>
+            </div>
           </div>
         </div>
-      </motion.div>
+      </motion.article>
     </div>
   );
 }

@@ -11,42 +11,38 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal';
 const PIPELINE_STAGES = [
   {
     num: '01',
-    title: 'Spot the Invariant',
-    subtitle: 'Under 60s Trigger Recognition',
+    title: 'Spot the pattern',
+    subtitle: 'Trigger recognition',
     icon: Code2,
-    desc: 'Deconstruct problem statements into their mathematical invariants instead of memorizing code. Know whether to apply Sliding Window, Monotonic Stack, or 2D DP immediately.',
-    badge: 'Archetype Detection',
-    actionText: 'Explore Patterns',
+    desc: 'Map prompts to invariants instead of memorizing code.',
+    actionText: 'Patterns',
     actionHref: '/dsa',
   },
   {
     num: '02',
-    title: 'Drill the Variations',
-    subtitle: 'Boundary & Twist Resilience',
+    title: 'Drill variations',
+    subtitle: 'Twist resilience',
     icon: Layers,
-    desc: 'Master 172 recurring variations across 19 patterns. Solve non-standard twists, cyclic permutations, and complex constraints without freezing during tech rounds.',
-    badge: '172 Variations',
-    actionText: 'View Variations',
+    desc: 'Solve edge-case variants across 172 templates.',
+    actionText: 'Variations',
     actionHref: '/non-standard',
   },
   {
     num: '03',
-    title: 'Lock CS Core Systems',
-    subtitle: 'Round-2 Technical Preparedness',
+    title: 'Lock CS core',
+    subtitle: 'Round-2 prep',
     icon: BookOpen,
-    desc: 'Master concurrency deadlocks, virtual memory, SQL indexing internals, and TCP protocol handshakes with high-yield revision sheets and spaced-repetition cards.',
-    badge: '5 Core CS Subjects',
-    actionText: 'Open CS Sheets',
+    desc: 'Revise OS, DBMS, Networks, OOP, and System Design.',
+    actionText: 'CS sheets',
     actionHref: '/subjects',
   },
   {
     num: '04',
-    title: 'Simulate Proctored OAs',
-    subtitle: 'Timed Exam Simulation',
+    title: 'Take mock OAs',
+    subtitle: 'Real exam clock',
     icon: Timer,
-    desc: 'Practice under real 45 to 70-minute countdown pressure. Submit against private hidden test suites and edge cases to ensure zero penalty on hiring cutoffs.',
-    badge: 'Company Simulations',
-    actionText: 'Launch Simulator',
+    desc: 'Run timed company assessments with hidden test suites.',
+    actionText: 'Try mock OA',
     actionHref: '/oa',
   },
 ];
@@ -56,50 +52,38 @@ export function PlacementLoopSection() {
     <section className="py-24 px-4 sm:px-6 lg:px-8 relative max-w-7xl mx-auto overflow-hidden">
       {/* Section Header */}
       <ScrollReveal direction="up" delay={0.1}>
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            <span>Systematic Roadmap</span>
-            <span className="text-emerald-500/40">·</span>
-            <span>4-Stage Pipeline</span>
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-            The 4-step placement loop.
+        <div className="max-w-2xl mb-14 space-y-2.5">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
+            The 4-step loop.
           </h2>
-          <p className="text-muted-foreground text-base sm:text-lg font-normal leading-relaxed max-w-2xl mx-auto">
-            A battle-tested engineering workflow designed to build deep problem intuition, exam pacing, and zero-distraction recall.
+          <p className="text-muted-foreground text-base sm:text-lg">
+            Simple sequence from pattern recognition to timed mocks.
           </p>
         </div>
       </ScrollReveal>
 
-      {/* Connected 4-Stage Desktop Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 relative">
         {PIPELINE_STAGES.map((stage, idx) => {
           const Icon = stage.icon;
           return (
             <ScrollReveal
               key={stage.num}
               direction="up"
-              delay={0.1 + idx * 0.1}
-              distance={25}
+              delay={0.08 + idx * 0.08}
+              distance={20}
               className="h-full"
             >
-              <div className="relative h-full p-6 sm:p-7 rounded-3xl bg-card/85 dark:bg-[#0c1017] border border-border/80 dark:border-white/10 shadow-xs hover:border-emerald-500/40 hover:shadow-md dark:hover:shadow-[0_10px_30px_rgba(16,185,129,0.08)] transition-all duration-300 flex flex-col justify-between group">
-                {/* Top Number & Icon */}
+              <div className="h-full pt-6 border-t border-border dark:border-white/10 hover:border-emerald-500/60 transition-colors flex flex-col justify-between group">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-3xl sm:text-4xl font-black font-mono text-emerald-600 dark:text-emerald-400 tracking-tight">
+                    <span className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
                       {stage.num}
                     </span>
-                    <div className="size-10 rounded-2xl bg-surface-sunken dark:bg-white/[0.04] border border-border/60 flex items-center justify-center text-muted-foreground group-hover:text-emerald-500 transition-colors">
-                      <Icon className="size-5" />
-                    </div>
+                    <Icon className="size-4 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
                   </div>
 
                   <div>
-                    <span className="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 mb-2">
-                      {stage.badge}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    <h3 className="text-lg font-bold text-foreground">
                       {stage.title}
                     </h3>
                     <p className="text-xs font-mono text-muted-foreground mt-0.5">
@@ -107,19 +91,18 @@ export function PlacementLoopSection() {
                     </p>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-normal">
+                  <p className="text-sm text-muted-foreground leading-relaxed font-normal">
                     {stage.desc}
                   </p>
                 </div>
 
-                {/* Bottom Action Link */}
-                <div className="pt-6 border-t border-border/60 dark:border-white/10 mt-6">
+                <div className="pt-5">
                   <Link
                     href={stage.actionHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
                   >
                     <span>{stage.actionText}</span>
-                    <ArrowRight size={14} animateOnHover className="ml-1" />
+                    <ArrowRight size={14} animateOnHover className="ml-0.5" />
                   </Link>
                 </div>
               </div>
@@ -128,17 +111,16 @@ export function PlacementLoopSection() {
         })}
       </div>
 
-      {/* Pipeline Summary Bar */}
-      <div className="mt-12 p-4 sm:p-5 rounded-2xl bg-surface-sunken/40 dark:bg-white/[0.02] border border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-        <div className="flex items-center gap-2.5 text-2xs sm:text-xs font-mono text-muted-foreground">
-          <Sparkles size={18} animateOnHover className="text-emerald-500 shrink-0" />
-          <span>Follow this 4-step loop to prepare systematically for both online assessments and technical interview rounds.</span>
+      <div className="mt-12 pt-6 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Sparkles size={16} animateOnHover className="text-emerald-500 shrink-0" />
+          <span>Repeat the loop until every pattern feels automatic.</span>
         </div>
         <Link
           href="/dsa"
-          className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all active:scale-95 shadow-xs"
+          className="shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black transition-colors active:scale-95"
         >
-          Begin Stage 01 Now
+          Start free
         </Link>
       </div>
     </section>

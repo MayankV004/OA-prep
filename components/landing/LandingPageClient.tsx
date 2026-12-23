@@ -52,20 +52,12 @@ export function LandingPageClient() {
         {/* 6. Curated Curriculum Architecture Scrollytelling */}
         <section id="features" className="py-20 relative">
           <ScrollReveal direction="up" delay={0.1}>
-            <div className="text-center max-w-3xl mx-auto mb-16 space-y-3 px-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                <span>Curriculum Architecture</span>
-                <span className="text-emerald-500/40">·</span>
-                <span>Four Pillars</span>
-              </div>
-              <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-                Four pillars engineered for{' '}
-                <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-                  placement rounds.
-                </span>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 space-y-2.5">
+              <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
+                Four pillars. One system.
               </h2>
-              <p className="text-muted-foreground text-base sm:text-lg leading-relaxed font-normal max-w-2xl mx-auto">
-                A structured, non-redundant system covering algorithmic patterns, CS core fundamentals, company OAs, and active recall.
+              <p className="text-muted-foreground text-base sm:text-lg max-w-xl">
+                Everything you need for OAs and technical rounds.
               </p>
             </div>
           </ScrollReveal>

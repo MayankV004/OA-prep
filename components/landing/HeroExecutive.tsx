@@ -207,105 +207,69 @@ export function HeroExecutive() {
   };
 
   return (
-    <section className="relative min-h-[92vh] w-full pt-28 pb-20 overflow-hidden bg-background">
-      {/* Subtle Glow */}
-      <div className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center">
-        <div className="h-[480px] w-[800px] max-w-full rounded-full bg-emerald-500/[0.06] dark:bg-emerald-500/[0.1] blur-[120px]" />
-      </div>
-
+    <section className="relative min-h-[100dvh] w-full pt-24 pb-20 overflow-hidden bg-background">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Fold: High-Impact Typography & Action Group */}
-        <div className="text-center max-w-4xl mx-auto space-y-6">
-          {/* Real System Telemetry Pill */}
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
+        <div className="text-center max-w-4xl mx-auto space-y-5">
+          <motion.p
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-sunken/90 dark:bg-white/[0.04] border border-border/80 dark:border-white/10 text-xs font-semibold text-muted-foreground shadow-2xs backdrop-blur-md"
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            className="text-xs font-mono uppercase tracking-[0.16em] text-muted-foreground"
           >
-            <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-foreground font-semibold">19 Core Patterns</span>
-            <span className="text-muted-foreground/40">·</span>
-            <span className="text-foreground font-semibold">172 Variations</span>
-            <span className="text-muted-foreground/40">·</span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">6 Company OAs</span>
-          </motion.div>
+            19 patterns · 172 variations · 6 company OAs
+          </motion.p>
 
-          {/* Master Headline in Sentence Case */}
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.25, 1, 0.5, 1] }}
-            className="text-4xl sm:text-6xl md:text-7xl font-display font-black tracking-[-0.04em] leading-[1.08] text-foreground text-balance"
+            transition={{ duration: 0.6, delay: 0.08, ease: [0.25, 1, 0.5, 1] }}
+            className="text-4xl sm:text-6xl md:text-7xl font-display font-bold tracking-[-0.04em] leading-[1.06] text-foreground text-balance"
           >
-            Master the patterns behind <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-              tier-1 online assessments.
+            Crack tier-1 online
+            <br className="hidden sm:inline" />{' '}
+            <span className="text-emerald-600 dark:text-emerald-400">
+              assessments by pattern.
             </span>
           </motion.h1>
 
-          {/* Subtitle with Real Value Props */}
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 1, 0.5, 1] }}
-            className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto font-normal leading-relaxed text-pretty"
+            transition={{ duration: 0.6, delay: 0.16, ease: [0.25, 1, 0.5, 1] }}
+            className="text-base sm:text-lg text-muted-foreground max-w-lg mx-auto font-normal leading-relaxed text-pretty"
           >
-            Learn 172 reusable algorithmic variations, simulate timed assessments for Amazon, Google, and Uber with hidden testcase verification, and lock core CS rounds.
+            Reusable templates, timed mock OAs, and CS core notes in one workspace.
           </motion.p>
 
-          {/* High-Contrast Action CTAs */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3, ease: [0.25, 1, 0.5, 1] }}
-            className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5"
+            transition={{ duration: 0.6, delay: 0.24, ease: [0.25, 1, 0.5, 1] }}
+            className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <Link href="/dsa" className="w-full sm:w-auto">
-              <button className="group w-full sm:w-auto inline-flex items-center justify-center h-12 sm:h-13 px-8 rounded-full font-bold text-sm sm:text-base text-black bg-emerald-500 hover:bg-emerald-400 shadow-md shadow-emerald-500/25 hover:shadow-emerald-500/35 border-t border-white/30 transition-all duration-200 active:scale-[0.98] cursor-pointer">
-                <span>Explore 19 Pattern Roadmaps</span>
-                <ArrowRight size={18} animateOnHover className="ml-2" />
+              <button className="group w-full sm:w-auto inline-flex items-center justify-center whitespace-nowrap h-12 px-7 rounded-full font-semibold text-sm sm:text-base text-black bg-emerald-500 hover:bg-emerald-400 transition-colors duration-200 active:scale-[0.98] cursor-pointer">
+                <span>Start free</span>
+                <ArrowRight size={17} animateOnHover className="ml-2" />
               </button>
             </Link>
 
             <Link href="/oa" className="w-full sm:w-auto">
-              <button className="w-full sm:w-auto inline-flex items-center justify-center h-12 sm:h-13 px-7 rounded-full font-semibold text-sm sm:text-base text-foreground bg-card hover:bg-muted/80 border border-border/80 dark:border-white/10 shadow-xs hover:border-emerald-500/30 transition-all duration-200 active:scale-[0.98] cursor-pointer">
-                <Timer size={18} animateOnHover className="mr-2 text-emerald-500" />
-                <span>Simulate Real Company OAs</span>
+              <button className="w-full sm:w-auto inline-flex items-center justify-center whitespace-nowrap h-12 px-6 rounded-full font-semibold text-sm sm:text-base text-foreground bg-card hover:bg-muted/80 border border-border transition-colors duration-200 active:scale-[0.98] cursor-pointer">
+                <Timer size={17} animateOnHover className="mr-2 text-emerald-500" />
+                <span>Try mock OA</span>
               </button>
             </Link>
-          </motion.div>
-
-          {/* Real Feature Guarantees */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="pt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground font-medium"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <BadgeCheck size={16} animateOnHover className="text-emerald-500" />
-              <span>100% Free Core Roadmaps</span>
-            </span>
-            <span className="hidden sm:inline text-border">•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <BadgeCheck size={16} animateOnHover className="text-emerald-500" />
-              <span>Zero-Setup In-Browser Runner</span>
-            </span>
-            <span className="hidden sm:inline text-border">•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <BadgeCheck size={16} animateOnHover className="text-emerald-500" />
-              <span>870+ Practice Problems</span>
-            </span>
           </motion.div>
         </div>
 
         {/* Flagship Hero Console: Live Preview of Real Company Assessment Questions */}
         <motion.div
-          initial={{ opacity: 0, y: 32 }}
+          initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-14 max-w-5xl mx-auto rounded-3xl border border-border/80 dark:border-white/10 bg-card/90 dark:bg-[#0c1017]/95 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.7)] backdrop-blur-2xl overflow-hidden"
+          transition={{ duration: 0.75, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-12 max-w-5xl mx-auto rounded-2xl border border-border bg-card shadow-xl overflow-hidden"
         >
           {/* Console Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-border/80 dark:border-white/10 bg-surface-sunken/60 dark:bg-white/[0.02]">
@@ -421,7 +385,7 @@ export function HeroExecutive() {
             </div>
 
             {/* Right Column: Code Template & Sample Verification */}
-            <div className="lg:col-span-7 flex flex-col justify-between bg-card dark:bg-[#090D13]">
+            <div className="lg:col-span-7 flex flex-col justify-between bg-surface-sunken/70 dark:bg-surface-sunken">
               {/* Code Header with Real Language Selector */}
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/60 dark:border-white/10 bg-surface-sunken/40 dark:bg-white/[0.02] text-2xs font-mono">
                 <div className="flex items-center gap-2 text-muted-foreground">

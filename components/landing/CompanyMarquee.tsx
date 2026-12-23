@@ -49,14 +49,6 @@ function AppleIcon({ className }: { className?: string }) {
   );
 }
 
-function UberIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6.5c0 1.38-1.12 2.5-2.5 2.5S8 14.88 8 13.5V7h2v6.5c0 .28.22.5.5.5s.5-.22.5-.5V7z"/>
-    </svg>
-  );
-}
-
 function StripeIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -73,66 +65,38 @@ function AtlassianIcon({ className }: { className?: string }) {
   );
 }
 
-const COMPANIES = [
-  { name: 'Amazon', icon: AmazonIcon, focus: 'Sliding Window & Monotonic Stack' },
-  { name: 'Google', icon: GoogleIcon, focus: 'Graph Dijkstra & Grid DP' },
-  { name: 'Uber', icon: UberIcon, focus: 'Interval Clustering & Heaps' },
-  { name: 'Microsoft', icon: MicrosoftIcon, focus: 'Two Pointers & Tree Traversal' },
-  { name: 'Atlassian', icon: AtlassianIcon, focus: 'Topological Sort & Queues' },
-  { name: 'Meta', icon: MetaIcon, focus: 'Two Pointers & Backtracking' },
-  { name: 'Stripe', icon: StripeIcon, focus: 'Sliding Window & Parsing' },
-  { name: 'Apple', icon: AppleIcon, focus: 'Tree BFS & Concurrency' },
+const COMPANIES: Array<{ name: string; icon?: React.ComponentType<{ className?: string }> }> = [
+  { name: 'Amazon', icon: AmazonIcon },
+  { name: 'Google', icon: GoogleIcon },
+  { name: 'Uber' },
+  { name: 'Microsoft', icon: MicrosoftIcon },
+  { name: 'Atlassian', icon: AtlassianIcon },
+  { name: 'Meta', icon: MetaIcon },
+  { name: 'Stripe', icon: StripeIcon },
+  { name: 'Apple', icon: AppleIcon },
 ];
-
-function MarqueeTrack() {
-  return (
-    <div className="flex shrink-0 items-center gap-3.5 pr-3.5 animate-marquee">
-      {COMPANIES.map((company) => {
-        const Icon = company.icon;
-        return (
-          <div
-            key={company.name}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-card/80 dark:bg-white/[0.03] border border-border/80 dark:border-white/10 shadow-2xs hover:border-emerald-500/40 hover:bg-card transition-all duration-200 shrink-0 group select-none cursor-default"
-          >
-            <div className="size-6 rounded-lg bg-foreground/[0.04] dark:bg-white/[0.06] flex items-center justify-center shrink-0 text-muted-foreground group-hover:text-emerald-500 transition-colors">
-              <Icon className="size-3.5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs font-bold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {company.name}
-              </span>
-              <span className="text-[10px] text-muted-foreground font-mono">
-                {company.focus}
-              </span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export function CompanyMarquee() {
   return (
-    <section className="py-10 relative overflow-hidden border-y border-border/60 dark:border-white/5 bg-surface-sunken/40 dark:bg-white/[0.01]">
-      <div className="max-w-7xl mx-auto px-4 mb-5 text-center">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-          <span>Curated problem sets & timed mock assessments for top tech companies</span>
+    <section className="py-10 border-y border-border/60 dark:border-white/5 bg-background">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <p className="text-center text-xs text-muted-foreground mb-6">
+          Problem sets and timed mocks modeled on online assessments from
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 sm:gap-x-12">
+          {COMPANIES.map((company) => {
+            const Icon = company.icon;
+            return (
+              <div
+                key={company.name}
+                className="inline-flex items-center gap-2 text-muted-foreground/80 hover:text-foreground transition-colors select-none"
+              >
+                {Icon && <Icon className="size-4 shrink-0" />}
+                <span className="text-sm font-semibold tracking-tight">{company.name}</span>
+              </div>
+            );
+          })}
         </div>
-      </div>
-
-      {/* Infinite Scrolling Track */}
-      <div className="relative w-full overflow-hidden flex items-center">
-        {/* Left Gradient Fade */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-24 sm:w-44 z-10 bg-gradient-to-r from-background to-transparent" />
-
-        {/* Primary and Duplicate Tracks for seamless loop */}
-        <MarqueeTrack />
-        <MarqueeTrack />
-
-        {/* Right Gradient Fade */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-24 sm:w-44 z-10 bg-gradient-to-l from-background to-transparent" />
       </div>
     </section>
   );

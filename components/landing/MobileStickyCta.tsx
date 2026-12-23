@@ -30,7 +30,7 @@ export function MobileStickyCta() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
-          className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 dark:bg-[#080B10]/95 backdrop-blur-xl border-t border-border/80 px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-2xl flex items-center justify-between gap-3"
+          className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] shadow-xl flex items-center justify-between gap-3"
         >
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-bold text-foreground truncate">
@@ -50,9 +50,9 @@ export function MobileStickyCta() {
             </Link>
             <Link
               href="/dsa"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black active:scale-95 transition-colors cursor-pointer"
             >
-              <span>Start Free</span>
+              <span>Start free</span>
               <ArrowRight size={14} animateOnHover className="stroke-[2.5]" />
             </Link>
           </div>
