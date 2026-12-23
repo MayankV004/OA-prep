@@ -12,7 +12,6 @@ import {
   MessageSquare,
   HelpCircle,
   CreditCard,
-  BadgeCheck,
 } from 'lucide-react';
 import { FeedbackModal } from '@/components/feedback/FeedbackModal';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -53,6 +52,9 @@ export interface UserMenuProps {
   side?: 'top' | 'bottom';
 }
 
+const ITEM_CLS =
+  'group flex items-center justify-between w-full px-3 py-2 rounded-lg text-[13px] font-medium text-foreground hover:bg-surface-sunken cursor-pointer transition-colors outline-none';
+
 export function UserMenu({
   collapsed = false,
   isAdmin = false,
@@ -85,133 +87,108 @@ export function UserMenu({
         <DropdownMenuTrigger
           aria-label="Candidate account menu"
           className={cn(
-            'group relative flex items-center gap-2.5 rounded-xl p-1 text-left outline-none transition-all duration-200 cursor-pointer',
-            'hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 data-[popup-open]:bg-white/15',
-            'dark:hover:bg-muted/60 dark:focus-visible:ring-emerald-500/50 dark:data-[popup-open]:bg-muted/60',
-            collapsed ? 'size-9 justify-center' : 'w-full px-2.5 py-1.5'
+            'group relative flex items-center gap-2.5 rounded-full p-1 text-left outline-none transition-colors cursor-pointer',
+            'focus-visible:ring-2 focus-visible:ring-emerald-500/50',
+            collapsed ? 'size-9 justify-center hover:bg-surface-sunken' : 'w-full rounded-lg px-2.5 py-1.5 hover:bg-white/10 dark:hover:bg-surface-sunken'
           )}
         >
-          {/* Avatar: Google account photo OR Initials */}
-          <div className="relative shrink-0">
+          {hasGoogleImage ? (
+            <img
+              src={user!.image!}
+              alt={name}
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="size-7.5 shrink-0 rounded-full object-cover ring-1 ring-border"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="grid size-7.5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-mono font-bold tracking-tight text-white select-none"
+            >
+              {initials}
+            </span>
+          )}
+
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 truncate text-xs font-semibold text-white dark:text-foreground">
+                  <span className="truncate">{name}</span>
+                  {isPro && (
+                    <span className="text-[10px] font-mono text-emerald-300 dark:text-emerald-400">
+                      Pro
+                    </span>
+                  )}
+                </span>
+                {email && (
+                  <span className="block truncate text-[11px] text-white/70 dark:text-muted-foreground font-mono">
+                    {email}
+                  </span>
+                )}
+              </span>
+              <ChevronsUpDown className="size-3.5 shrink-0 text-white/70 dark:text-muted-foreground" aria-hidden />
+            </>
+          )}
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align={side === 'bottom' ? 'end' : 'start'}
+          side={side}
+          sideOffset={10}
+          className="w-64 p-0 rounded-xl bg-card border border-border shadow-lg text-foreground z-50 overflow-hidden"
+        >
+          {/* Identity header */}
+          <div className="px-4 py-3.5 border-b border-border/70 flex items-center gap-3">
             {hasGoogleImage ? (
               <img
                 src={user!.image!}
                 alt={name}
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
-                className="size-7.5 rounded-full object-cover ring-1.5 ring-white/40 group-hover:ring-white dark:ring-emerald-500/40 dark:group-hover:ring-emerald-500 transition-all shadow-xs"
+                className="size-8 shrink-0 rounded-full object-cover ring-1 ring-border"
               />
             ) : (
               <span
                 aria-hidden
-                className="grid size-7.5 place-items-center rounded-full bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-[11px] font-mono font-bold tracking-tight text-white ring-1.5 ring-white/40 group-hover:ring-white dark:ring-emerald-500/40 dark:group-hover:ring-emerald-500 transition-all shadow-xs select-none"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-mono font-bold tracking-tight text-white select-none"
               >
                 {initials}
               </span>
             )}
-            <span
-              className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-[#065f46] dark:ring-[#081e18]"
-              title="Online Active"
-            />
-          </div>
 
-          {!collapsed ? (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 truncate text-xs font-semibold text-white dark:text-foreground">
-                  <span className="truncate">{name}</span>
-                  {isPro ? (
-                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-400/30 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30">
-                      PRO
-                    </span>
-                  ) : null}
-                </span>
-                {email ? (
-                  <span className="block truncate text-[10px] text-white/70 dark:text-zinc-400 font-mono">
-                    {email}
-                  </span>
-                ) : null}
-              </span>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-white/70 group-hover:text-white dark:text-zinc-400 dark:group-hover:text-white transition-colors" aria-hidden />
-            </>
-          ) : null}
-        </DropdownMenuTrigger>
-
-        {/* ── Modern & Sleek Dropdown Menu Content ── */}
-        <DropdownMenuContent
-          align={collapsed ? 'start' : 'center'}
-          side={side}
-          sideOffset={8}
-          className="w-72 p-1.5 rounded-2xl bg-popover/95 dark:bg-[#0c1412]/95 backdrop-blur-2xl border border-border/80 dark:border-emerald-500/25 shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.85)] text-popover-foreground z-50 overflow-hidden relative"
-        >
-          {/* Top specular accent highlight line */}
-          <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
-
-          {/* ── Section 1: Candidate Identity Header ── */}
-          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/40 dark:bg-white/[0.04] border border-border/50 dark:border-white/10 relative z-10 mb-1">
-            <div className="relative shrink-0">
-              {hasGoogleImage ? (
-                <img
-                  src={user!.image!}
-                  alt={name}
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgError(true)}
-                  className="size-9 rounded-full object-cover ring-1.5 ring-emerald-500/30 dark:ring-emerald-500/40 shadow-xs"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-xs font-mono font-bold tracking-tight text-white ring-1.5 ring-emerald-500/30 dark:ring-emerald-500/40 shadow-xs select-none"
-                >
-                  {initials}
-                </span>
-              )}
-              <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-card shadow-xs" />
-            </div>
-
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-xs font-semibold text-foreground tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-foreground">
                   {name}
                 </span>
-                <BadgeCheck size={13} className="text-emerald-500 shrink-0" />
-              </div>
-
-              {email ? (
-                <p className="truncate text-[11px] text-muted-foreground font-mono">{email}</p>
-              ) : null}
-
-              <div className="flex items-center gap-1.5 pt-0.5">
-                {isPro ? (
-                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    PRO
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-md text-[9px] font-mono font-medium uppercase tracking-wider bg-muted text-muted-foreground border border-border/60">
-                    FREE TIER
-                  </span>
-                )}
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                  Verified
+                <span
+                  className={cn(
+                    'text-[10px] font-mono font-semibold shrink-0',
+                    isPro
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  )}
+                >
+                  {isPro ? 'Pro' : 'Free'}
                 </span>
               </div>
+              {email && (
+                <p className="truncate text-[11px] text-muted-foreground font-mono">
+                  {email}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* ── Section 2: Account & Subscription ── */}
-          <div className="space-y-0.5 relative z-10">
-            {/* Candidate Profile */}
-            <DropdownMenuItem
-              render={<Link href="/profile" />}
-              className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer transition-colors outline-none"
-            >
-              <div className="flex items-center gap-2.5">
-                <User className="size-4 text-muted-foreground group-hover:text-foreground dark:text-zinc-400 dark:group-hover:text-white transition-colors" />
-                <span>Candidate Profile</span>
-              </div>
+          {/* Account */}
+          <div className="p-1.5 space-y-0.5">
+            <DropdownMenuItem render={<Link href="/profile" />} className={ITEM_CLS}>
+              <span className="flex items-center gap-2.5">
+                <User className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <span>Profile</span>
+              </span>
             </DropdownMenuItem>
 
-            {/* Subscription */}
             {isPro ? (
               <DropdownMenuItem
                 onClick={() => {
@@ -220,110 +197,79 @@ export function UserMenu({
                   }
                 }}
                 disabled={isCancelingSubscription}
-                className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.08] dark:hover:text-white cursor-pointer transition-colors outline-none"
+                className={ITEM_CLS}
               >
-                <div className="flex items-center gap-2.5">
-                  <CreditCard className="size-4 text-muted-foreground group-hover:text-foreground dark:text-zinc-400 dark:group-hover:text-white transition-colors" />
+                <span className="flex items-center gap-2.5">
+                  <CreditCard className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
                   <span>Subscription</span>
-                </div>
-                <span className="text-[10px] font-mono text-muted-foreground group-hover:text-destructive transition-colors">
+                </span>
+                <span className="text-[11px] font-mono text-muted-foreground group-hover:text-destructive transition-colors">
                   {isCancelingSubscription ? 'Canceling...' : 'Cancel'}
                 </span>
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem
-                render={<Link href="/pricing" />}
-                className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-emerald-500/10 dark:hover:bg-emerald-500/20 cursor-pointer transition-colors outline-none"
-              >
-                <div className="flex items-center gap-2.5">
-                  <CreditCard className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Upgrade to Pro</span>
-                </div>
-                <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">
-                  Unlock
+              <DropdownMenuItem render={<Link href="/pricing" />} className={ITEM_CLS}>
+                <span className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <CreditCard className="size-3.5" />
+                  <span>Upgrade to Pro</span>
                 </span>
               </DropdownMenuItem>
             )}
           </div>
 
-          <div className="my-1 border-t border-border/50 dark:border-white/[0.06]" />
-
-          {/* ── Section 3: Preferences & Support ── */}
-          <div className="space-y-0.5 relative z-10">
-            {/* Report Bug / Feedback */}
-            <DropdownMenuItem
-              onClick={() => setFeedbackOpen(true)}
-              className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06] cursor-pointer transition-colors outline-none"
-            >
-              <div className="flex items-center gap-2.5">
-                <MessageSquare className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                <span>Feedback & Bug Report</span>
-              </div>
+          {/* Support & data */}
+          <div className="p-1.5 border-t border-border/70 space-y-0.5">
+            <DropdownMenuItem onClick={() => setFeedbackOpen(true)} className={ITEM_CLS}>
+              <span className="flex items-center gap-2.5">
+                <MessageSquare className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <span>Feedback</span>
+              </span>
             </DropdownMenuItem>
 
-            {/* Contact & Support */}
-            <DropdownMenuItem
-              render={<Link href="/contact" />}
-              className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06] cursor-pointer transition-colors outline-none"
-            >
-              <div className="flex items-center gap-2.5">
-                <HelpCircle className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                <span>Help & Support</span>
-              </div>
+            <DropdownMenuItem render={<Link href="/contact" />} className={ITEM_CLS}>
+              <span className="flex items-center gap-2.5">
+                <HelpCircle className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <span>Help &amp; support</span>
+              </span>
             </DropdownMenuItem>
 
-            {/* Export Data */}
-            <DropdownMenuItem
-              render={<a href="/api/export" download />}
-              className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06] cursor-pointer transition-colors outline-none"
-            >
-              <div className="flex items-center gap-2.5">
-                <Download className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                <span>Export Activity</span>
-              </div>
+            <DropdownMenuItem render={<a href="/api/export" download />} className={ITEM_CLS}>
+              <span className="flex items-center gap-2.5">
+                <Download className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <span>Export activity</span>
+              </span>
               <span className="text-[10px] font-mono text-muted-foreground">JSON</span>
             </DropdownMenuItem>
           </div>
 
-          {/* ── Section 4: Admin Section ── */}
-          {isAdmin ? (
-            <>
-              <div className="my-1 border-t border-border/50 dark:border-white/[0.06]" />
-              <div className="px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                Administration
+          {/* Admin */}
+          {isAdmin && (
+            <div className="p-1.5 border-t border-border/70 space-y-0.5">
+              <div className="px-3 pt-1 pb-0.5 text-[10px] font-mono text-muted-foreground">
+                Admin
               </div>
-              <div className="space-y-0.5 relative z-10">
-                <DropdownMenuItem
-                  render={<Link href="/admin" />}
-                  className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06] cursor-pointer transition-colors outline-none"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Shield className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    <span>Admin Panel</span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  render={<Link href="/admin/feedback" />}
-                  className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted/80 dark:hover:bg-white/[0.06] cursor-pointer transition-colors outline-none"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <MessageSquare className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    <span>User Feedback Admin</span>
-                  </div>
-                </DropdownMenuItem>
-              </div>
-            </>
-          ) : null}
+              <DropdownMenuItem render={<Link href="/admin" />} className={ITEM_CLS}>
+                <span className="flex items-center gap-2.5">
+                  <Shield className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  <span>Admin panel</span>
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/admin/feedback" />} className={ITEM_CLS}>
+                <span className="flex items-center gap-2.5">
+                  <MessageSquare className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  <span>User feedback</span>
+                </span>
+              </DropdownMenuItem>
+            </div>
+          )}
 
-          <div className="my-1 border-t border-border/50 dark:border-white/[0.06]" />
-
-          {/* ── Section 5: Sign Out ── */}
-          <div className="relative z-10">
+          {/* Sign out */}
+          <div className="p-1.5 border-t border-border/70">
             <DropdownMenuItem
               onClick={handleSignOut}
-              className="group flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/15 cursor-pointer transition-colors outline-none"
+              className="group flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-[13px] font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer transition-colors outline-none"
             >
-              <LogOut className="size-4 text-muted-foreground group-hover:text-destructive transition-colors" />
+              <LogOut className="size-3.5 group-hover:text-destructive transition-colors" />
               <span>Sign out</span>
             </DropdownMenuItem>
           </div>

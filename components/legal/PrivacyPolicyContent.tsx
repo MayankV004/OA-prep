@@ -2,449 +2,264 @@
 
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import {
-  CheckCircle2,
-  Cpu,
-  Database,
-  ExternalLink,
-  Eye,
-  Lock,
-  Mail,
-  Server,
-  Shield,
-  UserCheck,
-} from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 export function PrivacyPolicyContent() {
   return (
     <motion.div
       key="privacy-body"
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="space-y-8"
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="max-w-[72ch] divide-y divide-border/70"
     >
-      <section id="summary" className="scroll-mt-28 space-y-4">
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-card/70 to-card/40 border border-emerald-500/20 backdrop-blur-xl shadow-xs space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-display font-bold text-foreground">
-                Privacy at a Glance (TL;DR)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Key commitments on how we safeguard candidate information
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="p-3.5 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 space-y-1">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                Zero Data Brokerage
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                We never sell, rent, or trade your personal email, code submissions, or metrics to advertisers.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 space-y-1">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                Ephemeral Code Runtimes
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Your test-room code runs in isolated, throwaway sandbox cgroups and is not fed into external LLM training pools.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 space-y-1">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                On-Device Proctoring
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Gaze tracking and anti-cheat models execute locally in your browser. Raw webcam feeds are never permanently stored on servers.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 space-y-1">
-              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                Candidate Account Control
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                You retain full control over your profile, with permanent account deletion and data removal available upon request.
-              </p>
-            </div>
-          </div>
+      <section id="summary" className="scroll-mt-28 pb-10 space-y-6">
+        <div className="space-y-1.5">
+          <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+            Privacy at a Glance (TL;DR)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Key commitments on how we safeguard candidate information.
+          </p>
         </div>
+
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6 pt-1">
+          <div className="space-y-1 border-l-2 border-emerald-500/60 pl-4">
+            <dt className="text-sm font-semibold text-foreground">Zero Data Brokerage</dt>
+            <dd className="text-sm text-muted-foreground leading-relaxed">
+              We never sell, rent, or trade your email, code submissions, or metrics to advertisers.
+            </dd>
+          </div>
+          <div className="space-y-1 border-l-2 border-emerald-500/60 pl-4">
+            <dt className="text-sm font-semibold text-foreground">Ephemeral Code Runtimes</dt>
+            <dd className="text-sm text-muted-foreground leading-relaxed">
+              Your code runs in isolated, short-lived sandboxes and is not fed into external LLM training pools.
+            </dd>
+          </div>
+          <div className="space-y-1 border-l-2 border-emerald-500/60 pl-4">
+            <dt className="text-sm font-semibold text-foreground">On-Device Proctoring</dt>
+            <dd className="text-sm text-muted-foreground leading-relaxed">
+              Gaze tracking and anti-cheat models run locally in your browser. Raw webcam video is never stored on servers.
+            </dd>
+          </div>
+          <div className="space-y-1 border-l-2 border-emerald-500/60 pl-4">
+            <dt className="text-sm font-semibold text-foreground">Candidate Account Control</dt>
+            <dd className="text-sm text-muted-foreground leading-relaxed">
+              You retain control over your profile, with permanent account deletion and data removal on request.
+            </dd>
+          </div>
+        </dl>
       </section>
 
-      <section id="collection" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Eye className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            1. Information We Collect
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          To power your algorithmic dashboard, simulate real-world technical assessments, and measure your placement readiness, we collect the following categories of information:
+      <section id="collection" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          1. Information We Collect
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          To power your dashboard, simulate technical assessments, and track placement readiness, we collect the following categories of information:
         </p>
 
-        <div className="space-y-3 pt-2">
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
+        <div className="space-y-5 pt-1">
+          <div className="space-y-1">
             <h3 className="text-sm font-semibold text-foreground">
-              A. Identity & Authentication Credentials
+              A. Identity &amp; Authentication Credentials
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              When registering via email or OAuth (Google, GitHub), we receive your primary name, verified email address, avatar thumbnail URL, and secure provider account tokens. Passwords hashed with state-of-the-art hashing algorithms are stored securely and are never retrievable in plaintext.
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              When registering via email or OAuth (Google, GitHub), we receive your name, verified email address, avatar URL, and provider account tokens. Passwords are stored hashed and are never retrievable in plaintext.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
+          <div className="space-y-1">
             <h3 className="text-sm font-semibold text-foreground">
-              B. Curriculum & Algorithmic Practice History
+              B. Curriculum &amp; Practice History
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              We persist your solved DSA variations, spaced repetition schedules, custom problem notes, bookmarks, quiz answers, and activity heatmaps so your preparation state is restored seamlessly across devices.
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              We persist your solved DSA variations, spaced repetition schedules, custom notes, bookmarks, quiz answers, and activity heatmaps so your progress restores across devices.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
+          <div className="space-y-1">
             <h3 className="text-sm font-semibold text-foreground">
-              C. Technical Metadata & Security Logs
+              C. Technical Metadata &amp; Security Logs
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              To prevent malicious abuse, execute Upstash Redis rate limiting, and protect candidate scorecards, we log standard HTTP request metadata: client IP address, user-agent string, operating system type, and timestamp telemetry.
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              To prevent abuse, enforce Upstash Redis rate limits, and protect scorecards, we log standard HTTP metadata: IP address, user-agent, OS type, and timestamps.
             </p>
           </div>
         </div>
       </section>
 
-      <section id="code-privacy" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Cpu className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            2. Candidate Code & Execution Sandbox
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          When you click &quot;Run Code&quot; or &quot;Submit Assessment&quot; in our Monaco-powered test cockpit:
+      <section id="code-privacy" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          2. Candidate Code &amp; Execution Sandbox
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          When you run code or submit an assessment in our editor:
         </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="text-xs font-mono font-bold uppercase text-emerald-500">
-              Ephemeral Cgroups
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Code compiles inside short-lived Linux cgroups (via Docker Piston) with 2000ms CPU hard execution caps.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="text-xs font-mono font-bold uppercase text-emerald-500">
-              Zero LLM Ingestion
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Your code solutions are not syndicated or sold to foundation models or third-party AI training corpuses.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="text-xs font-mono font-bold uppercase text-emerald-500">
-              Local Auto-Saving
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Unsubmitted test drafts are cached locally in your browser storage and wiped upon final submission.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="proctoring" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Shield className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            3. Anti-Cheat & Proctoring Telemetry
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          During simulated and institutional Online Assessments (OAs), proctoring mechanisms ensure scorecard integrity:
-        </p>
-
-        <ul className="space-y-2.5 text-xs sm:text-sm text-muted-foreground">
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
-            <span>
-              <strong>Gaze Deviation Detection:</strong> FaceMesh models run via WebAssembly directly inside your browser client. Raw camera streams are evaluated frame-by-frame on your device, and no video files are streamed or uploaded to our servers.
-            </span>
+        <ul className="space-y-3 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-emerald-500">
+          <li>
+            <strong className="text-foreground">Ephemeral cgroups:</strong> Code compiles inside short-lived isolated Linux sandboxes with strict CPU runtime caps.
           </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
-            <span>
-              <strong>Window Focus Auditing:</strong> The browser Page Visibility API logs window blur events when a candidate switches tabs or changes applications during an active test room session.
-            </span>
+          <li>
+            <strong className="text-foreground">Zero LLM ingestion:</strong> Your solutions are never syndicated or sold to foundation models or third-party AI training sets.
           </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
-            <span>
-              <strong>Clipboard Integrity:</strong> In production mode, paste interceptors log copy-paste frequency into your assessment audit log for recruiter review.
-            </span>
+          <li>
+            <strong className="text-foreground">Local auto-saving:</strong> Unsubmitted drafts are cached in browser storage and cleared on final submission.
           </li>
         </ul>
       </section>
 
-      <section id="usage" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Database className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            4. How We Use Your Information
-          </h2>
-        </div>
-
-        <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          <p>We process information strictly for operational and educational purposes:</p>
-          <ul className="list-disc pl-5 space-y-1.5">
-            <li>To provide personalized performance dashboards, company readiness ratings, and dynamic quiz reviews.</li>
-            <li>To verify eligibility and send one-time password (OTP) verification emails via Resend.</li>
-            <li>To safeguard server infrastructure against denial-of-service (DoS) attempts and brute-force attacks via Upstash Redis.</li>
-            <li>To deliver platform product updates and critical security advisories (only to subscribed users).</li>
-          </ul>
-        </div>
+      <section id="proctoring" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          3. Anti-Cheat &amp; Proctoring Telemetry
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          During simulated and institutional online assessments, proctoring signals help protect scorecard integrity:
+        </p>
+        <ul className="space-y-3 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-emerald-500">
+          <li>
+            <strong className="text-foreground">Gaze deviation detection:</strong> Vision models run locally in your browser client. Raw camera feeds are evaluated frame-by-frame on device and are never uploaded or stored on our servers.
+          </li>
+          <li>
+            <strong className="text-foreground">Window focus auditing:</strong> The Page Visibility API logs tab switches and window blur events during an active test session.
+          </li>
+          <li>
+            <strong className="text-foreground">Clipboard integrity:</strong> In production mode, paste attempts may be recorded in your assessment audit log.
+          </li>
+        </ul>
       </section>
 
-      <section id="cookies" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Lock className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            5. Cookies and Local Storage
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          BigO relies exclusively on strictly necessary functional storage mechanisms:
+      <section id="usage" className="scroll-mt-28 py-10 space-y-4">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          4. How We Use Your Information
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          We process information strictly for operational and educational purposes:
         </p>
+        <ul className="space-y-2.5 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-emerald-500">
+          <li>To provide personalized performance dashboards, readiness ratings, and review queues.</li>
+          <li>To send account verification and one-time password (OTP) emails via Resend.</li>
+          <li>To protect infrastructure against abuse and brute-force traffic via Upstash Redis.</li>
+          <li>To deliver product updates and critical security notices to subscribed users.</li>
+        </ul>
+      </section>
 
-        <div className="space-y-3 pt-1">
-          <div className="flex items-start justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/60 text-xs">
-            <div>
-              <span className="font-semibold text-foreground">
-                Authentication Cookie (`better-auth`)
-              </span>
-              <p className="text-muted-foreground pt-0.5">
-                Secure, HttpOnly session cookie maintaining active login state.
+      <section id="cookies" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          5. Cookies and Local Storage
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          BigO relies exclusively on strictly necessary functional storage:
+        </p>
+        <div className="divide-y divide-border/50 border-y border-border/50 text-sm">
+          <div className="py-3.5 flex items-baseline justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">
+                Authentication cookie (<code className="font-mono text-xs text-muted-foreground">better-auth</code>)
               </p>
+              <p className="text-xs text-muted-foreground">HttpOnly session cookie maintaining your login state.</p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-2xs font-semibold">
-              Essential
-            </span>
+            <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 shrink-0">Essential</span>
           </div>
-
-          <div className="flex items-start justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/60 text-xs">
-            <div>
-              <span className="font-semibold text-foreground">Theme Preference (`theme`)</span>
-              <p className="text-muted-foreground pt-0.5">
-                Remembers whether you selected Dark Mode, Light Mode, or System default.
+          <div className="py-3.5 flex items-baseline justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">
+                Theme preference (<code className="font-mono text-xs text-muted-foreground">theme</code>)
               </p>
+              <p className="text-xs text-muted-foreground">Remembers light, dark, or system appearance.</p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-mono text-2xs font-semibold">
-              Preferences
-            </span>
+            <span className="text-xs font-mono text-muted-foreground shrink-0">Preference</span>
           </div>
-
-          <div className="flex items-start justify-between p-3.5 rounded-2xl bg-muted/30 border border-border/60 text-xs">
-            <div>
-              <span className="font-semibold text-foreground">
-                Local Test Drafts (`oa_draft_*`)
-              </span>
-              <p className="text-muted-foreground pt-0.5">
-                Prevents data loss during accidental browser tab crashes while typing code.
+          <div className="py-3.5 flex items-baseline justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">
+                Local test drafts (<code className="font-mono text-xs text-muted-foreground">oa_draft_*</code>)
               </p>
+              <p className="text-xs text-muted-foreground">Prevents code loss on accidental tab refreshes.</p>
             </div>
-            <span className="px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-mono text-2xs font-semibold">
-              Transient
-            </span>
+            <span className="text-xs font-mono text-muted-foreground shrink-0">Transient</span>
           </div>
         </div>
       </section>
 
-      <section id="infrastructure" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Server className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            6. Sub-processors and Cloud Infrastructure
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          We work exclusively with enterprise cloud partners that maintain SOC 2, ISO 27001, and GDPR compliance certifications:
+      <section id="infrastructure" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          6. Sub-processors and Cloud Infrastructure
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          We partner with infrastructure providers maintaining SOC 2, ISO 27001, and GDPR compliance:
         </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="font-semibold text-foreground text-xs flex items-center justify-between">
-              <span>MongoDB Atlas</span>
-              <span className="text-2xs text-muted-foreground font-mono">Database</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              AES-256 encrypted database cluster hosting user profiles and progress documents.
-            </p>
+        <dl className="divide-y divide-border/50 border-y border-border/50 text-sm">
+          <div className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+            <dt className="sm:col-span-4 font-semibold text-foreground">MongoDB Atlas</dt>
+            <dd className="sm:col-span-8 text-muted-foreground">AES-256 encrypted database storing profiles and progress.</dd>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="font-semibold text-foreground text-xs flex items-center justify-between">
-              <span>Upstash Redis</span>
-              <span className="text-2xs text-muted-foreground font-mono">Edge Memory</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Low-latency rate limiting and temporary token verification cache with automated TTL eviction.
-            </p>
+          <div className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+            <dt className="sm:col-span-4 font-semibold text-foreground">Upstash Redis</dt>
+            <dd className="sm:col-span-8 text-muted-foreground">Rate limiting and short-lived cache with automatic TTL eviction.</dd>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="font-semibold text-foreground text-xs flex items-center justify-between">
-              <span>Resend Inc.</span>
-              <span className="text-2xs text-muted-foreground font-mono">Transactional Email</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Delivers cryptographic OTP security codes and account verification messages.
-            </p>
+          <div className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+            <dt className="sm:col-span-4 font-semibold text-foreground">Resend Inc.</dt>
+            <dd className="sm:col-span-8 text-muted-foreground">Transactional OTP codes and account verification emails.</dd>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <div className="font-semibold text-foreground text-xs flex items-center justify-between">
-              <span>Google & GitHub OAuth</span>
-              <span className="text-2xs text-muted-foreground font-mono">Single Sign-On</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Secure federated authentication protocols preventing credential re-use vulnerabilities.
-            </p>
+          <div className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
+            <dt className="sm:col-span-4 font-semibold text-foreground">Google &amp; GitHub OAuth</dt>
+            <dd className="sm:col-span-8 text-muted-foreground">Federated sign-in without password reuse.</dd>
           </div>
-        </div>
+        </dl>
       </section>
 
-      <section id="security" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Lock className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            7. Encryption and Data Security
-          </h2>
-        </div>
-
-        <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          <p>
-            All network communication between your browser and BigO services is strictly enforced over{' '}
-            <strong>TLS 1.3 encryption</strong> with HTTP Strict Transport Security (HSTS).
-          </p>
-          <p>
-            Databases are encrypted at rest using industry standard <strong>AES-256</strong>. Secrets, environment keys, and signing secrets are managed through isolated vault injection at build time.
-          </p>
-        </div>
-      </section>
-
-      <section id="rights" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-card/60 dark:bg-[#0C101A]/60 border border-border/70 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <UserCheck className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            8. Candidate Rights & Account Deletion
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Regardless of your geographic location, we extend full global privacy protections aligned with GDPR and CCPA standards:
+      <section id="security" className="scroll-mt-28 py-10 space-y-4">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          7. Encryption and Data Security
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          All traffic between your browser and BigO is enforced over <strong className="text-foreground">TLS 1.3</strong> with HTTP Strict Transport Security (HSTS). Databases are encrypted at rest with <strong className="text-foreground">AES-256</strong>, and signing secrets are injected via isolated environment vaults.
         </p>
+      </section>
 
-        <div className="space-y-3 pt-1">
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">
-              Profile Management & Accuracy
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              You can view, manage, and correct your primary account details (name, email address, and OAuth authentication connections) anytime through your candidate profile settings.
+      <section id="rights" className="scroll-mt-28 py-10 space-y-5">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          8. Candidate Rights &amp; Account Deletion
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          We extend global privacy protections aligned with GDPR and CCPA standards:
+        </p>
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-foreground">Profile Management &amp; Accuracy</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              View and update your name, email, and connected OAuth providers anytime from your profile settings.
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">
-              Right to Erasure (&quot;Right to be Forgotten&quot;)
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              You may request complete and permanent deletion of your profile, verified email, practice statistics, and assessment attempts from our active databases by contacting our support team.
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-foreground">Right to Erasure</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Request permanent deletion of your profile, email, practice history, and assessment attempts by contacting our support team.
             </p>
           </div>
         </div>
       </section>
 
-      <section id="contact" className="scroll-mt-28 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-card/80 to-emerald-500/5 border border-border/80 backdrop-blur-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-            <Mail className="size-4" />
-          </div>
-          <h2 className="text-xl font-display font-bold text-foreground">
-            9. Contact & Privacy Inquiries
-          </h2>
-        </div>
-
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          If you have questions, feedback, or wish to exercise your data privacy rights, our engineering and compliance teams are available:
+      <section id="contact" className="scroll-mt-28 pt-10 space-y-4">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-foreground">
+          9. Contact &amp; Privacy Inquiries
+        </h2>
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          For questions, feedback, or privacy requests, reach out directly:
         </p>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center gap-6 pt-1 text-sm">
           <a
             href="mailto:support@bigoprep.tech"
-            className="flex-1 p-4 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 hover:border-emerald-500/40 transition-colors flex items-center gap-3 group"
+            className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
           >
-            <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-              <Mail className="size-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-foreground group-hover:text-emerald-500 transition-colors">
-                Email Privacy Officer
-              </div>
-              <div className="text-2xs text-muted-foreground font-mono">
-                support@bigoprep.tech
-              </div>
-            </div>
+            support@bigoprep.tech
           </a>
-
           <Link
             href="/contact"
-            className="flex-1 p-4 rounded-2xl bg-background/80 dark:bg-black/30 border border-border/70 hover:border-emerald-500/40 transition-colors flex items-center gap-3 group"
+            className="group inline-flex items-center gap-1 font-semibold text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
           >
-            <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-              <ExternalLink className="size-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-foreground group-hover:text-emerald-500 transition-colors">
-                Contact & Feedback Desk
-              </div>
-              <div className="text-2xs text-muted-foreground">Submit directly via platform</div>
-            </div>
+            <span>Open contact page</span>
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
       </section>

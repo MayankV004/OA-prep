@@ -2,26 +2,22 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Mail,
   MessageSquare,
   Bug,
-  Clock,
-  HelpCircle,
-  ChevronDown,
+  Plus,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
   Copy,
   Check,
-  Sparkles,
-  BookOpen,
-  Code2,
 } from 'lucide-react';
 import { Navbar } from '@/components/ui/navbar';
 import { Footer } from '@/components/shell/Footer';
 import { Label } from '@/components/ui/label';
-import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { FeedbackModal } from '@/components/feedback/FeedbackModal';
 import { useToast } from '@/components/ui/toast';
 import { feedbackApi } from '@/lib/api/feedback';
@@ -29,29 +25,29 @@ import { cn } from '@/lib/utils';
 
 const FAQS = [
   {
-    question: 'How fast does the support team respond?',
+    question: 'How fast does support respond?',
     answer:
-      'We typically respond to all support queries and bug reports within 12 to 24 hours. Critical issues regarding OA simulations and code execution are prioritized immediately.',
+      'Usually within 12–24 hours. Issues affecting active OA simulations or code execution are prioritized first.',
   },
   {
-    question: 'How do I submit a bug report or feature request?',
+    question: 'How do I report a bug or request a feature?',
     answer:
-      'You can use the built-in "Report Bug / Feedback" button anywhere in the app, access the dedicated /feedback hub, or submit directly via the form on this page. Up to 5 submissions per day are allowed per user.',
+      'Use the Bug / Feedback dialog anywhere in the app, visit /feedback, or send the form on this page.',
   },
   {
-    question: 'Can I track the status of my submitted feedback?',
+    question: 'Can I track submitted feedback?',
     answer:
-      'Yes! If you are logged in, our engineering team logs and tracks your feedback. High-priority resolutions and feature rollouts are shared in release notes and direct email updates.',
+      'Yes. Signed-in submissions are logged for triage, and shipped fixes appear in release notes and email updates.',
   },
   {
-    question: 'Is BigO free to use for interview preparation?',
+    question: 'Is BigO free for interview prep?',
     answer:
-      'Yes! BigO provides 19 core DSA patterns with 172 variations, comprehensive CS core subject curricula, LeetCode activity tracking, and community practice completely free of charge.',
+      'Yes. All 19 core patterns (172 variations), CS core sheets, and progress tracking are free. Pro adds timed company OA mocks and AI debugging.',
   },
   {
-    question: 'How do I report an issue during an ongoing Mock OA?',
+    question: 'What if an issue happens during a mock OA?',
     answer:
-      'If you encounter a testcase or proctoring error during an active OA, click "Report Issue" in the test runner shell or email us with your submission ID for immediate review.',
+      'Click "Report Issue" in the test runner or email support@bigoprep.tech with your submission ID.',
   },
 ];
 
@@ -88,7 +84,7 @@ export function ContactPageClient() {
 
       setSubmitted(true);
       toast.add('Message sent successfully!', {
-        description: 'We have received your query and our team will get back to you shortly.',
+        description: 'We received your message and will reply shortly.',
         type: 'success',
       });
       setName('');
@@ -106,7 +102,7 @@ export function ContactPageClient() {
     navigator.clipboard.writeText('support@bigoprep.tech');
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
-    toast.add('Email address copied', {
+    toast.add('Email copied', {
       description: 'support@bigoprep.tech copied to clipboard.',
       type: 'info',
     });
@@ -118,65 +114,52 @@ export function ContactPageClient() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col relative selection:bg-primary/20 selection:text-primary">
-      {/* Specular Emerald Top Border Beam */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
-      {/* Ambient Aurora Top Glow */}
-      <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 w-[850px] h-[340px] bg-gradient-to-b from-emerald-500/10 via-amber-500/5 to-transparent blur-3xl opacity-60 dark:opacity-40" />
-
+    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-20 space-y-16 relative z-10">
-        {/* Hero Section */}
-        <div className="text-center space-y-4 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-            <span className="relative flex size-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
-            </span>
-            <span>Candidate & Technical Support</span>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-20">
+        {/* Editorial Header */}
+        <section className="py-10 sm:py-14 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-8 space-y-3">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold tracking-[-0.035em] leading-[1.04] text-foreground">
+              Get in touch.
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-[52ch]">
+              Questions about roadmaps, broken testcases, or mock OA issues reach the team directly.
+            </p>
           </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-black tracking-tight text-foreground">
-            How Can We Help Your{' '}
-            <span className="text-primary">
-              Preparation?
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-normal">
-            Encountered an issue during an OA simulation, spotted a testcase mismatch, or need guidance on curriculum tracks? Reach out directly to our engineering team.
-          </p>
-        </div>
 
-        {/* Quick Contact Action Cards (Spotlight Cards) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1: Direct Email */}
-          <SpotlightCard
-            spotlightColor="rgba(16, 185, 129, 0.15)"
-            className="flex flex-col justify-between space-y-4 p-6 sm:p-7"
-          >
-            <div className="space-y-3">
-              <div className="size-11 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 grid place-items-center shadow-2xs">
-                <Mail className="size-5" />
+          <div className="lg:col-span-4 lg:text-right space-y-1 text-xs font-mono text-muted-foreground">
+            <p>
+              Response time: <span className="text-foreground">12–24 hrs</span>
+            </p>
+            <p>Mon – Sat · 9am – 9pm IST</p>
+          </div>
+        </section>
+
+        {/* 3-Column Hairline Channels */}
+        <section className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border border-b border-border">
+          <div className="py-7 md:pr-8 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <Mail className="size-4" />
+                <span className="text-xs font-mono font-semibold">Email</span>
               </div>
-              <h3 className="text-lg font-display font-bold text-foreground">Direct Email</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Send an email directly to our team. Inquiries are processed promptly with priority response for candidates.
+              <p className="text-sm text-muted-foreground">
+                Direct support for account, billing, or OA questions.
               </p>
             </div>
-            <div className="pt-2 flex items-center justify-between border-t border-border/60">
+            <div className="flex items-center justify-between gap-3">
               <a
                 href="mailto:support@bigoprep.tech"
-                className="text-xs sm:text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1.5"
+                className="text-sm font-semibold text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
               >
                 support@bigoprep.tech
-                <ArrowRight className="size-3.5" />
               </a>
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-                title="Copy email address"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-sunken transition-colors cursor-pointer"
                 aria-label="Copy email address"
               >
                 {copiedEmail ? (
@@ -186,106 +169,89 @@ export function ContactPageClient() {
                 )}
               </button>
             </div>
-          </SpotlightCard>
+          </div>
 
-          {/* Card 2: Submit Feedback */}
-          <SpotlightCard
-            spotlightColor="rgba(245, 158, 11, 0.14)"
-            className="flex flex-col justify-between space-y-4 p-6 sm:p-7"
-          >
-            <div className="space-y-3">
-              <div className="size-11 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 grid place-items-center shadow-2xs">
-                <MessageSquare className="size-5" />
+          <div className="py-7 md:px-8 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <MessageSquare className="size-4" />
+                <span className="text-xs font-mono font-semibold">Feedback</span>
               </div>
-              <h3 className="text-lg font-display font-bold text-foreground">Share Feedback</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Have an idea for a new feature, company pattern, or curriculum addition? We actively build candidate requests.
+              <p className="text-sm text-muted-foreground">
+                Suggest a new pattern, variation, or platform feature.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => openFeedback('feedback')}
-                className="text-xs sm:text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1.5 cursor-pointer"
+                className="group inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               >
-                Open Feedback Dialog
-                <ArrowRight className="size-3.5" />
+                <span>Open feedback dialog</span>
+                <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
               <Link
                 href="/feedback"
-                className="text-2xs font-mono text-muted-foreground hover:text-foreground"
+                className="text-xs font-mono text-muted-foreground hover:text-foreground"
               >
-                Full Hub &rarr;
+                /feedback
               </Link>
             </div>
-          </SpotlightCard>
+          </div>
 
-          {/* Card 3: Report a Bug */}
-          <SpotlightCard
-            spotlightColor="rgba(239, 68, 68, 0.12)"
-            className="flex flex-col justify-between space-y-4 p-6 sm:p-7"
-          >
-            <div className="space-y-3">
-              <div className="size-11 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 grid place-items-center shadow-2xs">
-                <Bug className="size-5" />
+          <div className="py-7 md:pl-8 flex flex-col justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <Bug className="size-4" />
+                <span className="text-xs font-mono font-semibold">Bug report</span>
               </div>
-              <h3 className="text-lg font-display font-bold text-foreground">Report a Bug</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Spotted a code execution mismatch, broken testcase, or UI glitch? Report it for rapid investigation.
+              <p className="text-sm text-muted-foreground">
+                Flag testcase mismatches, runner errors, or UI bugs.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/60">
-              <button
-                type="button"
-                onClick={() => openFeedback('bug')}
-                className="text-xs sm:text-sm font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1.5 cursor-pointer"
-              >
-                Report Technical Issue
-                <ArrowRight className="size-3.5" />
-              </button>
-            </div>
-          </SpotlightCard>
-        </div>
+            <button
+              type="button"
+              onClick={() => openFeedback('bug')}
+              className="group inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors w-fit cursor-pointer"
+            >
+              <span>Report a bug</span>
+              <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+          </div>
+        </section>
 
-        {/* Main Grid: Message Form + FAQs & Live SLA */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Form Side (7 Cols) */}
-          <div className="lg:col-span-7 rounded-3xl border border-border/80 bg-card/70 dark:bg-card/40 backdrop-blur-2xl shadow-e2 p-7 sm:p-9 space-y-6 relative overflow-hidden">
-            {/* Specular Edge Top Light */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-display font-bold text-foreground">Send Us a Message</h2>
-              </div>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                Submit your query below. Our team reviews all candidate submissions continuously.
+        {/* Main Split: Form + Resources/FAQ */}
+        <div className="pt-12 sm:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Form (7 Cols) */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="space-y-1">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                Send a message
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Include page URLs or assessment slugs if reporting an issue.
               </p>
             </div>
 
             {submitted ? (
-              <div className="p-8 sm:p-10 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-center space-y-4">
-                <div className="size-14 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 grid place-items-center mx-auto">
-                  <CheckCircle2 className="size-7 stroke-[2.5]" />
-                </div>
+              <div className="p-8 rounded-2xl border border-emerald-500/30 bg-card space-y-4">
+                <CheckCircle2 className="size-6 text-emerald-500" />
                 <div className="space-y-1">
-                  <h3 className="text-xl font-display font-bold text-foreground">Message Dispatched!</h3>
-                  <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto">
-                    Thank you for reaching out. We have logged your request and our engineering team will respond shortly.
+                  <h3 className="text-lg font-bold text-foreground">Message sent</h3>
+                  <p className="text-sm text-muted-foreground">
+                    We have logged your note and will get back to you shortly.
                   </p>
                 </div>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-surface-elevated hover:bg-muted text-foreground border border-border/80 transition-all cursor-pointer shadow-2xs"
-                  >
-                    Send another message
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="px-5 py-2 rounded-full text-xs font-semibold border border-border text-foreground hover:border-emerald-500/40 transition-colors cursor-pointer"
+                >
+                  Send another
+                </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 {errorMsg && (
                   <div className="p-3.5 rounded-xl bg-destructive/10 text-xs text-destructive border border-destructive/20 flex items-center gap-2">
                     <AlertCircle className="size-4 shrink-0" />
@@ -294,197 +260,159 @@ export function ContactPageClient() {
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="contact-name" className="text-xs font-semibold px-1 text-foreground/90">
-                      Full Name *
+                  <div className="space-y-2">
+                    <Label htmlFor="contact-name" className="text-xs font-medium text-foreground">
+                      Name
                     </Label>
                     <input
                       id="contact-name"
                       required
-                      placeholder="Mayank Verma"
+                      placeholder="Your name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="contact-email" className="text-xs font-semibold px-1 text-foreground/90">
-                      Email Address *
+                  <div className="space-y-2">
+                    <Label htmlFor="contact-email" className="text-xs font-medium text-foreground">
+                      Email
                     </Label>
                     <input
                       id="contact-email"
                       type="email"
                       required
-                      placeholder="you@college.edu"
+                      placeholder="you@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-subject" className="text-xs font-semibold px-1 text-foreground/90">
-                    Subject *
+                <div className="space-y-2">
+                  <Label htmlFor="contact-subject" className="text-xs font-medium text-foreground">
+                    Subject
                   </Label>
                   <input
                     id="contact-subject"
                     required
-                    placeholder="E.g., Question about Company OA Diagnostic Tests"
+                    placeholder="Question about mock OAs or patterns"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-message" className="text-xs font-semibold px-1 text-foreground/90">
-                    Message *
+                <div className="space-y-2">
+                  <Label htmlFor="contact-message" className="text-xs font-medium text-foreground">
+                    Message
                   </Label>
                   <textarea
                     id="contact-message"
                     required
                     rows={5}
-                    placeholder="Please include relevant details, URLs, or assessment slugs if applicable..."
+                    placeholder="How can we help?"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="w-full p-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none"
+                    className="w-full p-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all resize-none"
                   />
                 </div>
 
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full sm:w-auto px-8 py-3 rounded-xl text-xs sm:text-sm font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm hover:shadow-[0_0_20px_rgba(16,185,129,0.35)] border-t border-white/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {loading ? (
-                      <>
-                        <span className="size-3.5 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
-                        <span>Sending message...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Send Message</span>
-                        <ArrowRight className="size-4" />
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="group inline-flex items-center gap-2 whitespace-nowrap h-11 px-6 rounded-full text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-black transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <span className="size-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Send message</span>
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    </>
+                  )}
+                </button>
               </form>
             )}
           </div>
 
-          {/* FAQs & SLA Side (5 Cols) */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* SLA Card */}
-            <div className="p-6 rounded-3xl border border-border/80 bg-card/60 dark:bg-card/30 backdrop-blur-xl space-y-4 shadow-e2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
-                  <Clock className="size-4 text-emerald-500" />
-                  <span>Support Desk Status</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-2xs font-mono font-bold">
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Active
-                </div>
-              </div>
-
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Our support queue is monitored continuously throughout placement cycles. Average resolution time is under 12 hours.
-              </p>
-
-              <div className="pt-3 border-t border-border/60 text-xs space-y-2">
-                <div className="flex justify-between items-center text-muted-foreground">
-                  <span>Support Hours:</span>
-                  <span className="font-semibold text-foreground font-mono">Mon – Sat (9am – 9pm IST)</span>
-                </div>
-                <div className="flex justify-between items-center text-muted-foreground">
-                  <span>Critical OA Escalations:</span>
-                  <span className="font-semibold text-emerald-500 font-mono">24/7 Monitored</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Links Card */}
-            <div className="p-6 rounded-3xl border border-border/80 bg-card/60 dark:bg-card/30 backdrop-blur-xl space-y-3 shadow-e2">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                <Sparkles className="size-3.5 text-amber-500" />
-                Helpful Resources
-              </h4>
-              <ul className="space-y-2 text-xs">
-                <li>
-                  <Link
-                    href="/dsa"
-                    className="flex items-center justify-between p-2 rounded-xl text-foreground hover:bg-muted/50 transition-colors font-medium group"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Code2 className="size-4 text-primary" />
-                      14 Core DSA Patterns
-                    </span>
-                    <ArrowRight className="size-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/oa/free-universal-diagnostic-oa"
-                    className="flex items-center justify-between p-2 rounded-xl text-foreground hover:bg-muted/50 transition-colors font-medium group"
-                  >
-                    <span className="flex items-center gap-2">
-                      <BookOpen className="size-4 text-amber-500" />
-                      Free Diagnostic OA Test
-                    </span>
-                    <ArrowRight className="size-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/pricing"
-                    className="flex items-center justify-between p-2 rounded-xl text-foreground hover:bg-muted/50 transition-colors font-medium group"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="size-4 text-emerald-500" />
-                      BigO Pro & OA Season Pass
-                    </span>
-                    <ArrowRight className="size-3 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </li>
+          {/* Right: Quick Links + Animated FAQ (5 Cols) */}
+          <div className="lg:col-span-5 space-y-10">
+            <div className="space-y-3">
+              <h3 className="text-xs font-mono font-semibold text-muted-foreground">
+                Quick links
+              </h3>
+              <ul className="border-t border-border divide-y divide-border/70">
+                {[
+                  { label: '19 Core DSA Patterns', href: '/dsa' },
+                  { label: 'Free Diagnostic OA', href: '/oa/free-universal-diagnostic-oa' },
+                  { label: 'Pricing & Pro Pass', href: '/pricing' },
+                ].map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="group flex items-center justify-between py-3 text-sm font-medium text-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            {/* FAQ Accordion */}
             <div className="space-y-3">
-              <h3 className="text-base font-display font-bold text-foreground flex items-center gap-2 px-1">
-                <HelpCircle className="size-4 text-emerald-500" />
-                Frequently Asked Questions
+              <h3 className="text-xs font-mono font-semibold text-muted-foreground">
+                Common questions
               </h3>
-
-              <div className="space-y-2.5">
+              <div className="border-t border-border divide-y divide-border/70">
                 {FAQS.map((faq, idx) => {
                   const isOpen = openFaqIndex === idx;
                   return (
-                    <div
-                      key={idx}
-                      className="rounded-2xl border border-border/70 bg-card/60 dark:bg-card/30 overflow-hidden transition-all shadow-2xs"
-                    >
+                    <div key={faq.question}>
                       <button
                         type="button"
                         onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                        className="w-full flex items-center justify-between p-4 text-left text-xs sm:text-sm font-semibold text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
+                        aria-expanded={isOpen}
+                        className="group w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer"
                       >
-                        <span className="pr-2">{faq.question}</span>
-                        <ChevronDown
+                        <span
                           className={cn(
-                            'size-4 text-muted-foreground shrink-0 transition-transform duration-200',
-                            isOpen && 'rotate-180 text-emerald-500'
+                            'text-sm font-semibold transition-colors',
+                            isOpen
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
                           )}
-                        />
+                        >
+                          {faq.question}
+                        </span>
+                        <motion.span
+                          animate={{ rotate: isOpen ? 45 : 0 }}
+                          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                          className="shrink-0 text-muted-foreground"
+                        >
+                          <Plus className="size-4" />
+                        </motion.span>
                       </button>
-                      {isOpen && (
-                        <div className="px-4 pb-4 text-xs text-muted-foreground leading-relaxed border-t border-border/40 pt-3">
-                          {faq.answer}
-                        </div>
-                      )}
+
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                            className="overflow-hidden"
+                          >
+                            <p className="pb-4 text-xs sm:text-sm text-muted-foreground leading-relaxed pr-6">
+                              {faq.answer}
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}
@@ -494,10 +422,8 @@ export function ContactPageClient() {
         </div>
       </main>
 
-      {/* Public Footer */}
       <Footer variant="public" />
 
-      {/* Global Feedback Modal */}
       <FeedbackModal
         open={feedbackModalOpen}
         onOpenChange={setFeedbackModalOpen}
