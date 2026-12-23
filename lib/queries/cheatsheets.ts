@@ -6,7 +6,7 @@ export const cheatsheetQueries = {
   /** Query options for listing all cheat sheets */
   all: (params?: { tag?: string; subjectId?: string }) =>
     queryOptions({
-      queryKey: queryKeys.cheatsheets.all(),
+      queryKey: queryKeys.cheatsheets.all(params),
       queryFn: () => cheatsheetsApi.list(params),
       staleTime: STALE_TIMES.shared,
     }),

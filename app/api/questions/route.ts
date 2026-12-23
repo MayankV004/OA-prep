@@ -50,19 +50,21 @@ export async function GET(req: NextRequest) {
       query.difficulty = difficulty;
     }
 
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
     // Company filter
     if (company) {
-      query.companyTags = { $regex: new RegExp(`^${company}$`, 'i') };
+      query.companyTags = { $regex: new RegExp(`^${escapeRegex(company)}$`, 'i') };
     }
 
     // Tag filter
     if (tag) {
-      query.tags = { $regex: new RegExp(`^${tag}$`, 'i') };
+      query.tags = { $regex: new RegExp(`^${escapeRegex(tag)}$`, 'i') };
     }
 
     // Search query
     if (q && q.trim()) {
-      const safeQ = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const safeQ = escapeRegex(q.trim());
       query.$and = query.$and || [];
       query.$and.push({
         $or: [

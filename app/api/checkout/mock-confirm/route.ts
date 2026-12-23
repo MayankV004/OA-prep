@@ -26,7 +26,21 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const plan = searchParams.get('plan') as CheckoutPlanKey | null;
   const targetUserId = searchParams.get('userId');
-  const returnTo = searchParams.get('returnTo') || '/dashboard?payment=success';
+  const rawReturnTo = searchParams.get('returnTo') || '/dashboard?payment=success';
+  const reqOrigin = new URL(req.url).origin;
+  let returnTo = '/dashboard?payment=success';
+  if (rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//')) {
+    returnTo = rawReturnTo;
+  } else {
+    try {
+      const parsed = new URL(rawReturnTo);
+      if (parsed.origin === reqOrigin) {
+        returnTo = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    } catch {
+      // keep default
+    }
+  }
 
   if (!plan || !targetUserId || !PLANS[plan]) {
     return NextResponse.redirect(new URL('/pricing?error=invalid_mock_request', req.url));

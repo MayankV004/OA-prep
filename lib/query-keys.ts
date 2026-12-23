@@ -19,7 +19,10 @@ export const queryKeys = {
 
   // ── Cheatsheets ───────────────────────────────────────────────────────────
   cheatsheets: {
-    all: () => ['cheatsheets'] as const,
+    all: (params?: { tag?: string; subjectId?: string }) =>
+      params && Object.values(params).some((v) => v != null)
+        ? (['cheatsheets', params] as const)
+        : (['cheatsheets'] as const),
     detail: (slug: string) => ['cheatsheets', slug] as const,
   },
 

@@ -104,10 +104,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid Cashfree webhook signature' }, { status: 400 });
   }
 
-  // Prevent replay attacks: Reject webhooks older than 10 minutes
+  // Prevent replay attacks: Reject webhooks with invalid or expired timestamps (>10 minutes)
   const rawTs = Number(timestamp);
   const tsMs = rawTs < 1e11 ? rawTs * 1000 : rawTs;
-  if (!isNaN(tsMs) && Math.abs(Date.now() - tsMs) > 10 * 60 * 1000) {
+  if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > 10 * 60 * 1000) {
     return NextResponse.json({ error: 'Webhook timestamp expired' }, { status: 400 });
   }
 
@@ -189,7 +189,13 @@ export async function POST(req: NextRequest) {
       if (merchantSubscriptionId) {
         await Subscription.findOneAndUpdate(
           { subscriptionId: merchantSubscriptionId },
-          { $set: { status: 'active', metadata: { lastPaymentId: data.cf_payment_id || data.payment_id, lastPaymentAt: event.event_time } } }
+          {
+            $set: {
+              status: 'active',
+              'metadata.lastPaymentId': data.cf_payment_id || data.payment_id,
+              'metadata.lastPaymentAt': event.event_time,
+            },
+          }
         );
       }
     } else if (type === 'SUBSCRIPTION_PAYMENT_FAILED') {
