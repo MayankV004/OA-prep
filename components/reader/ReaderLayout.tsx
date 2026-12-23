@@ -5,13 +5,9 @@ import Link from 'next/link';
 import { ArrowLeft, Clock, Calendar, BookOpen, Share2, Check, ChevronRight, ChevronLeft, AlignLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { MarkdownView } from '@/components/markdown/View';
+import { MarkdownView, extractMarkdownHeadings, type MarkdownHeading } from '@/components/markdown/View';
 
-export interface TocHeading {
-  id: string;
-  title: string;
-  level: number;
-}
+export type TocHeading = MarkdownHeading;
 
 interface ReaderNavigationItem {
   title: string;
@@ -55,35 +51,11 @@ export function ReaderLayout({
     return { wordCount: words, readTimeMinutes: minutes };
   }, [content]);
 
-  // 2. Extract Table of Contents from markdown content with unique IDs
-  const tocHeadings: TocHeading[] = useMemo(() => {
-    if (!content) return [];
-    const lines = content.split('\n');
-    const headings: TocHeading[] = [];
-    const idCounts = new Map<string, number>();
-
-    for (const line of lines) {
-      const match = line.match(/^(#{2,3})\s+(.+)$/);
-      if (match) {
-        const level = match[1].length;
-        const rawTitle = match[2].replace(/[*_~`]/g, '').trim();
-        let baseId = rawTitle
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)/g, '');
-        if (!baseId) baseId = 'section';
-
-        const count = idCounts.get(baseId) || 0;
-        const uniqueId = count === 0 ? baseId : `${baseId}-${count}`;
-        idCounts.set(baseId, count + 1);
-
-        if (rawTitle) {
-          headings.push({ id: uniqueId, title: rawTitle, level });
-        }
-      }
-    }
-    return headings;
-  }, [content]);
+  // 2. Extract Table of Contents from markdown (skips fenced code blocks, matches View IDs)
+  const tocHeadings: TocHeading[] = useMemo(
+    () => extractMarkdownHeadings(content),
+    [content]
+  );
 
   // 3. Scroll progress & Scroll-spy active heading detection
   useEffect(() => {

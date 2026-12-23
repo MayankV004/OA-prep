@@ -28,9 +28,9 @@ function Topbar({ onSearch }: { onSearch: () => void }) {
   return (
     <header
       className={cn(
-        'surface-blur sticky top-0 z-20 flex h-14 items-center justify-between gap-3 px-4 lg:px-6 border-b border-border/60',
-        'transition-all duration-200 ease-out-quart',
-        scrolled && 'shadow-e2 bg-background/80 backdrop-blur-md'
+        'sticky top-0 z-20 flex h-14 items-center justify-between gap-3 px-4 lg:px-6 border-b border-border/70 bg-background/90 backdrop-blur-md',
+        'transition-colors duration-200 ease-out-quart',
+        scrolled && 'border-border bg-background/95'
       )}
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">

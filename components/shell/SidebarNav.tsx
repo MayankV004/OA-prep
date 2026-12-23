@@ -17,8 +17,8 @@ import { oaQueries } from '@/lib/queries/oa';
 import { isNavItemActive, type NavItem, type NavSection } from './nav';
 
 /**
- * Navigation list. The active state is a shared `layoutId` pill, so moving
- * between routes slides the highlight rather than snapping it.
+ * Navigation list. The active route is marked with a 2px sliding emerald left
+ * bar (`layoutId`), so moving between pages glides smoothly along the rail.
  */
 function SidebarNav({
   sections,
@@ -35,22 +35,17 @@ function SidebarNav({
 
   return (
     <nav className="flex flex-col gap-5" aria-label="Main">
-      {sections.map((section) => (
+      {sections.map((section, idx) => (
         <div key={section.label} className="flex flex-col gap-1">
-          {/* The label collapses to a hairline rather than disappearing abruptly. */}
-          <p
-            className={cn(
-              'px-3 text-2xs font-semibold uppercase tracking-[0.1em]',
-              'text-white/60 dark:text-emerald-400/80',
-              'transition-all duration-200 ease-out-quart',
-              collapsed
-                ? 'h-0 overflow-hidden opacity-0'
-                : 'h-4 opacity-100'
-            )}
-            aria-hidden={collapsed}
-          >
-            {section.label}
-          </p>
+          {collapsed ? (
+            idx > 0 ? (
+              <div className="mx-auto my-1 h-px w-6 bg-border" aria-hidden />
+            ) : null
+          ) : (
+            <p className="px-2.5 pb-0.5 text-[11px] font-mono text-muted-foreground/80">
+              {section.label}
+            </p>
+          )}
 
           <ul className="flex flex-col gap-0.5">
             {section.items.map((item) => (
@@ -115,19 +110,20 @@ function SidebarNavLink({
       onMouseEnter={handleMouseEnter}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group relative flex h-9 items-center rounded-lg px-3 text-sm font-medium outline-none',
+        'group relative flex h-9 items-center rounded-md px-2.5 text-[13px] font-medium outline-none',
         'transition-colors duration-150 ease-out-quart',
+        'focus-visible:ring-2 focus-visible:ring-emerald-500/50',
         collapsed && 'justify-center px-0',
         active
-          ? 'text-white font-bold dark:text-emerald-300'
-          : 'text-white/75 hover:bg-white/10 hover:text-white dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
+          ? 'text-foreground font-semibold bg-surface-sunken/70'
+          : 'text-muted-foreground hover:bg-surface-sunken/50 hover:text-foreground'
       )}
     >
       {active ? (
         <motion.span
           layoutId={layoutId}
-          className="absolute inset-0 rounded-xl bg-white/15 border border-white/25 shadow-xs dark:bg-emerald-500/20 dark:border-emerald-500/35 dark:shadow-[0_0_18px_rgba(16,185,129,0.3)] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent"
-          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          className="absolute left-0 inset-y-1.5 w-[2px] rounded-full bg-emerald-500"
+          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
           aria-hidden
         />
       ) : null}
@@ -136,8 +132,8 @@ function SidebarNavLink({
         className={cn(
           'relative z-10 size-4 shrink-0 transition-colors',
           active
-            ? 'text-white dark:text-emerald-300'
-            : 'text-white/70 group-hover:text-white dark:text-zinc-400 dark:group-hover:text-white'
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : 'text-muted-foreground group-hover:text-foreground'
         )}
       />
 

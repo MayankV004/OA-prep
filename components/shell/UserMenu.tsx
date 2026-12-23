@@ -89,7 +89,7 @@ export function UserMenu({
           className={cn(
             'group relative flex items-center gap-2.5 rounded-full p-1 text-left outline-none transition-colors cursor-pointer',
             'focus-visible:ring-2 focus-visible:ring-emerald-500/50',
-            collapsed ? 'size-9 justify-center hover:bg-surface-sunken' : 'w-full rounded-lg px-2.5 py-1.5 hover:bg-white/10 dark:hover:bg-surface-sunken'
+            collapsed ? 'size-9 justify-center hover:bg-surface-sunken' : 'w-full rounded-md px-2 py-1.5 hover:bg-surface-sunken'
           )}
         >
           {hasGoogleImage ? (
@@ -112,21 +112,21 @@ export function UserMenu({
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 truncate text-xs font-semibold text-white dark:text-foreground">
+                <span className="flex items-center gap-1.5 truncate text-xs font-semibold text-foreground">
                   <span className="truncate">{name}</span>
                   {isPro && (
-                    <span className="text-[10px] font-mono text-emerald-300 dark:text-emerald-400">
+                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
                       Pro
                     </span>
                   )}
                 </span>
                 {email && (
-                  <span className="block truncate text-[11px] text-white/70 dark:text-muted-foreground font-mono">
+                  <span className="block truncate text-[11px] text-muted-foreground font-mono">
                     {email}
                   </span>
                 )}
               </span>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-white/70 dark:text-muted-foreground" aria-hidden />
+              <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </>
           )}
         </DropdownMenuTrigger>

@@ -1,11 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Loader2 } from 'lucide-react';
-import { Check } from '@/components/animate-ui/icons/check';
-import { ArrowRight } from '@/components/animate-ui/icons/arrow-right';
-import { Sparkles } from '@/components/animate-ui/icons/sparkles';
-import { Button } from '@/components/ui/button';
+import { ArrowUpRight, Check, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { PlanPricingDetail, CheckoutPlanKey, PaymentCurrency } from '@/lib/payments/types';
 
@@ -17,6 +13,7 @@ interface PricingCardProps {
   discountedPrice?: number;
   currency: PaymentCurrency;
   promoCodeLabel?: string;
+  savingsPct?: number;
   onSelect: (planId: CheckoutPlanKey) => void;
 }
 
@@ -28,143 +25,152 @@ export function PricingCard({
   discountedPrice,
   currency,
   promoCodeLabel,
+  savingsPct,
   onSelect,
 }: PricingCardProps) {
   const isOneTime = plan.period === '75_days';
+  const isAnnual = plan.period === 'year';
   const basePrice = currency === 'INR' ? plan.priceInr : plan.priceUsd;
   const symbol = currency === 'INR' ? '₹' : '$';
   const hasDiscount = discountedPrice !== undefined && discountedPrice < basePrice;
+  const displayPrice = hasDiscount ? discountedPrice : basePrice;
+
+  const formattedBase = basePrice.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US');
+  const formattedDisplay = displayPrice.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US');
+
+  const monthlyEquivalent = isAnnual
+    ? currency === 'INR'
+      ? Math.round(displayPrice / 12).toLocaleString('en-IN')
+      : (displayPrice / 12).toFixed(2)
+    : null;
+
+  // Replace hardcoded "$7.40/mo" copy when displaying INR or live-adjusted prices
+  const cleanDescription = isAnnual
+    ? 'Full-year access for campus and off-campus recruitment cycles.'
+    : plan.description;
+
+  const statusTag = promoCodeLabel
+    ? `${promoCodeLabel} applied`
+    : isPopular
+      ? savingsPct && savingsPct > 0
+        ? `Save ${savingsPct}%`
+        : 'Recommended'
+      : isOneTime
+        ? 'One-time'
+        : null;
 
   return (
     <div
       className={cn(
-        'relative flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-all duration-300 backdrop-blur-2xl shadow-e2 group',
-        isPopular
-          ? 'border-2 border-emerald-500/80 dark:border-emerald-500/60 bg-card/90 dark:bg-surface-elevated/80 shadow-[0_0_40px_rgba(16,185,129,0.16)] ring-1 ring-emerald-500/30 hover:shadow-[0_0_50px_rgba(16,185,129,0.25)] hover:-translate-y-1'
-          : 'border border-border/80 bg-card/60 dark:bg-card/40 hover:border-emerald-500/40 hover:shadow-e4 hover:-translate-y-1'
+        'relative flex flex-col justify-between p-6 sm:p-8 lg:px-9 lg:py-10 transition-colors',
+        isPopular && 'bg-surface-sunken/35 border-t-2 border-t-emerald-500 lg:-mt-px'
       )}
     >
-      {/* Specular Edge Top Light */}
-      <div
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent rounded-t-3xl',
-          isPopular
-            ? 'via-emerald-400 opacity-80'
-            : 'via-white/20 dark:via-white/10 opacity-60'
-        )}
-      />
-
-      {/* Top badges */}
-      {promoCodeLabel ? (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1 text-2xs font-mono font-black text-black ring-4 ring-background shadow-lg uppercase tracking-wider whitespace-nowrap">
-            <Sparkles size={12} animateOnView className="fill-black text-black" />
-            {promoCodeLabel} APPLIED
-          </span>
-        </div>
-      ) : plan.badge ? (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-2xs font-mono font-black ring-4 ring-background shadow-lg uppercase tracking-wider whitespace-nowrap',
-              isPopular
-                ? 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-zinc-950 shadow-emerald-500/25'
-                : 'bg-zinc-800 text-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 border border-zinc-700/80 shadow-md'
-            )}
-          >
-            {plan.badge}
-          </span>
-        </div>
-      ) : null}
-
       <div>
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-display font-black tracking-tight text-foreground">
-            {plan.name}
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+            {isOneTime ? 'OA Season Pass' : isAnnual ? 'BigO Pro · Annual' : 'BigO Pro · Monthly'}
           </h3>
-        </div>
-
-        <p className="mt-2 text-xs sm:text-sm text-muted-foreground min-h-[40px] leading-relaxed">
-          {plan.description}
-        </p>
-
-        {/* Pricing display */}
-        <div className="mt-6 flex items-baseline gap-2">
-          {hasDiscount ? (
-            <>
-              <span className="text-4xl sm:text-5xl font-display font-black tracking-tight text-emerald-500">
-                 {symbol}{discountedPrice}
-              </span>
-              <span className="text-lg line-through text-muted-foreground font-semibold">
-                 {symbol}{basePrice}
-              </span>
-            </>
-          ) : (
-            <span className="text-4xl sm:text-5xl font-display font-black tracking-tight text-foreground">
-               {symbol}{basePrice}
+          {statusTag && (
+            <span
+              className={cn(
+                'shrink-0 text-[11px] font-mono',
+                promoCodeLabel || isPopular
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-muted-foreground'
+              )}
+            >
+              {statusTag}
             </span>
           )}
-          <span className="text-xs sm:text-sm font-medium text-muted-foreground font-mono">
-            {isOneTime ? '/ 75-day pass' : plan.period === 'year' ? '/ year' : '/ month'}
-          </span>
         </div>
 
-        {plan.period === 'year' && !hasDiscount && (
-          <p className="mt-1.5 text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-             Equivalent to only {symbol}{currency === 'INR' ? Math.round(plan.priceInr / 12) : '~7.40'} / month
-          </p>
-        )}
+        <p className="mt-2.5 text-sm text-muted-foreground leading-relaxed min-h-[42px]">
+          {cleanDescription}
+        </p>
 
-        {/* Feature list */}
-        <div className="mt-8 space-y-3.5 border-t border-border/60 pt-6">
-          <p className="text-2xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-            Included Capabilities
+        {/* Price readout */}
+        <div className="mt-7 pb-6 border-b border-border/70">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span
+              className={cn(
+                'font-display text-4xl sm:text-5xl font-bold tracking-[-0.04em] leading-none tabular-nums',
+                hasDiscount ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
+              )}
+            >
+              {symbol}
+              {formattedDisplay}
+            </span>
+            {hasDiscount && (
+              <span className="text-base line-through text-muted-foreground tabular-nums">
+                {symbol}
+                {formattedBase}
+              </span>
+            )}
+            <span className="text-xs font-mono text-muted-foreground">
+              {isOneTime ? '/ 75 days' : isAnnual ? '/ year' : '/ month'}
+            </span>
+          </div>
+
+          <p className="mt-2 text-xs font-mono text-muted-foreground tabular-nums min-h-[16px]">
+            {monthlyEquivalent
+              ? `${symbol}${monthlyEquivalent} / month equivalent`
+              : isOneTime
+                ? 'No recurring charge'
+                : 'Cancel anytime'}
           </p>
-          <ul className="space-y-3 text-xs sm:text-sm">
-            {plan.features
-              .filter((feature) => !/credit/i.test(feature))
-              .map((feature, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <div className="size-4.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 grid place-items-center shrink-0 mt-0.5 shadow-2xs">
-                    <Check size={11} animateOnView className="stroke-[3]" />
-                  </div>
-                  <span className="text-foreground/90 font-normal leading-snug">{feature}</span>
-                </li>
-              ))}
-          </ul>
         </div>
+
+        {/* Capabilities */}
+        <ul className="mt-6 space-y-3 text-sm">
+          {plan.features
+            .filter((feature) => !/credit/i.test(feature))
+            .map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5">
+                <Check
+                  className={cn(
+                    'size-4 shrink-0 mt-0.5',
+                    isPopular
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  )}
+                />
+                <span className="text-foreground/90 leading-snug">{feature}</span>
+              </li>
+            ))}
+        </ul>
       </div>
 
-      <div className="mt-8 pt-4">
+      <div className="mt-9 pt-2">
         {isCurrentPlan ? (
-          <Button
-            variant="outline"
+          <button
+            type="button"
             disabled
-            className="w-full h-11 rounded-xl border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 font-bold"
+            className="w-full h-10 px-4 rounded-full border border-emerald-500/40 text-xs font-mono font-medium text-emerald-600 dark:text-emerald-400 cursor-default"
           >
-            Current Active Plan
-          </Button>
+            Current plan
+          </button>
         ) : (
           <button
             type="button"
             onClick={() => onSelect(plan.id)}
             disabled={isLoading}
             className={cn(
-              'w-full h-11 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2',
+              'group w-full h-10 px-4 rounded-full text-xs font-semibold transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center justify-center gap-1.5',
               isPopular
-                ? 'bg-primary text-primary-foreground hover:bg-primary-hover shadow-[0_0_20px_rgba(16,185,129,0.3)] border-t border-white/20'
-                : 'bg-surface-elevated hover:bg-muted text-foreground border border-border/80 shadow-2xs'
+                ? 'bg-emerald-500 text-black hover:bg-emerald-400'
+                : 'border border-border text-foreground hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400'
             )}
           >
             {isLoading ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
-                <span>Redirecting to Checkout...</span>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Redirecting...</span>
               </>
             ) : (
               <>
-                <span>{isOneTime ? 'Get OA Season Pass' : 'Upgrade to Pro'}</span>
-                <ArrowRight size={16} animateOnHover />
+                <span>{isOneTime ? 'Get season pass' : 'Upgrade to Pro'}</span>
+                <ArrowUpRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </>
             )}
           </button>

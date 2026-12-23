@@ -666,3 +666,37 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
 }
+
+/* ─── Shiki dual-theme & copy-safe line numbers ─── */
+.shiki-dual .shiki,
+.shiki-dual .shiki span {
+  background-color: transparent !important;
+}
+
+.dark .shiki-dual .shiki,
+.dark .shiki-dual .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+}
+
+.shiki-linenos code {
+  counter-reset: shiki-line;
+}
+
+.shiki-linenos code > .line::before {
+  counter-increment: shiki-line;
+  content: counter(shiki-line);
+  display: inline-block;
+  width: 2rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: rgba(161, 161, 170, 0.4);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.shiki-wrap pre,
+.shiki-wrap code {
+  white-space: pre-wrap !important;
+  word-break: break-word;
+}
