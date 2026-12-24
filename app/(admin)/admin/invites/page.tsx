@@ -3,17 +3,10 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { Mail, Plus, ShieldCheck, User } from 'lucide-react';
-
+import { Mail, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-import { PageHeading, Text } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api/client';
@@ -33,17 +26,6 @@ interface Invite {
 
 const STATUS_TABS = ['pending', 'accepted', 'revoked'] as const;
 
-/** Status is never colour-only — the word is always in the badge. */
-const STATUS_BADGE: Record<string, string> = {
-  pending: 'bg-warning-muted text-warning',
-  accepted: 'bg-success-muted text-success',
-  revoked: 'bg-danger-muted text-destructive',
-  expired: 'bg-muted text-text-muted',
-};
-
-const SELECT_CLASS =
-  'h-11 w-full appearance-none rounded-lg bg-surface-sunken px-3 text-sm text-foreground outline-none transition-shadow focus-visible:shadow-glow';
-
 function relative(iso: string | undefined) {
   if (!iso) return '—';
   try {
@@ -52,6 +34,12 @@ function relative(iso: string | undefined) {
     return '—';
   }
 }
+
+const fieldClassName =
+  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
+
+const labelClassName =
+  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
 export default function AdminInvitesPage() {
   const queryClient = useQueryClient();
@@ -65,15 +53,8 @@ export default function AdminInvitesPage() {
   const [composeOpen, setComposeOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<Invite | null>(null);
 
-  const { data, isLoading, error } = useQuery(
-    adminQueries.invites<unknown>(statusFilter)
-  );
+  const { data, isLoading, error } = useQuery(adminQueries.invites<unknown>(statusFilter));
 
-  // BUGFIX: GET /api/admin/invites responds with a bare array (`return invites;`),
-  // not `{ data: [...] }`. The previous `data?.data ?? []` read therefore always
-  // resolved to an empty list and the table rendered blank. Read the array
-  // directly, but keep the envelope fallback so a later backend change to
-  // `{ data: [...] }` does not break this page again.
   const invites = useMemo<Invite[]>(
     () =>
       Array.isArray(data)
@@ -93,78 +74,68 @@ export default function AdminInvitesPage() {
     );
   }, [invites, search]);
 
-  const resetCompose = () => {
-    setEmail('');
-    setName('');
-  };
-
-  const sendInvite = useMutation({
-    mutationFn: () =>
-      adminApi.createInvite<Invite>({ email, name: name || undefined, role }),
-    onSuccess: (invite: Invite) => {
-      toast.add('Invite sent', {
-        description: `${invite?.email ?? email} can now accept the invitation.`,
-        type: 'success',
-      });
-      resetCompose();
-      setComposeOpen(false);
+  const inviteMutation = useMutation({
+    mutationFn: () => adminApi.createInvite({ email, name: name || undefined, role }),
+    onSuccess: () => {
+      toast.add('Invite sent', { description: `Emailed ${email}.`, type: 'success' });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
+      setEmail('');
+      setName('');
+      setRole('user');
+      setComposeOpen(false);
     },
-    onError: (e: unknown) => {
-      toast.add("Couldn't send invite", {
-        description: e instanceof Error ? e.message : 'Unexpected error.',
+    onError: (err: unknown) => {
+      toast.add('Could not send invite', {
+        description: err instanceof ApiError ? err.message : 'Please try again.',
         type: 'error',
       });
     },
   });
 
-  // TODO: backend — DELETE /api/admin/invites/[id] is not implemented; revoke currently 404s
-  const revoke = useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await adminApi.revokeInvite(id);
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 404) {
-          throw new Error('Revoke endpoint not found (404). This action is not available yet.');
-        }
-        throw err;
-      }
+  const resendMutation = useMutation({
+    mutationFn: (id: string) => adminApi.resendInvite(id),
+    onSuccess: () => {
+      toast.add('Invite resent with a fresh link', { type: 'success' });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
     },
+    onError: (err: unknown) => {
+      toast.add('Could not resend invite', {
+        description: err instanceof Error ? err.message : undefined,
+        type: 'error',
+      });
+    },
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => adminApi.revokeInvite(id),
     onSuccess: () => {
       toast.add('Invite revoked', { type: 'success' });
-      setRevokeTarget(null);
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
+      setRevokeTarget(null);
     },
-    onError: (e: unknown) => {
-      toast.add("Couldn't revoke invite", {
-        description: e instanceof Error ? e.message : 'Unexpected error.',
+    onError: (err: unknown) => {
+      toast.add('Could not revoke invite', {
+        description: err instanceof Error ? err.message : undefined,
         type: 'error',
       });
     },
   });
 
-  // TODO: backend — bulk endpoint would replace this client-side loop
-  const bulkRevoke = useMutation({
+  const bulkRevokeMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(
-        ids.map((id) => adminApi.revokeInvite(id))
-      );
-      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-      return { succeeded, failed: results.length - succeeded };
+      const results = await Promise.allSettled(ids.map((id) => adminApi.revokeInvite(id)));
+      return {
+        succeeded: results.filter((r) => r.status === 'fulfilled').length,
+        failed: results.filter((r) => r.status === 'rejected').length,
+      };
     },
     onSuccess: ({ succeeded, failed }) => {
-      toast.add(`${succeeded} succeeded, ${failed} failed`, {
-        description: failed
-          ? 'Revoke is not implemented on the backend yet, so these requests 404.'
-          : undefined,
-        type: failed ? 'error' : 'success',
-      });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.invites() });
-    },
-    onError: (e: unknown) => {
-      toast.add('Bulk revoke failed', {
-        description: e instanceof Error ? e.message : 'Unexpected error.',
-        type: 'error',
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
+      toast.add(`${succeeded} revoked${failed ? `, ${failed} failed` : ''}`, {
+        type: failed ? 'error' : 'success',
       });
     },
   });
@@ -172,34 +143,31 @@ export default function AdminInvitesPage() {
   const columns: Column<Invite>[] = [
     {
       id: 'email',
-      header: 'Email',
+      header: 'Recipient',
       primary: true,
       sortValue: (row) => row.email,
       cell: (row) => (
         <div className="min-w-0">
-          <Text size="compact" tone="primary" weight="medium" className="truncate">
-            {row.email}
-          </Text>
-          {row.name ? (
-            <Text size="caption" tone="muted" className="truncate">
-              {row.name}
-            </Text>
-          ) : null}
+          <span className="text-xs font-semibold text-foreground block truncate">{row.email}</span>
+          {row.name && (
+            <span className="text-[11px] text-muted-foreground block truncate">{row.name}</span>
+          )}
         </div>
       ),
     },
     {
       id: 'role',
       header: 'Role',
-      hideBelow: 'lg',
       sortValue: (row) => row.role,
       cell: (row) => (
-        <span className="inline-flex items-center gap-1.5 text-xs capitalize text-text-secondary">
-          {row.role === 'admin' ? (
-            <ShieldCheck className="size-3.5 text-primary" aria-hidden />
-          ) : (
-            <User className="size-3.5 text-text-muted" aria-hidden />
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.role === 'admin'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-muted-foreground'
           )}
+        >
           {row.role}
         </span>
       ),
@@ -209,51 +177,89 @@ export default function AdminInvitesPage() {
       header: 'Status',
       sortValue: (row) => row.status,
       cell: (row) => (
-        <Badge
-          variant="secondary"
-          className={cn('capitalize', STATUS_BADGE[row.status] ?? 'bg-muted text-text-muted')}
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.status === 'accepted'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : row.status === 'revoked'
+                ? 'text-rose-500'
+                : 'text-amber-600 dark:text-amber-400'
+          )}
         >
           {row.status}
-        </Badge>
+        </span>
       ),
     },
     {
       id: 'sentAt',
       header: 'Sent',
       hideBelow: 'md',
-      sortValue: (row) => row.sentAt ?? null,
+      sortValue: (row) => row.sentAt,
       cell: (row) => (
-        <Text size="caption" tone="muted" numeric>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {relative(row.sentAt)}
-        </Text>
+        </span>
       ),
     },
     {
       id: 'expiresAt',
       header: 'Expires',
       hideBelow: 'lg',
-      sortValue: (row) => row.expiresAt ?? null,
+      sortValue: (row) => row.expiresAt,
       cell: (row) => (
-        <Text size="caption" tone="muted" numeric>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {relative(row.expiresAt)}
-        </Text>
+        </span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Access"
-        title="Invites"
-        description="Send invitations and keep track of who has accepted."
-        actions={
-          <Button onClick={() => setComposeOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            New invite
-          </Button>
-        }
-      />
+    <div className="w-full pb-20 space-y-6">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Invites
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Send email invitations, resend fresh tokens, or revoke pending links individually or in bulk.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setComposeOpen(true)}
+          className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+        >
+          <Plus className="size-3.5" />
+          <span>Invite User</span>
+        </button>
+      </header>
+
+      <nav className="flex items-center gap-6 border-b border-border">
+        {STATUS_TABS.map((status) => {
+          const isActive = statusFilter === status;
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={cn(
+                'relative pb-3 text-xs font-medium capitalize transition-colors cursor-pointer',
+                isActive
+                  ? 'text-foreground font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {status}
+              {isActive && (
+                <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       <DataTable
         data={rows}
@@ -263,152 +269,139 @@ export default function AdminInvitesPage() {
         error={error}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search email, name or role…"
+        searchPlaceholder="Search invites by email or name…"
+        exportFilename={`admin-invites-${statusFilter}`}
         emptyTitle={`No ${statusFilter} invites`}
-        emptyDescription="Invitations you send will show up here with their status."
+        emptyDescription="Send an invitation link to onboard a user or admin."
         emptyIcon={Mail}
-        emptyAction={
-          <Button onClick={() => setComposeOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            Send an invite
-          </Button>
-        }
-        filters={
-          <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(String(value))}>
-            <TabsList>
-              {STATUS_TABS.map((s) => (
-                <TabsTab key={s} value={s} className="capitalize">
-                  {s}
-                </TabsTab>
-              ))}
-            </TabsList>
-          </Tabs>
+        bulkActions={
+          statusFilter === 'pending'
+            ? (ids, clear) => (
+                <button
+                  type="button"
+                  disabled={bulkRevokeMutation.isPending}
+                  onClick={() => bulkRevokeMutation.mutate(ids, { onSuccess: clear })}
+                  className="h-7 px-3 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Revoke Selected
+                </button>
+              )
+            : undefined
         }
         rowActions={(row) =>
           row.status === 'pending' ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-11 md:h-8"
-              onClick={() => setRevokeTarget(row)}
-            >
-              Revoke
-            </Button>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                title="Resend invite"
+                aria-label={`Resend invite to ${row.email}`}
+                disabled={resendMutation.isPending}
+                onClick={() => resendMutation.mutate(row._id)}
+                className="size-8 rounded-md text-muted-foreground hover:text-emerald-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <RotateCw className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Revoke invite"
+                aria-label={`Revoke invite for ${row.email}`}
+                onClick={() => setRevokeTarget(row)}
+                className="size-8 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
           ) : null
         }
-        bulkActions={(ids, clear) => (
-          <Button
-            variant="destructive"
-            size="sm"
-            loading={bulkRevoke.isPending}
-            onClick={() => bulkRevoke.mutate(ids, { onSettled: clear })}
-          >
-            Revoke {ids.length}
-          </Button>
-        )}
         pageSize={15}
       />
 
       <SlideOver
         open={composeOpen}
-        onOpenChange={(open) => {
-          setComposeOpen(open);
-          if (!open) resetCompose();
-        }}
-        title="Send an invite"
-        description="They will get an email with a link to create their account."
+        onOpenChange={setComposeOpen}
+        title="Send Invite"
+        description="A single-use onboarding link will be emailed to the recipient."
+        width="md"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setComposeOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => sendInvite.mutate()}
-              loading={sendInvite.isPending}
-              disabled={!email}
+            <button
+              type="button"
+              onClick={() => setComposeOpen(false)}
+              className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              Send invite
-            </Button>
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={inviteMutation.isPending || !email.trim()}
+              onClick={() => inviteMutation.mutate()}
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+            >
+              {inviteMutation.isPending ? 'Sending...' : 'Send Invite'}
+            </button>
           </>
         }
       >
         <form
-          className="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
-            if (email) sendInvite.mutate();
+            inviteMutation.mutate();
           }}
+          className="space-y-4"
         >
-          <div className="space-y-2">
-            <Label htmlFor="invite-email">Email address</Label>
-            <Input
+          <div className="space-y-1.5">
+            <label htmlFor="invite-email" className={labelClassName}>
+              Email Address *
+            </label>
+            <input
               id="invite-email"
               type="email"
-              autoComplete="off"
-              placeholder="person@company.com"
+              required
+              placeholder="candidate@college.edu"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-11"
+              className={fieldClassName}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="invite-name">Name</Label>
-            <Input
+          <div className="space-y-1.5">
+            <label htmlFor="invite-name" className={labelClassName}>
+              Name (Optional)
+            </label>
+            <input
               id="invite-name"
-              placeholder="Optional"
+              placeholder="Ada Lovelace"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-11"
+              className={fieldClassName}
             />
-            <Text size="caption" tone="muted">
-              Used to personalise the invitation email.
-            </Text>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="invite-role">Role</Label>
+          <div className="space-y-1.5">
+            <label htmlFor="invite-role" className={labelClassName}>
+              Role
+            </label>
             <select
               id="invite-role"
               value={role}
               onChange={(e) => setRole(e.target.value as 'user' | 'admin')}
-              className={SELECT_CLASS}
+              className={`${fieldClassName} cursor-pointer`}
             >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
+              <option value="user">Candidate (User)</option>
+              <option value="admin">Administrator</option>
             </select>
           </div>
-
-          <Text size="caption" tone="muted">
-            Inviting an address that already has a pending invite re-sends it rather than
-            creating a duplicate.
-          </Text>
-
-          <button type="submit" className="sr-only" tabIndex={-1} aria-hidden>
-            Send
-          </button>
         </form>
       </SlideOver>
 
       <ConfirmDialog
         open={Boolean(revokeTarget)}
-        onOpenChange={(open) => {
-          if (!open) setRevokeTarget(null);
-        }}
-        itemName={revokeTarget?.email ?? ''}
+        onOpenChange={(open) => !open && setRevokeTarget(null)}
+        itemName={revokeTarget?.email ?? 'this invite'}
         action="revoke"
         confirmLabel="Yes, revoke"
-        description={
-          <>
-            The invitation link sent to{' '}
-            <span className="font-medium text-foreground">{revokeTarget?.email}</span> will stop
-            working. They can be invited again later.
-          </>
-        }
-        pending={revoke.isPending}
-        onConfirm={() => {
-          if (revokeTarget) revoke.mutate(revokeTarget._id);
-        }}
+        pending={revokeMutation.isPending}
+        onConfirm={() => revokeTarget && revokeMutation.mutate(revokeTarget._id)}
       />
     </div>
   );

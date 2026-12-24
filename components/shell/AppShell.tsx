@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { Sidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './Sidebar';
 import { Topbar } from './Topbar';
+import { AnnouncementBanner } from './AnnouncementBanner';
 import { SidebarProvider, useSidebar } from './use-sidebar';
 import { APP_NAV, ADMIN_NAV, type NavSection } from './nav';
 
@@ -75,6 +76,7 @@ function ShellFrame({
         )}
       >
         <Topbar onSearch={openPalette} />
+        <AnnouncementBanner />
 
         <main className="flex flex-1 flex-col p-4 lg:p-6">
           {/* Route changes cross-fade; short enough not to delay perceived load. */}

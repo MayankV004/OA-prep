@@ -84,7 +84,7 @@ export const questionWriteSchema = z.object({
   isSystem: z.boolean().optional(),
 });
 
-export const questionUpdateSchema = questionWriteSchema.partial().omit({ subjectId: true });
+export const questionUpdateSchema = questionWriteSchema.partial();
 
 export const questionProgressUpdateSchema = z.object({
   status: z.enum(['unseen', 'learning', 'reviewing', 'mastered']).optional(),
@@ -129,6 +129,10 @@ export const roleUpdateSchema = z.object({
 });
 
 export const userUpdateSchema = z.object({
-  name: z.string().optional(),
+  name: z.string().min(1).max(100).optional(),
   disabled: z.boolean().optional(),
+  phone: z.string().max(24).optional(),
+  bio: z.string().max(300).optional(),
+  college: z.string().max(120).optional(),
+  emailVerified: z.boolean().optional(),
 });

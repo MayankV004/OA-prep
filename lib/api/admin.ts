@@ -30,12 +30,19 @@ export const adminApi = {
     apiFetch<T>(`/api/admin/users/${encodeURIComponent(id)}${wipe ? '?wipe=true' : ''}`, {
       method: 'DELETE',
     }),
+  updateUserProfile: <T = unknown>(id: string, payload: Record<string, unknown>) =>
+    apiFetch<T>(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      json: payload,
+    }),
 
   // ── Invites ───────────────────────────────────────────────────────────────
   listInvites: <T = unknown>(status: string, limit: number = 50) =>
     apiFetch<T>(`/api/admin/invites?status=${encodeURIComponent(status)}&limit=${limit}`),
   createInvite: <T = unknown>(payload: { email: string; name?: string; role: string }) =>
     apiFetch<T>('/api/admin/invites', { method: 'POST', json: payload }),
+  resendInvite: <T = unknown>(id: string) =>
+    apiFetch<T>(`/api/admin/invites/${encodeURIComponent(id)}`, { method: 'POST' }),
   revokeInvite: (id: string) =>
     apiFetch<void>(`/api/admin/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
@@ -96,6 +103,11 @@ export const adminApi = {
     apiFetch<T>(`/api/admin/promos/${encodeURIComponent(id)}`, {
       method: 'PUT',
       json: { isActive },
+    }),
+  updatePromo: <T = unknown>(id: string, payload: Record<string, unknown>) =>
+    apiFetch<T>(`/api/admin/promos/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      json: payload,
     }),
   deletePromo: <T = unknown>(id: string) =>
     apiFetch<T>(`/api/admin/promos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -171,6 +183,20 @@ export const adminApi = {
   },
   createQuestion: <T = unknown>(payload: Record<string, unknown>) =>
     apiFetch<T>('/api/questions', { method: 'POST', json: payload }),
+  updateQuestion: <T = unknown>(id: string, payload: Record<string, unknown>) =>
+    apiFetch<T>(`/api/questions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      json: payload,
+    }),
+  bulkImportQuestions: <T = unknown>(payload: { subjectId: string; items: unknown[] }) =>
+    apiFetch<T>('/api/admin/questions/bulk', { method: 'POST', json: payload }),
+  bulkUpdateQuestions: <T = unknown>(payload: {
+    ids: string[];
+    subjectId?: string;
+    difficulty?: string;
+  }) => apiFetch<T>('/api/admin/questions/bulk', { method: 'PATCH', json: payload }),
+  bulkDeleteQuestions: <T = unknown>(ids: string[]) =>
+    apiFetch<T>('/api/admin/questions/bulk', { method: 'DELETE', json: { ids } }),
   deleteQuestion: <T = unknown>(id: string) =>
     apiFetch<T>(`/api/questions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listProblems: <T = unknown>(filters?: { search?: string; kind?: string; pattern?: string }) => {

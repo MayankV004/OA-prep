@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { ArrowLeft, Copy, Percent, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Edit, Percent, Plus, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import {
@@ -31,10 +31,6 @@ interface PromoCodeRow {
   redemptionCount: number;
   expiresAt: string | null;
   isActive: boolean;
-  createdBy?: {
-    name?: string;
-    email?: string;
-  };
   createdAt: string;
 }
 
@@ -49,7 +45,8 @@ export default function AdminPromosPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingPromo, setEditingPromo] = useState<PromoCodeRow | null>(null);
   const [newCode, setNewCode] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
@@ -62,25 +59,58 @@ export default function AdminPromosPage() {
     adminQueries.promos<{ data: PromoCodeRow[] }>({ search, status: statusFilter })
   );
 
-  const createMutation = useMutation({
-    mutationFn: (payload: {
-      code: string;
-      description: string;
-      discountType: 'percentage' | 'fixed';
-      discountValue: number;
-      applicablePlans: string[];
-      maxRedemptions: number | null;
-      expiresAt: string | null;
-      isActive: boolean;
-    }) => adminApi.createPromo(payload),
+  const resetForm = () => {
+    setEditingPromo(null);
+    setNewCode('');
+    setNewDesc('');
+    setDiscountType('percentage');
+    setDiscountValue(20);
+    setApplicablePlans(['all']);
+    setMaxRedemptions('');
+    setExpiresAt('');
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEdit = (promo: PromoCodeRow) => {
+    setEditingPromo(promo);
+    setNewCode(promo.code);
+    setNewDesc(promo.description || '');
+    setDiscountType(promo.discountType);
+    setDiscountValue(promo.discountValue);
+    setApplicablePlans(promo.applicablePlans?.length ? promo.applicablePlans : ['all']);
+    setMaxRedemptions(promo.maxRedemptions !== null ? String(promo.maxRedemptions) : '');
+    setExpiresAt(promo.expiresAt ? promo.expiresAt.slice(0, 10) : '');
+    setIsDialogOpen(true);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const base = {
+        description: newDesc,
+        discountType,
+        discountValue: Number(discountValue),
+        applicablePlans,
+        maxRedemptions: maxRedemptions ? Number(maxRedemptions) : null,
+        expiresAt: expiresAt || null,
+      };
+      return editingPromo
+        ? adminApi.updatePromo(editingPromo._id, base)
+        : adminApi.createPromo({ ...base, code: newCode, isActive: true });
+    },
     onSuccess: () => {
-      toast.success('Promo code created');
-      setIsCreateOpen(false);
+      toast.success(editingPromo ? 'Promo code updated' : 'Promo code created');
+      setIsDialogOpen(false);
       resetForm();
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.promos() });
     },
     onError: (err: Error) => {
-      toast.error('Failed to create promo code', { description: err.message });
+      toast.error(`Failed to ${editingPromo ? 'update' : 'create'} promo code`, {
+        description: err.message,
+      });
     },
   });
 
@@ -107,16 +137,6 @@ export default function AdminPromosPage() {
     },
   });
 
-  const resetForm = () => {
-    setNewCode('');
-    setNewDesc('');
-    setDiscountType('percentage');
-    setDiscountValue(20);
-    setApplicablePlans(['all']);
-    setMaxRedemptions('');
-    setExpiresAt('');
-  };
-
   const handleGenerateRandomCode = () => {
     const prefixes = ['PROMO', 'CAMPUS', 'OFFER', 'SPRINT', 'TECH'];
     const randomPrefix = prefixes[Math.floor(Math.random() * prefixes.length)];
@@ -124,22 +144,13 @@ export default function AdminPromosPage() {
     setNewCode(`${randomPrefix}${randomNum}`);
   };
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCode) {
+    if (!editingPromo && !newCode.trim()) {
       toast.error('Please enter a promo code');
       return;
     }
-    createMutation.mutate({
-      code: newCode,
-      description: newDesc,
-      discountType,
-      discountValue: Number(discountValue),
-      applicablePlans,
-      maxRedemptions: maxRedemptions ? Number(maxRedemptions) : null,
-      expiresAt: expiresAt || null,
-      isActive: true,
-    });
+    saveMutation.mutate();
   };
 
   const promoList = data?.data || [];
@@ -186,7 +197,7 @@ export default function AdminPromosPage() {
         <span className="font-mono text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
           {row.discountType === 'percentage'
             ? `${row.discountValue}% OFF`
-            : `$${row.discountValue} OFF`}
+            : `${row.discountValue} flat off`}
         </span>
       ),
     },
@@ -265,13 +276,13 @@ export default function AdminPromosPage() {
             Promo Codes
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Manage discount vouchers, campus partnership codes, and redemption caps.
+            Create, edit, pause, and track redemption caps for discount vouchers.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={openCreate}
           className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
           <Plus className="size-3.5" />
@@ -340,54 +351,72 @@ export default function AdminPromosPage() {
           </div>
         }
         rowActions={(row) => (
-          <button
-            type="button"
-            aria-label={`Delete ${row.code}`}
-            className="size-8 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
-            onClick={() => {
-              if (confirm(`Delete promo code "${row.code}"?`)) {
-                deleteMutation.mutate(row._id);
-              }
-            }}
-          >
-            <Trash2 className="size-3.5" />
-          </button>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={`Edit ${row.code}`}
+              onClick={() => openEdit(row)}
+              className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Edit className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Delete ${row.code}`}
+              className="size-8 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
+              onClick={() => {
+                if (confirm(`Delete promo code "${row.code}"?`)) {
+                  deleteMutation.mutate(row._id);
+                }
+              }}
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          </div>
         )}
         pageSize={15}
       />
 
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+      <Dialog
+        open={isDialogOpen}
+        onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) resetForm();
+        }}
+      >
         <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden">
           <DialogHeader className="px-6 py-4 border-b border-border space-y-1">
             <DialogTitle className="font-display text-base font-bold">
-              Create Promo Code
+              {editingPromo ? `Edit Promo: ${editingPromo.code}` : 'Create Promo Code'}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Configure discount type, applicable plans, and redemption limits.
+              Configure discount value, applicable plans, and redemption limits.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreateSubmit}>
+          <form onSubmit={handleSubmit}>
             <div className="p-6 space-y-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className={labelClassName}>Promo Code *</label>
-                  <button
-                    type="button"
-                    onClick={handleGenerateRandomCode}
-                    className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    Generate random
-                  </button>
+              {!editingPromo && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className={labelClassName}>Promo Code *</label>
+                    <button
+                      type="button"
+                      onClick={handleGenerateRandomCode}
+                      className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Generate random
+                    </button>
+                  </div>
+                  <input
+                    placeholder="e.g. CAMPUS50"
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+                    required
+                    className={`${fieldClassName} font-mono uppercase font-bold tracking-wider`}
+                  />
                 </div>
-                <input
-                  placeholder="e.g. CAMPUS50"
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value.toUpperCase())}
-                  required
-                  className={`${fieldClassName} font-mono uppercase font-bold tracking-wider`}
-                />
-              </div>
+              )}
 
               <div className="space-y-1.5">
                 <label className={labelClassName}>Campaign Memo</label>
@@ -408,18 +437,18 @@ export default function AdminPromosPage() {
                     className={`${fieldClassName} cursor-pointer`}
                   >
                     <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Fixed ($)</option>
+                    <option value="fixed">Fixed Amount (active currency)</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className={labelClassName}>
-                    {discountType === 'percentage' ? 'Percent Off (%)' : 'Amount Off ($)'}
+                    {discountType === 'percentage' ? 'Percent Off (%)' : 'Flat Amount Off'}
                   </label>
                   <input
                     type="number"
                     min={1}
-                    max={discountType === 'percentage' ? 100 : 1000}
+                    max={discountType === 'percentage' ? 100 : 100000}
                     value={discountValue}
                     onChange={(e) => setDiscountValue(Number(e.target.value))}
                     required
@@ -497,17 +526,21 @@ export default function AdminPromosPage() {
             <div className="px-6 py-4 border-t border-border bg-surface-sunken/25 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setIsCreateOpen(false)}
+                onClick={() => setIsDialogOpen(false)}
                 className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={createMutation.isPending}
+                disabled={saveMutation.isPending}
                 className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
               >
-                {createMutation.isPending ? 'Creating...' : 'Create Code'}
+                {saveMutation.isPending
+                  ? 'Saving...'
+                  : editingPromo
+                    ? 'Save Changes'
+                    : 'Create Code'}
               </button>
             </div>
           </form>

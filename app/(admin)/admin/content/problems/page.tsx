@@ -4,24 +4,25 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, ListChecks } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-
 import { DataTable, type Column } from '@/components/admin/DataTable';
-import { Badge } from '@/components/ui/badge';
-import { SkeletonRows } from '@/components/ui/skeleton';
-import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { adminQueries } from '@/lib/queries/admin';
 
 interface Problem {
   _id: string;
   title: string;
-  url: string;
+  url?: string;
   difficulty: string;
   kind: string;
   pattern?: string;
   bucket?: string;
   platform?: string;
   createdAt: string;
+}
+
+interface PatternOption {
+  slug: string;
+  title: string;
 }
 
 function relative(value?: string) {
@@ -33,29 +34,16 @@ function relative(value?: string) {
   }
 }
 
-/** Difficulty is never colour-only — the label always rides along in the badge. */
-function DifficultyBadge({ value }: { value?: string }) {
-  const key = (value ?? '').toLowerCase();
-  const tone =
-    key === 'easy'
-      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
-      : key === 'medium'
-        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25'
-        : key === 'hard'
-          ? 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/25'
-          : 'bg-muted text-text-secondary';
-
-  return (
-    <Badge variant="secondary" className={cn('capitalize', tone)}>
-      {value || 'Unrated'}
-    </Badge>
-  );
-}
-
 export default function AdminProblemsPage() {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState('all');
   const [patternFilter, setPatternFilter] = useState('all');
+  const [missingUrlOnly, setMissingUrlOnly] = useState(false);
+
+  const { data: patternsData } = useQuery(
+    adminQueries.patterns<{ data?: PatternOption[] }>()
+  );
+  const patternOptions = patternsData?.data ?? [];
 
   const { data, isLoading, error } = useQuery(
     adminQueries.problems<{ data: Problem[] }>({
@@ -65,16 +53,19 @@ export default function AdminProblemsPage() {
     })
   );
 
-  const problems = data?.data || [];
+  const allProblems = data?.data || [];
+  const problems = missingUrlOnly ? allProblems.filter((p) => !p.url) : allProblems;
+  const missingUrlCount = allProblems.filter((p) => !p.url).length;
+
   const columns: Column<Problem>[] = [
     {
       id: 'title',
-      header: 'Title',
+      header: 'Problem',
       primary: true,
       sortValue: (row) => row.title,
       cell: (row) => (
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium text-foreground" title={row.title}>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-xs font-semibold text-foreground" title={row.title}>
             {row.title}
           </span>
           {row.url ? (
@@ -82,12 +73,16 @@ export default function AdminProblemsPage() {
               href={row.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Open ${row.title} in a new tab`}
-              className="press grid size-7 shrink-0 place-items-center rounded-md text-text-muted outline-none hover:bg-muted hover:text-foreground"
+              aria-label={`Open ${row.title}`}
+              className="text-muted-foreground hover:text-emerald-500 transition-colors shrink-0"
             >
-              <ExternalLink className="size-3.5" aria-hidden />
+              <ExternalLink className="size-3.5" />
             </a>
-          ) : null}
+          ) : (
+            <span className="text-[10px] font-mono uppercase text-amber-600 dark:text-amber-400 shrink-0">
+              No URL
+            </span>
+          )}
         </div>
       ),
     },
@@ -95,23 +90,32 @@ export default function AdminProblemsPage() {
       id: 'difficulty',
       header: 'Difficulty',
       sortValue: (row) => row.difficulty,
-      cell: (row) => <DifficultyBadge value={row.difficulty} />,
+      cell: (row) => (
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.difficulty?.toLowerCase() === 'easy'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : row.difficulty?.toLowerCase() === 'hard'
+                ? 'text-rose-500'
+                : 'text-amber-600 dark:text-amber-400'
+          )}
+        >
+          {row.difficulty || 'Unrated'}
+        </span>
+      ),
     },
     {
       id: 'kind',
-      header: 'Kind & Category',
+      header: 'Kind / Track',
       hideBelow: 'lg',
       sortValue: (row) => row.kind,
       cell: (row) => (
-        <div className="flex min-w-0 items-baseline gap-1.5">
-          <Text as="span" size="caption" tone="secondary" weight="medium" className="capitalize">
-            {row.kind}
-          </Text>
-          {row.pattern || row.bucket || row.platform ? (
-            <Text as="span" size="micro" tone="muted" className="truncate">
-              {row.pattern || row.bucket || row.platform}
-            </Text>
-          ) : null}
+        <div className="font-mono text-xs flex items-baseline gap-2 min-w-0">
+          <span className="uppercase text-[10px] text-foreground">{row.kind}</span>
+          <span className="text-[11px] text-muted-foreground truncate">
+            {row.pattern || row.bucket || row.platform || '—'}
+          </span>
         </div>
       ),
     },
@@ -121,85 +125,107 @@ export default function AdminProblemsPage() {
       hideBelow: 'md',
       sortValue: (row) => row.createdAt ?? null,
       cell: (row) => (
-        <Text as="span" size="caption" tone="muted" numeric>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {relative(row.createdAt)}
-        </Text>
+        </span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Content"
-        title={`Problems Catalog (${problems.length})`}
-        description="Comprehensive repository of pattern DSA problems, non-standard challenges, and competitive programming problems."
-      />
-
-      {isLoading ? (
-        <div className="rounded-xl bg-card p-3 shadow-e2">
-          <SkeletonRows rows={4} />
+    <div className="w-full pb-20 space-y-6">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Problems Catalog
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Unified repository across live DSA patterns, non-standard OA challenges, and competitive programming tracks.
+          </p>
         </div>
-      ) : (
-        <DataTable
-          data={problems}
-          columns={columns}
-          getRowId={(row) => row._id}
-          loading={isLoading}
-          error={error}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search all problems by title…"
-          emptyTitle="No problems found"
-          emptyDescription="Try adjusting search or category filters."
-          emptyIcon={ListChecks}
-          filters={
-            <div className="flex items-center gap-2">
-              <select
-                aria-label="Filter by kind"
-                value={kindFilter}
-                onChange={(e) => {
-                  setKindFilter(e.target.value);
-                  if (e.target.value !== 'pattern' && e.target.value !== 'all') {
-                    setPatternFilter('all');
-                  }
-                }}
-                className="h-9 rounded-lg bg-surface-sunken px-3 text-sm text-foreground outline-none border border-border/40"
-              >
-                <option value="all">All problem kinds</option>
-                <option value="pattern">Pattern DSA</option>
-                <option value="nonstandard">Non-standard problems</option>
-                <option value="cp">Competitive programming</option>
-              </select>
 
-              {(kindFilter === 'all' || kindFilter === 'pattern') && (
-                <select
-                  aria-label="Filter by pattern"
-                  value={patternFilter}
-                  onChange={(e) => setPatternFilter(e.target.value)}
-                  className="h-9 rounded-lg bg-surface-sunken px-3 text-sm text-foreground outline-none border border-border/40"
-                >
-                  <option value="all">All Patterns (10)</option>
-                  <option value="dynamic_programming_full">Dynamic Programming</option>
-                  <option value="binary_search">Binary Search</option>
-                  <option value="graph_algorithms">Graph Algorithms</option>
-                  <option value="trees">Trees</option>
-                  <option value="backtracking">Backtracking</option>
-                  <option value="prefix_sum">Prefix Sum</option>
-                  <option value="monotonic_stack">Monotonic Stack</option>
-                  <option value="greedy_algorithms">Greedy Algorithms</option>
-                  <option value="overlapping_intervals">Overlapping Intervals</option>
-                  <option value="segment_tree">Segment Tree</option>
-                </select>
+        <div className="flex items-center gap-6 text-xs font-mono shrink-0">
+          <div>
+            <span className="text-muted-foreground block text-[10px] uppercase tracking-wider">
+              Shown
+            </span>
+            <span className="text-lg font-bold tabular-nums text-foreground">
+              {problems.length}
+            </span>
+          </div>
+          {missingUrlCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setMissingUrlOnly((v) => !v)}
+              className={cn(
+                'pl-6 border-l border-border text-left cursor-pointer',
+                missingUrlOnly && 'opacity-100'
               )}
-            </div>
-          }
-          pageSize={25}
-          exportable
-          exportFilename="bigo_complete_problems_catalog"
-          columnVisibility
-        />
-      )}
+            >
+              <span className="text-amber-600 dark:text-amber-400 block text-[10px] uppercase tracking-wider">
+                Missing URL
+              </span>
+              <span className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                {missingUrlCount}
+              </span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      <DataTable
+        data={problems}
+        columns={columns}
+        getRowId={(row) => row._id}
+        loading={isLoading}
+        error={error}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search all problems by title…"
+        emptyTitle="No problems found"
+        emptyDescription="Try adjusting search or category filters."
+        emptyIcon={ListChecks}
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by kind"
+              value={kindFilter}
+              onChange={(e) => {
+                setKindFilter(e.target.value);
+                if (e.target.value !== 'pattern' && e.target.value !== 'all') {
+                  setPatternFilter('all');
+                }
+              }}
+              className="h-9 rounded-md border border-border bg-surface-sunken/40 px-3 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70 cursor-pointer"
+            >
+              <option value="all">All kinds</option>
+              <option value="pattern">Pattern DSA</option>
+              <option value="nonstandard">Non-standard</option>
+              <option value="cp">Competitive prog.</option>
+            </select>
+
+            {(kindFilter === 'all' || kindFilter === 'pattern') && (
+              <select
+                aria-label="Filter by pattern"
+                value={patternFilter}
+                onChange={(e) => setPatternFilter(e.target.value)}
+                className="h-9 rounded-md border border-border bg-surface-sunken/40 px-3 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70 cursor-pointer"
+              >
+                <option value="all">All Patterns ({patternOptions.length})</option>
+                {patternOptions.map((pat) => (
+                  <option key={pat.slug} value={pat.slug}>
+                    {pat.title}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        }
+        pageSize={25}
+        exportable
+        exportFilename="bigo_complete_problems_catalog"
+        columnVisibility
+      />
     </div>
   );
 }
