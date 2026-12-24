@@ -33,10 +33,6 @@ vi.mock('@/lib/auth-client', () => ({
   },
 }));
 
-vi.mock('@/components/dashboard/ActivityHeatmap', () => ({
-  ActivityHeatmap: () => <div data-testid="activity-heatmap" />,
-}));
-
 vi.mock('@/components/cp/LinkedHandlesCard', () => ({
   LinkedHandlesCard: () => <div data-testid="linked-handles-card" />,
 }));
@@ -90,7 +86,6 @@ const SAMPLE_PROFILE = {
     revisionCount: 7,
     notesCount: 4,
   },
-  heatmap: [{ date: '2026-12-01', count: 3 }],
   recentActivity: [
     {
       _id: 'act-1',
@@ -114,32 +109,19 @@ describe('ProfilePage characterization', () => {
     expect(screen.getByRole('button', { name: 'Retry Loading' })).toBeInTheDocument();
   });
 
-  it('switches workspace tabs and filters algorithmic blueprint cards', async () => {
+  it('switches workspace tabs and renders pattern coverage items', async () => {
     mockGetProfile.mockResolvedValue(SAMPLE_PROFILE);
     renderWithQuery(<ProfilePage />);
 
     await screen.findByText('Ada Lovelace');
     expect(screen.getByText('Pattern Specialist')).toBeInTheDocument();
-    expect(screen.getByTestId('activity-heatmap')).toBeInTheDocument();
+    expect(screen.getByText('Pattern Coverage')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Algorithmic Blueprints/i })).not.toBeInTheDocument();
 
-    // Switch to Patterns tab
-    fireEvent.click(screen.getByRole('button', { name: /Algorithmic Blueprints/i }));
+    // Pattern items are visible directly inside Overview
     expect(screen.getByText('Sliding Window')).toBeInTheDocument();
     expect(screen.getByText('Binary Search')).toBeInTheDocument();
     expect(screen.getByText('Dynamic Programming')).toBeInTheDocument();
-
-    // Filter to Mastered
-    fireEvent.click(screen.getByRole('button', { name: 'Mastered' }));
-    expect(screen.getByText('Sliding Window')).toBeInTheDocument();
-    expect(screen.queryByText('Binary Search')).not.toBeInTheDocument();
-
-    // Search miss + Reset Filters
-    fireEvent.change(screen.getByPlaceholderText(/Search pattern blueprints/i), {
-      target: { value: 'nonexistent' },
-    });
-    expect(screen.getByText(/No algorithmic patterns matched/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Filters' }));
-    expect(screen.getByText('Binary Search')).toBeInTheDocument();
 
     // Switch to CP and Settings tabs
     fireEvent.click(screen.getByRole('button', { name: /Competitive Handles/i }));

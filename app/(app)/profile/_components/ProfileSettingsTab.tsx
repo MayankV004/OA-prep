@@ -2,61 +2,62 @@
 
 import { BellRing } from 'lucide-react';
 import { ContestAlertPreferencesModal } from '@/components/contests/ContestAlertPreferencesModal';
-import { Button } from '@/components/ui/button';
 
 export function ProfileSettingsTab() {
+  const specs = [
+    {
+      index: '01',
+      title: 'Multi-Platform',
+      description: 'LeetCode, Codeforces, CodeChef, and AtCoder schedules synced in one feed.',
+    },
+    {
+      index: '02',
+      title: 'Flexible Timing',
+      description: 'Choose automated reminders 24 hours, 2 hours, or 30 minutes before start.',
+    },
+    {
+      index: '03',
+      title: 'Calendar Ready',
+      description: 'One-click Google Calendar links with local timezone offsets and divisions.',
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="rounded-[28px] sm:rounded-3xl bg-card dark:bg-card/50 shadow-e1 p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-          <div className="flex items-center gap-3">
-            <span className="size-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <BellRing className="size-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-base font-bold text-foreground">
-                Contest Radar & Email Alerts
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Automated reminders before LeetCode, Codeforces, CodeChef, and AtCoder contests.
-              </p>
-            </div>
-          </div>
-
-          <ContestAlertPreferencesModal
-            trigger={
-              <Button
-                size="sm"
-                className="rounded-full gap-1.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground shadow-xs cursor-pointer"
-              >
-                <BellRing className="size-3.5" />
-                <span>Configure Radar</span>
-              </Button>
-            }
-          />
+    <section className="border border-border rounded-lg bg-card overflow-hidden">
+      <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-xl">
+          <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+            Contest Radar &amp; Email Alerts
+          </h3>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Automated reminders before LeetCode, Codeforces, CodeChef, and AtCoder contests directly in your inbox.
+          </p>
         </div>
 
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          Receive precision automated reminders (24 hours, 2 hours, or 30 minutes before contest launch) directly in your inbox with 1-click Google Calendar sync links, local timezone offsets, and division filters.
-        </p>
-
-        <div className="grid gap-3 sm:grid-cols-3 pt-2">
-          <div className="p-3.5 rounded-2xl bg-surface-sunken/60 dark:bg-white/[0.03]">
-            <span className="text-xs font-bold text-foreground block">Multi-Platform</span>
-            <span className="text-2xs text-muted-foreground">LeetCode, CF, CodeChef, AtCoder</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-surface-sunken/60 dark:bg-white/[0.03]">
-            <span className="text-xs font-bold text-foreground block">Flexible Timing</span>
-            <span className="text-2xs text-muted-foreground">24h, 2h, and 30m countdowns</span>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-surface-sunken/60 dark:bg-white/[0.03]">
-            <span className="text-xs font-bold text-foreground block">Calendar Ready</span>
-            <span className="text-2xs text-muted-foreground">Instant Google Calendar additions</span>
-          </div>
-        </div>
+        <ContestAlertPreferencesModal
+          trigger={
+            <button
+              type="button"
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+            >
+              <BellRing className="size-3.5" />
+              <span>Configure Radar</span>
+            </button>
+          }
+        />
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
+        {specs.map((item) => (
+          <div key={item.index} className="p-5 sm:p-6 space-y-2">
+            <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold tracking-[0.14em]">
+              {item.index}
+            </span>
+            <h4 className="font-display text-sm font-bold text-foreground">{item.title}</h4>
+            <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

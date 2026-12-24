@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import { Tag, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CheatsheetFilterBarProps {
@@ -39,59 +39,54 @@ export function CheatsheetFilterBar({
   }, []);
 
   return (
-    <div className="p-2.5 sm:p-3 rounded-2xl bg-card/70 border border-border/80 backdrop-blur-md shadow-xs space-y-3">
-      {/* Top Search Input & Count Strip */}
+    <div className="space-y-4 pb-5 border-b border-border">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 sm:max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search cheat sheets by language, method, or concept..."
+            placeholder="Search by language, method, or concept..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full h-10 pl-10 pr-10 text-xs sm:text-sm font-medium bg-background/80 rounded-xl border border-border/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-sans placeholder:text-muted-foreground/60"
+            className="w-full h-9 pl-8 pr-8 text-xs bg-surface-sunken/40 border border-border rounded-md focus:outline-none focus:border-emerald-500/60 placeholder:text-muted-foreground/70"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-1"
               aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
             >
               <X className="size-3.5" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/60 border border-border/50 rounded pointer-events-none">
+            <kbd className="hidden sm:inline-flex items-center absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-muted-foreground/70 pointer-events-none">
               /
             </kbd>
           )}
         </div>
 
         {totalCount !== undefined && filteredCount !== undefined && totalCount > 0 && (
-          <div className="text-xs font-mono text-muted-foreground px-2 flex items-center gap-2 shrink-0">
-            <span className="inline-block size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>
-              Showing <strong className="text-foreground">{filteredCount}</strong> of {totalCount} sheets
-            </span>
-          </div>
+          <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            {filteredCount} / {totalCount} sheets
+          </span>
         )}
       </div>
 
-      {/* Bottom Tag Filter Chips */}
       {allTags.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 text-xs scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => onTagChange('')}
             className={cn(
-              'px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0',
+              'px-3 py-1 rounded-full text-xs font-mono whitespace-nowrap border transition-colors cursor-pointer shrink-0',
               !selectedTag
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'bg-foreground/[0.03] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground border border-border/60 dark:border-white/10'
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                : 'border-border text-muted-foreground hover:text-foreground'
             )}
           >
-            All Languages & Topics
+            All
           </button>
           {allTags.map((tag) => {
             const isSelected = selectedTag === tag;
@@ -101,14 +96,13 @@ export function CheatsheetFilterBar({
                 type="button"
                 onClick={() => onTagChange(isSelected ? '' : tag)}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg text-xs font-semibold font-mono whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0',
+                  'px-3 py-1 rounded-full text-xs font-mono whitespace-nowrap border transition-colors cursor-pointer shrink-0',
                   isSelected
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'bg-foreground/[0.03] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground border border-border/60 dark:border-white/10'
+                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : 'border-border text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Tag className="size-3 opacity-70" />
-                <span>#{tag}</span>
+                #{tag}
               </button>
             );
           })}

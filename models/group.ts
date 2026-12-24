@@ -4,7 +4,7 @@ const groupSchema = new Schema(
   {
     kind: {
       type: String,
-      enum: ['subject', 'advanced'],
+      enum: ['subject', 'advanced', 'interview'],
       required: true,
     },
     name: { type: String, required: true },

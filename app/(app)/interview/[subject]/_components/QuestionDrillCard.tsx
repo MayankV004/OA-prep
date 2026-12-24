@@ -1,18 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Copy,
-  Eye,
-  Sparkles,
-  Star,
-} from 'lucide-react';
+import { Check, ChevronDown, Copy, Eye, Star } from 'lucide-react';
 import { toast } from 'sonner';
+
 import { MarkdownView } from '@/components/markdown/View';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { FlashcardStatus, InterviewQuestion } from '@/types/interview';
 
@@ -25,6 +17,12 @@ interface QuestionDrillCardProps {
   onToggleBookmark: (id: string, current: boolean) => void;
   onQuickStatus: (id: string, status: FlashcardStatus) => void;
 }
+
+const DIFF_TEXT = {
+  Easy: 'text-emerald-600 dark:text-emerald-400',
+  Medium: 'text-amber-600 dark:text-amber-400',
+  Hard: 'text-rose-600 dark:text-rose-400',
+} as const;
 
 export function QuestionDrillCard({
   q,
@@ -43,28 +41,17 @@ export function QuestionDrillCard({
     const textToCopy = `Question:\n${q.question}\n\nAnswer:\n${q.answer || 'N/A'}`;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
-    toast.success('Question and answer copied to clipboard');
-    setTimeout(() => setCopied(false), 2000);
+    toast.success('Question and answer copied.');
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const handleHeaderClick = () => {
     onToggle();
-    if (!isOpen) {
-      setRevealed(false);
-    }
+    if (!isOpen) setRevealed(false);
   };
 
-  const padIndex = String(index + 1).padStart(2, '0');
-
   return (
-    <div
-      className={cn(
-        'group overflow-hidden rounded-2xl border transition-all duration-200 backdrop-blur-xl',
-        isOpen
-          ? 'border-emerald-500/40 bg-card shadow-lg shadow-emerald-500/5'
-          : 'border-border/30 bg-card/60 hover:bg-card/90 hover:border-border/60 shadow-xs'
-      )}
-    >
+    <article className={cn('transition-colors', isOpen && 'bg-surface-sunken/25')}>
       <div
         role="button"
         tabIndex={0}
@@ -75,68 +62,51 @@ export function QuestionDrillCard({
             handleHeaderClick();
           }
         }}
-        className="flex w-full items-start justify-between gap-4 p-5 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
+        className="group flex w-full items-start justify-between gap-4 py-5 px-1 sm:px-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
         aria-expanded={isOpen}
       >
-        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-          <span className="shrink-0 font-mono text-xs font-bold px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Q{padIndex}
+        <div className="flex items-start gap-4 min-w-0 flex-1">
+          <span className="shrink-0 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums pt-1">
+            {String(index + 1).padStart(2, '0')}
           </span>
-          <div className="space-y-2 min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-display text-base sm:text-lg font-bold text-foreground leading-snug group-hover:text-emerald-400 transition-colors">
-                {q.question}
-              </h3>
-            </div>
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+              {q.question}
+            </h3>
 
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono text-muted-foreground">
               {q.difficulty && (
-                <span
-                  className={cn(
-                    'text-3xs font-semibold px-2 py-0.5 rounded-md uppercase tracking-wider',
-                    q.difficulty === 'Easy'
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                      : q.difficulty === 'Medium'
-                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                        : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                  )}
-                >
+                <span className={cn('font-semibold', DIFF_TEXT[q.difficulty])}>
                   {q.difficulty}
                 </span>
               )}
-
               {q.status && q.status !== 'unseen' && (
-                <span
-                  className={cn(
-                    'text-3xs font-mono font-semibold px-2 py-0.5 rounded-md uppercase',
-                    q.status === 'mastered'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'bg-muted/60 text-muted-foreground border border-border/40'
-                  )}
-                >
-                  {q.status}
-                </span>
+                <>
+                  <span className="text-border">·</span>
+                  <span
+                    className={cn(
+                      'capitalize',
+                      q.status === 'mastered' && 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                    )}
+                  >
+                    {q.status}
+                  </span>
+                </>
               )}
-
-              {q.companyTags &&
-                q.companyTags.map((comp) => (
-                  <span
-                    key={comp}
-                    className="text-3xs font-mono px-2 py-0.5 rounded-md border border-border/40 bg-muted/40 text-muted-foreground font-medium"
-                  >
-                    {comp}
+              {q.companyTags && q.companyTags.length > 0 && (
+                <>
+                  <span className="text-border">·</span>
+                  <span>{q.companyTags.join(', ')}</span>
+                </>
+              )}
+              {q.tags && q.tags.length > 0 && (
+                <>
+                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground/75">
+                    {q.tags.map((t) => `#${t}`).join(' ')}
                   </span>
-                ))}
-
-              {q.tags &&
-                q.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="text-3xs font-mono px-2 py-0.5 rounded-md border border-border/30 bg-muted/20 text-muted-foreground/80"
-                  >
-                    #{tag}
-                  </span>
-                ))}
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -148,75 +118,66 @@ export function QuestionDrillCard({
               e.stopPropagation();
               onToggleBookmark(q._id, Boolean(q.bookmarked));
             }}
-            title={q.bookmarked ? 'Remove Star' : 'Star Question'}
-            className={cn(
-              'p-1.5 rounded-lg border transition-colors cursor-pointer',
-              q.bookmarked
-                ? 'border-yellow-500/40 bg-yellow-500/15 text-yellow-400'
-                : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/80'
-            )}
+            aria-label={q.bookmarked ? 'Remove star' : 'Star question'}
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-surface-sunken transition-colors cursor-pointer"
           >
-            <Star className={cn('size-3.5', q.bookmarked && 'fill-yellow-400')} />
+            <Star
+              className={cn(
+                'size-4',
+                q.bookmarked ? 'fill-amber-500 text-amber-500' : 'hover:text-amber-500'
+              )}
+            />
           </button>
 
           <button
             type="button"
             onClick={handleCopy}
-            title="Copy question and answer"
-            className="p-1.5 rounded-lg border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+            aria-label="Copy question and answer"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-sunken transition-colors cursor-pointer"
           >
-            {copied ? (
-              <Check className="size-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="size-3.5" />
-            )}
+            {copied ? <Check className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
           </button>
 
-          <div
+          <ChevronDown
             className={cn(
-              'size-7 rounded-lg grid place-items-center border border-border/40 bg-background/50 text-muted-foreground transition-all duration-200',
-              isOpen && 'rotate-180 text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+              'size-4 ml-1 text-muted-foreground transition-transform duration-200',
+              isOpen && 'rotate-180 text-emerald-500'
             )}
-          >
-            <ChevronDown className="size-4" />
-          </div>
+          />
         </div>
       </div>
 
       {isOpen && (
-        <div className="border-t border-border/30 bg-card/40 p-5 sm:p-7 space-y-4">
+        <div className="pl-8 sm:pl-10 pr-2 pb-6 space-y-4">
           {isDrillMode && !revealed ? (
-            <div className="py-6 px-4 rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 text-center space-y-4">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-foreground">Self-Test Drill Active</p>
-                <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                  Take a moment to formulate your answer mentally or write down key bullet points. When ready, reveal the solution.
-                </p>
-              </div>
-              <Button
+            <div className="border-l-2 border-emerald-500 pl-5 py-3 space-y-3">
+              <p className="text-sm font-medium text-foreground">Self-Test Drill Active</p>
+              <p className="text-xs text-muted-foreground max-w-[65ch]">
+                Formulate your answer mentally first, then reveal the model answer.
+              </p>
+              <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setRevealed(true);
                 }}
-                className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs gap-1.5 shadow-xs"
+                className="inline-flex items-center gap-1.5 h-8 px-4 rounded-full bg-emerald-500 text-black text-xs font-semibold hover:bg-emerald-400 transition-colors cursor-pointer"
               >
                 <Eye className="size-3.5" />
-                Reveal Model Answer
-              </Button>
+                <span>Reveal Model Answer</span>
+              </button>
             </div>
           ) : (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
-              <div className="flex items-center justify-between pb-2 border-b border-border/20">
-                <span className="text-2xs font-mono uppercase tracking-wider font-bold text-emerald-400 flex items-center gap-1.5">
-                  <Sparkles className="size-3" />
-                  Model Answer & Explanation
+            <div className="space-y-4 pt-2 border-t border-border/60">
+              <div className="flex items-center justify-between text-[11px] font-mono">
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                  Model answer
                 </span>
                 {isDrillMode && (
                   <button
                     type="button"
                     onClick={() => setRevealed(false)}
-                    className="text-2xs font-mono text-muted-foreground hover:text-foreground underline"
+                    className="text-muted-foreground hover:text-foreground underline cursor-pointer"
                   >
                     Hide again
                   </button>
@@ -224,11 +185,9 @@ export function QuestionDrillCard({
               </div>
 
               {q.keyPoints && q.keyPoints.length > 0 && (
-                <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1.5">
-                  <p className="text-2xs font-mono uppercase font-bold text-emerald-400">
-                    Key Concepts & Mental Models:
-                  </p>
-                  <ul className="list-disc list-inside space-y-1 text-xs text-foreground/90">
+                <div className="border-l-2 border-emerald-500/70 pl-4 py-1 space-y-1">
+                  <span className="text-[11px] font-mono text-muted-foreground">Key points</span>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-foreground/90">
                     {q.keyPoints.map((pt, i) => (
                       <li key={i}>{pt}</li>
                     ))}
@@ -237,26 +196,24 @@ export function QuestionDrillCard({
               )}
 
               {q.answer ? (
-                <div className="pt-1 text-sm">
-                  <MarkdownView content={q.answer} fontSize="default" />
-                </div>
+                <MarkdownView content={q.answer} fontSize="compact" />
               ) : (
-                <div className="text-center py-6 text-xs text-muted-foreground italic">
-                  No model answer provided for this question yet.
-                </div>
+                <p className="text-xs text-muted-foreground italic">
+                  No model answer provided yet.
+                </p>
               )}
 
-              <div className="pt-3 border-t border-border/20 flex items-center justify-between text-xs font-mono">
-                <span className="text-muted-foreground text-2xs">Mastery Status:</span>
-                <div className="flex items-center gap-1.5">
+              <div className="pt-3 border-t border-border/60 flex items-center justify-between text-xs font-mono">
+                <span className="text-muted-foreground text-[11px]">Status</span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onQuickStatus(q._id, 'learning')}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg border text-2xs transition-all cursor-pointer',
+                      'px-3 py-1 rounded-full border text-[11px] transition-colors cursor-pointer',
                       q.status === 'learning'
-                        ? 'bg-amber-500/15 border-amber-500/30 text-amber-400 font-bold'
-                        : 'border-border/40 text-muted-foreground hover:text-foreground'
+                        ? 'border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold'
+                        : 'border-border text-muted-foreground hover:text-foreground'
                     )}
                   >
                     Learning
@@ -265,14 +222,13 @@ export function QuestionDrillCard({
                     type="button"
                     onClick={() => onQuickStatus(q._id, 'mastered')}
                     className={cn(
-                      'px-2.5 py-1 rounded-lg border text-2xs transition-all cursor-pointer flex items-center gap-1',
+                      'px-3 py-1 rounded-full border text-[11px] transition-colors cursor-pointer',
                       q.status === 'mastered'
-                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400 font-bold'
-                        : 'border-border/40 text-muted-foreground hover:text-foreground'
+                        ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold'
+                        : 'border-border text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    <CheckCircle2 className="size-3" />
-                    <span>Mastered</span>
+                    Mastered
                   </button>
                 </div>
               </div>
@@ -280,6 +236,6 @@ export function QuestionDrillCard({
           )}
         </div>
       )}
-    </div>
+    </article>
   );
 }

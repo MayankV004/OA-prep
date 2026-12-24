@@ -12,7 +12,6 @@ interface PatternContentClientProps {
 }
 
 export function PatternContentClient({ pattern, htmlBlocks }: PatternContentClientProps) {
-  // Save current pattern as last visited pattern in localStorage
   useEffect(() => {
     if (typeof window !== 'undefined' && pattern?.slug) {
       try {
@@ -24,11 +23,12 @@ export function PatternContentClient({ pattern, htmlBlocks }: PatternContentClie
             updatedAt: new Date().toISOString(),
           })
         );
-      } catch {}
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, [pattern?.slug, pattern?.title]);
 
-  // Fetch completed problem IDs for pattern kind
   const { data: completedIdsArray = [] } = useQuery({
     ...problemQueries.completedIds('pattern'),
     staleTime: 30_000,
@@ -36,12 +36,13 @@ export function PatternContentClient({ pattern, htmlBlocks }: PatternContentClie
 
   const completedIdsSet = new Set(completedIdsArray);
 
+  let visibleIdx = 0;
+
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full divide-y divide-border border-t border-b border-border">
       {pattern.variations?.map((variationData) => {
         const variationId = variationData._id || variationData.id || '';
 
-        // Skip empty variations with no theory content
         if (
           !variationData.description &&
           !variationData.concept &&
@@ -52,9 +53,12 @@ export function PatternContentClient({ pattern, htmlBlocks }: PatternContentClie
           return null;
         }
 
+        visibleIdx += 1;
+
         return (
           <VariationAccordionItem
             key={variationId}
+            index={visibleIdx}
             variation={variationData}
             patternSlug={pattern.slug}
             html={htmlBlocks[variationId]}

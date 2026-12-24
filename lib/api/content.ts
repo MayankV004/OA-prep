@@ -2,7 +2,7 @@ import { apiFetch } from './client';
 import type { FlashcardStatus, InterviewQuestion, StatsApiResponse } from '@/types/interview';
 
 export const groupsApi = {
-  listByKind: <T = unknown[]>(kind: 'subject' | 'advanced') =>
+  listByKind: <T = unknown[]>(kind: 'subject' | 'advanced' | 'interview') =>
     apiFetch<T>(`/api/groups?kind=${kind}`),
 
   detail: <T = unknown>(slugOrId: string) =>

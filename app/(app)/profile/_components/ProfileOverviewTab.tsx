@@ -2,286 +2,330 @@
 
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { Activity as ActivityIcon, ArrowRight, Check, Code2, Flame } from 'lucide-react';
-import { ActivityHeatmap } from '@/components/dashboard/ActivityHeatmap';
+import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ActivityItem, ProfileStats } from '../_types';
 
 interface ProfileOverviewTabProps {
   stats: ProfileStats;
-  heatmap: Array<{ date: string; count: number }>;
   recentActivity: ActivityItem[];
 }
 
-export function ProfileOverviewTab({ stats, heatmap, recentActivity }: ProfileOverviewTabProps) {
+function pctOf(completed: number, total: number): number {
+  if (!total || total <= 0) return 0;
+  return Math.round((completed / total) * 100);
+}
+
+export function ProfileOverviewTab({ stats, recentActivity }: ProfileOverviewTabProps) {
   const easyStats = stats.difficultyMix.Easy || { total: 0, completed: 0 };
   const mediumStats = stats.difficultyMix.Medium || { total: 0, completed: 0 };
   const hardStats = stats.difficultyMix.Hard || { total: 0, completed: 0 };
 
+  const patternPct = pctOf(stats.completedPatternProblems, stats.totalPatternProblems);
+  const nonStandardPct = pctOf(stats.nonStandard.completed, stats.nonStandard.total);
+  const cpPct = pctOf(stats.cp.completed, stats.cp.total);
+
+  const masteredPatterns = stats.patternBreakdown.filter(
+    (p) => p.total > 0 && p.completed === p.total
+  ).length;
+
+  const kpis = [
+    {
+      label: 'Total Solved',
+      value: `${stats.grandTotalCompleted}`,
+      sub: `of ${stats.grandTotalProblems}`,
+      pct: stats.grandPct,
+    },
+    {
+      label: 'Patterns',
+      value: `${stats.completedPatternProblems}`,
+      sub: `of ${stats.totalPatternProblems}`,
+      pct: patternPct,
+    },
+    {
+      label: 'Non-Standard OA',
+      value: `${stats.nonStandard.completed}`,
+      sub: `of ${stats.nonStandard.total}`,
+      pct: nonStandardPct,
+    },
+    {
+      label: 'Competitive Arena',
+      value: `${stats.cp.completed}`,
+      sub: `of ${stats.cp.total}`,
+      pct: cpPct,
+    },
+  ];
+
+  const difficultyRows = [
+    {
+      label: 'Easy',
+      completed: easyStats.completed,
+      total: easyStats.total,
+      pct: pctOf(easyStats.completed, easyStats.total),
+      dot: 'bg-emerald-500',
+      text: 'text-emerald-600 dark:text-emerald-400',
+      bar: 'bg-emerald-500',
+    },
+    {
+      label: 'Medium',
+      completed: mediumStats.completed,
+      total: mediumStats.total,
+      pct: pctOf(mediumStats.completed, mediumStats.total),
+      dot: 'bg-amber-500',
+      text: 'text-amber-600 dark:text-amber-400',
+      bar: 'bg-amber-500',
+    },
+    {
+      label: 'Hard',
+      completed: hardStats.completed,
+      total: hardStats.total,
+      pct: pctOf(hardStats.completed, hardStats.total),
+      dot: 'bg-rose-500',
+      text: 'text-rose-500',
+      bar: 'bg-rose-500',
+    },
+  ];
+
+  const tracks = [
+    {
+      href: '/dsa',
+      kicker: 'Core Track',
+      title: 'DSA Patterns Catalog',
+      meta: `${stats.completedPatternProblems}/${stats.totalPatternProblems} · ${patternPct}%`,
+      pct: patternPct,
+    },
+    {
+      href: '/non-standard',
+      kicker: 'Advanced Archetype',
+      title: 'Non-Standard OA Track',
+      meta: `${stats.nonStandard.completed}/${stats.nonStandard.total} · ${nonStandardPct}%`,
+      pct: nonStandardPct,
+    },
+    {
+      href: '/cp',
+      kicker: 'Competition',
+      title: 'Competitive Arena',
+      meta: `${stats.cp.completed}/${stats.cp.total} · ${cpPct}%`,
+      pct: cpPct,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div
-          className={cn(
-            'lg:col-span-5 p-6 rounded-[28px] sm:rounded-3xl transition-all duration-300 relative flex flex-col justify-between',
-            'bg-card dark:bg-card/50 shadow-e1 hover:shadow-e2'
-          )}
-        >
-          <div className="space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Code2 className="size-4" />
-                </span>
-                <div>
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    Difficulty DNA
-                  </h3>
-                  <p className="text-2xs font-mono text-muted-foreground">
-                    Distribution across cognitive levels
-                  </p>
-                </div>
+    <div className="space-y-8">
+      {/* Hairline 4-Column KPI Ledger */}
+      <section className="grid grid-cols-2 xl:grid-cols-4 border border-border rounded-lg bg-card overflow-hidden">
+        {kpis.map((kpi, idx) => (
+          <div
+            key={kpi.label}
+            className={cn(
+              'p-4 sm:p-5 flex flex-col justify-between gap-3',
+              idx % 2 === 1 && 'border-l border-border',
+              idx >= 2 && 'border-t xl:border-t-0 border-border',
+              idx === 2 && 'xl:border-l'
+            )}
+          >
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+              {kpi.label}
+            </span>
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="font-mono tabular-nums">
+                <span className="text-2xl font-bold text-foreground">{kpi.value}</span>
+                <span className="text-xs text-muted-foreground ml-1.5">{kpi.sub}</span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                Telemetry
+              <span className="font-mono text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {kpi.pct}%
               </span>
             </div>
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-2xs font-mono text-muted-foreground">
-                <span>Solved Ratio</span>
-                <span className="text-foreground font-semibold">
-                  {stats.grandTotalCompleted} problems
-                </span>
-              </div>
-              <div className="h-3 w-full rounded-full bg-surface-sunken dark:bg-white/[0.06] overflow-hidden flex">
-                <div
-                  style={{
-                    width:
-                      stats.grandTotalCompleted > 0
-                        ? `${(easyStats.completed / stats.grandTotalCompleted) * 100}%`
-                        : '0%',
-                  }}
-                  className="h-full bg-emerald-500"
-                  title={`Easy: ${easyStats.completed}`}
-                />
-                <div
-                  style={{
-                    width:
-                      stats.grandTotalCompleted > 0
-                        ? `${(mediumStats.completed / stats.grandTotalCompleted) * 100}%`
-                        : '0%',
-                  }}
-                  className="h-full bg-amber-500"
-                  title={`Medium: ${mediumStats.completed}`}
-                />
-                <div
-                  style={{
-                    width:
-                      stats.grandTotalCompleted > 0
-                        ? `${(hardStats.completed / stats.grandTotalCompleted) * 100}%`
-                        : '0%',
-                  }}
-                  className="h-full bg-rose-500"
-                  title={`Hard: ${hardStats.completed}`}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="p-3 rounded-2xl bg-surface-sunken/70 dark:bg-white/[0.04] text-center">
-                <span className="text-2xs font-mono font-bold text-emerald-600 dark:text-emerald-400 block">
-                  Easy
-                </span>
-                <span className="font-mono text-lg font-black text-foreground block my-0.5">
-                  {easyStats.completed}
-                </span>
-                <span className="text-[10px] font-mono text-muted-foreground block">
-                  of {easyStats.total}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-surface-sunken/70 dark:bg-white/[0.04] text-center">
-                <span className="text-2xs font-mono font-bold text-amber-600 dark:text-amber-400 block">
-                  Medium
-                </span>
-                <span className="font-mono text-lg font-black text-foreground block my-0.5">
-                  {mediumStats.completed}
-                </span>
-                <span className="text-[10px] font-mono text-muted-foreground block">
-                  of {mediumStats.total}
-                </span>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-surface-sunken/70 dark:bg-white/[0.04] text-center">
-                <span className="text-2xs font-mono font-bold text-rose-500 block">Hard</span>
-                <span className="font-mono text-lg font-black text-foreground block my-0.5">
-                  {hardStats.completed}
-                </span>
-                <span className="text-[10px] font-mono text-muted-foreground block">
-                  of {hardStats.total}
-                </span>
-              </div>
+            <div className="h-[3px] w-full bg-surface-sunken rounded-full overflow-hidden">
+              <div
+                style={{ width: `${kpi.pct}%` }}
+                className="h-full bg-emerald-500 rounded-full transition-[width] duration-700 ease-out"
+              />
             </div>
           </div>
+        ))}
+      </section>
 
-          <div className="pt-4 mt-4 flex items-center justify-between text-2xs font-mono text-muted-foreground">
-            <span>OA Benchmark</span>
-            <span className="text-primary font-bold">Medium-focused drill</span>
-          </div>
-        </div>
-
-        <div
-          className={cn(
-            'lg:col-span-7 p-6 rounded-[28px] sm:rounded-3xl transition-all duration-300 relative flex flex-col justify-between',
-            'bg-card dark:bg-card/50 shadow-e1 hover:shadow-e2'
-          )}
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full bg-emerald-500/80" />
-                  <span className="size-2.5 rounded-full bg-amber-500/80" />
-                  <span className="size-2.5 rounded-full bg-teal-500/80" />
-                </div>
-                <span className="text-2xs font-mono text-muted-foreground pl-2">
-                  candidate-telemetry://consistency.log
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
-                <Flame className="size-3.5 text-amber-500 fill-amber-500" />
-                <span>365-Day Grid</span>
-              </div>
+      {/* Pattern Coverage Matrix */}
+      {stats.patternBreakdown.length > 0 && (
+        <section className="border border-border rounded-lg bg-card p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-border">
+            <div>
+              <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+                Pattern Coverage
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Direct completion across every DSA pattern roadmap.
+              </p>
             </div>
-
-            <div className="p-3 sm:p-4 rounded-2xl bg-surface-sunken/60 dark:bg-white/[0.02] overflow-hidden">
-              <ActivityHeatmap data={heatmap} borderless />
-            </div>
-          </div>
-
-          <div className="pt-3 mt-3 flex items-center justify-between text-2xs font-mono text-muted-foreground">
-            <span>Auto-synchronized</span>
-            <span className="text-emerald-500 font-semibold flex items-center gap-1">
-              <Check className="size-3" /> Real-time active
+            <span className="text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+              {masteredPatterns}/{stats.patternBreakdown.length} mastered
             </span>
           </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div
-          className={cn(
-            'lg:col-span-7 p-6 rounded-[28px] sm:rounded-3xl transition-all duration-300 relative',
-            'bg-card dark:bg-card/50 shadow-e1'
-          )}
-        >
-          <div className="flex items-center justify-between pb-3 mb-2">
-            <div className="flex items-center gap-2">
-              <ActivityIcon className="size-4 text-primary" />
-              <h4 className="font-display text-sm font-bold text-foreground">
-                Telemetry Event Stream
-              </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-x-6 gap-y-3.5">
+            {stats.patternBreakdown.map((pat) => (
+              <Link
+                key={pat.slug}
+                href={`/dsa/${pat.slug}`}
+                className="group space-y-1.5 py-1 transition-colors"
+              >
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-medium text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate transition-colors">
+                    {pat.title}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
+                    {pat.completed}/{pat.total}
+                  </span>
+                </div>
+                <div className="h-[3px] w-full rounded-full bg-surface-sunken overflow-hidden">
+                  <div
+                    style={{ width: `${pat.pct}%` }}
+                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Difficulty Spectrum */}
+      <section className="border border-border rounded-lg bg-card p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+              Difficulty Spectrum
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Share of solved problems across Easy, Medium, and Hard tiers.
+            </p>
+          </div>
+          <span className="text-xs font-mono tabular-nums text-foreground font-semibold">
+            {stats.grandTotalCompleted} solved
+          </span>
+        </div>
+
+        <div className="h-2 w-full rounded-full bg-surface-sunken overflow-hidden flex">
+          {difficultyRows.map((row) => (
+            <div
+              key={row.label}
+              style={{
+                width:
+                  stats.grandTotalCompleted > 0
+                    ? `${(row.completed / stats.grandTotalCompleted) * 100}%`
+                    : '0%',
+              }}
+              className={`h-full ${row.bar} transition-[width] duration-700`}
+              title={`${row.label}: ${row.completed}`}
+            />
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-border pt-4 gap-5 sm:gap-0 sm:divide-x sm:divide-border">
+          {difficultyRows.map((row, idx) => (
+            <div
+              key={row.label}
+              className={idx === 0 ? 'sm:pr-6' : idx === 1 ? 'sm:px-6' : 'sm:pl-6'}
+            >
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className={`flex items-center gap-1.5 font-semibold ${row.text}`}>
+                  <span className={`size-1.5 rounded-full ${row.dot}`} />
+                  {row.label}
+                </span>
+                <span className="tabular-nums text-muted-foreground">{row.pct}%</span>
+              </div>
+              <div className="mt-1.5 font-mono tabular-nums flex items-baseline gap-1.5">
+                <span className="text-xl font-bold text-foreground">{row.completed}</span>
+                <span className="text-xs text-muted-foreground">/ {row.total}</span>
+              </div>
+              <div className="mt-2 h-[3px] w-full rounded-full bg-surface-sunken overflow-hidden">
+                <div
+                  style={{ width: `${row.pct}%` }}
+                  className={`h-full rounded-full ${row.bar}`}
+                />
+              </div>
             </div>
-            <span className="text-2xs font-mono text-muted-foreground">Last 5 actions</span>
+          ))}
+        </div>
+      </section>
+
+      {/* Split Lower Ledger: Recent Activity & Track Shortcuts */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <section className="xl:col-span-7 border border-border rounded-lg bg-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+            <h3 className="font-display text-sm font-bold text-foreground">
+              Recent Activity
+            </h3>
+            <span className="text-[11px] font-mono text-muted-foreground">Last 5 events</span>
           </div>
 
           {recentActivity.length > 0 ? (
-            <div className="space-y-2">
+            <ul className="divide-y divide-border">
               {recentActivity.slice(0, 5).map((act) => (
-                <div
+                <li
                   key={act._id}
-                  className="p-3 rounded-xl bg-surface-sunken/50 dark:bg-white/[0.02] hover:bg-surface-sunken transition-colors flex items-center justify-between text-xs"
+                  className="px-5 py-3 flex items-center justify-between gap-4 hover:bg-surface-sunken/30 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="size-2 rounded-full bg-emerald-500 shrink-0 shadow-xs" />
-                    <span className="font-medium text-foreground truncate">
+                    <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="text-xs font-medium text-foreground truncate">
                       {act.entity?.title || act.kind.replace('.', ' ')}
                     </span>
                   </div>
-                  <span className="text-muted-foreground shrink-0 text-2xs font-mono">
+                  <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
                     {format(new Date(act.createdAt), 'MMM d, h:mm a')}
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className="text-xs text-muted-foreground font-mono py-4 text-center">
-              No activity logged yet. Solve your first problem to start the telemetry stream!
+            <p className="px-5 py-8 text-xs font-mono text-muted-foreground text-center">
+              No activity logged yet. Solve your first problem to start the feed.
             </p>
           )}
-        </div>
+        </section>
 
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-          <Link href="/dsa" className="group">
-            <div
-              className={cn(
-                'p-4 rounded-2xl sm:rounded-3xl transition-all duration-300 relative',
-                'bg-card dark:bg-card/50 shadow-e1 hover:shadow-e2'
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground">
-                    Core Blueprint
-                  </span>
-                  <h4 className="font-display text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    DSA Patterns Catalog
-                  </h4>
-                </div>
-                <span className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                  <ArrowRight className="size-3.5" />
-                </span>
-              </div>
-            </div>
-          </Link>
+        <section className="xl:col-span-5 border border-border rounded-lg bg-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+            <h3 className="font-display text-sm font-bold text-foreground">Tracks</h3>
+            <span className="text-[11px] font-mono text-muted-foreground">Jump in</span>
+          </div>
 
-          <Link href="/non-standard" className="group">
-            <div
-              className={cn(
-                'p-4 rounded-2xl sm:rounded-3xl transition-all duration-300 relative',
-                'bg-card dark:bg-card/50 shadow-e1 hover:shadow-e2'
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground">
-                    Advanced Archetype
-                  </span>
-                  <h4 className="font-display text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    Non-Standard OA Track
-                  </h4>
-                </div>
-                <span className="size-8 rounded-full bg-teal-500/10 text-teal-500 flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                  <ArrowRight className="size-3.5" />
-                </span>
-              </div>
-            </div>
-          </Link>
-
-          <Link href="/cp" className="group">
-            <div
-              className={cn(
-                'p-4 rounded-2xl sm:rounded-3xl transition-all duration-300 relative',
-                'bg-card dark:bg-card/50 shadow-e1 hover:shadow-e2'
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground">
-                    Competition
-                  </span>
-                  <h4 className="font-display text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    Competitive Arena
-                  </h4>
-                </div>
-                <span className="size-8 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                  <ArrowRight className="size-3.5" />
-                </span>
-              </div>
-            </div>
-          </Link>
-        </div>
+          <ul className="divide-y divide-border">
+            {tracks.map((track) => (
+              <li key={track.href}>
+                <Link
+                  href={track.href}
+                  className="px-5 py-4 block group hover:bg-surface-sunken/30 transition-colors space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+                        {track.kicker}
+                      </span>
+                      <span className="text-sm font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors block">
+                        {track.title}
+                      </span>
+                    </div>
+                    <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-emerald-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 shrink-0 mt-0.5" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-[3px] flex-1 bg-surface-sunken rounded-full overflow-hidden">
+                      <div
+                        style={{ width: `${track.pct}%` }}
+                        className="h-full bg-emerald-500 rounded-full"
+                      />
+                    </div>
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0">
+                      {track.meta}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

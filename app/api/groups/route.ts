@@ -44,7 +44,13 @@ export async function POST(req: NextRequest) {
     // Check duplicate slug for this kind
     const existing = await Group.findOne({ kind: parsed.kind, slug: parsed.slug });
     if (existing) {
-      throw { status: 400, message: `A ${parsed.kind === 'subject' ? 'subject' : 'track'} with this name or slug already exists.` };
+      const label =
+        parsed.kind === 'subject'
+          ? 'subject'
+          : parsed.kind === 'interview'
+            ? 'flashcard topic'
+            : 'track';
+      throw { status: 400, message: `A ${label} with this name or slug already exists.` };
     }
 
     const created = await Group.create(parsed);

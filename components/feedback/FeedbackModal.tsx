@@ -10,20 +10,24 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
 import { feedbackApi } from '@/lib/api/feedback';
-import { Bug, MessageSquare, CheckCircle2, AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Check, Loader2 } from 'lucide-react';
 
 interface FeedbackModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultType?: FeedbackType;
 }
+
+const fieldClassName =
+  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
+
+const labelClassName =
+  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
 export function FeedbackModal({
   open,
@@ -32,9 +36,7 @@ export function FeedbackModal({
 }: FeedbackModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg border border-border/80 bg-background/95 backdrop-blur-2xl shadow-e4 p-6 sm:p-7 rounded-3xl overflow-hidden">
-        {/* Specular Emerald Top Border Beam */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+      <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden">
         <FeedbackModalBody
           key={open ? `open-${defaultType}` : 'closed'}
           open={open}
@@ -112,293 +114,270 @@ function FeedbackModalBody({
         }
       );
 
-      // Reset form fields
       setTitle('');
       setDescription('');
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  if (submitted) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <div className="mx-auto size-11 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 grid place-items-center">
+          <Check className="size-5 stroke-[2.5]" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="text-lg font-display font-bold tracking-tight text-foreground">
+            {type === 'bug' ? 'Report logged' : 'Feedback received'}
+          </h3>
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+            {type === 'bug'
+              ? 'Our engineering team has been notified with the debug telemetry.'
+              : 'Your suggestion has been logged directly into our product review board.'}
+          </p>
+        </div>
+
+        {remainingToday !== null && (
+          <p className="text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+            {remainingToday} of 5 submissions remaining today
+          </p>
+        )}
+
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="h-9 px-6 rounded-md text-xs font-semibold border border-border bg-card hover:bg-surface-sunken/60 text-foreground transition-colors cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <>
+    <div className="flex flex-col">
+      <DialogHeader className="px-6 py-4 border-b border-border space-y-1 text-left">
+        <div className="flex items-center gap-3 pr-2">
+          <DialogTitle className="text-base font-display font-bold tracking-tight text-foreground">
+            {type === 'bug' ? 'Report an Issue' : 'Share Feedback'}
+          </DialogTitle>
+          {remainingToday !== null && (
+            <span
+              className={cn(
+                'text-[10px] font-mono tabular-nums',
+                remainingToday === 0 ? 'text-destructive' : 'text-muted-foreground'
+              )}
+            >
+              {remainingToday}/5 today
+            </span>
+          )}
+        </div>
+        <DialogDescription className="text-xs text-muted-foreground">
+          Send a feature suggestion or report a bug with automatic page context.
+        </DialogDescription>
+      </DialogHeader>
 
-        {submitted ? (
-          <div className="py-8 text-center space-y-4">
-            <div className="mx-auto size-14 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 grid place-items-center">
-              <CheckCircle2 className="size-7 stroke-[2.5]" />
+      {/* Hairline Underline Mode Switcher */}
+      <div className="flex items-center gap-6 px-6 border-b border-border">
+        {(
+          [
+            { id: 'feedback', label: 'Feedback' },
+            { id: 'bug', label: 'Bug Report' },
+          ] as const
+        ).map((tab) => {
+          const isActive = type === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setType(tab.id)}
+              className={cn(
+                'relative py-3 text-xs font-medium transition-colors cursor-pointer',
+                isActive ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span>{tab.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="feedback-modal-active-rule"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className={cn(
+                    'absolute inset-x-0 -bottom-px h-[2px]',
+                    tab.id === 'bug' ? 'bg-rose-500' : 'bg-emerald-500'
+                  )}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        {errorMessage && (
+          <div className="p-3 text-xs font-mono rounded-md bg-destructive/10 text-destructive border border-destructive/30 flex items-center gap-2">
+            <AlertTriangle className="size-3.5 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {!session?.user && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <label htmlFor="fb-name" className={labelClassName}>
+                Your Name
+              </label>
+              <input
+                id="fb-name"
+                placeholder="Mayank Verma"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={fieldClassName}
+              />
             </div>
-            <div className="space-y-1">
-              <h3 className="text-xl font-display font-bold text-foreground">
-                Thank you!
-              </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto">
-                {type === 'bug'
-                  ? 'Our engineering team has been notified with the debug telemetry.'
-                  : 'Your feedback has been logged directly into our product review board.'}
-              </p>
-            </div>
-
-            {remainingToday !== null && (
-              <Badge
-                variant="outline"
-                className="py-1 px-3 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 rounded-full text-2xs font-mono font-bold"
-              >
-                {remainingToday} of 5 submissions remaining today
-              </Badge>
-            )}
-
-            <div className="pt-3">
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="w-full sm:w-auto px-7 py-2.5 rounded-xl text-xs font-semibold bg-surface-elevated hover:bg-muted text-foreground border border-border/80 transition-all cursor-pointer shadow-2xs"
-              >
-                Done
-              </button>
+            <div className="space-y-1.5">
+              <label htmlFor="fb-email" className={labelClassName}>
+                Email Address *
+              </label>
+              <input
+                id="fb-email"
+                type="email"
+                required
+                placeholder="you@college.edu"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={fieldClassName}
+              />
             </div>
           </div>
-        ) : (
-          <>
-            <DialogHeader className="space-y-1 text-left">
-              <div className="flex items-center justify-between">
-                <DialogTitle className="text-xl font-display font-bold text-foreground flex items-center gap-2">
-                  {type === 'bug' ? (
-                    <>
-                      <Bug className="size-5 text-rose-500" />
-                      Report an Issue
-                    </>
-                  ) : (
-                    <>
-                      <MessageSquare className="size-5 text-emerald-500" />
-                      Share Feedback
-                    </>
-                  )}
-                </DialogTitle>
-                {remainingToday !== null && (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      'text-2xs font-mono font-bold px-2.5 py-0.5 rounded-full border',
-                      remainingToday === 0
-                        ? 'bg-destructive/10 text-destructive border-destructive/20'
-                        : 'bg-muted/60 text-muted-foreground border-border/60'
-                    )}
-                  >
-                    {remainingToday}/5 today
-                  </Badge>
-                )}
-              </div>
-              <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
-                Help us improve BigO with bug telemetry or feature recommendations.
-              </DialogDescription>
-            </DialogHeader>
-
-            {/* Smooth Animated Toggle Pill Switcher */}
-            <div className="relative flex p-1 bg-surface-sunken/80 dark:bg-surface-sunken/40 border border-border/70 rounded-xl my-2">
-              <button
-                type="button"
-                onClick={() => setType('feedback')}
-                className={cn(
-                  'relative z-10 flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 text-center flex items-center justify-center gap-1.5 cursor-pointer',
-                  type === 'feedback'
-                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {type === 'feedback' && (
-                  <motion.span
-                    layoutId="feedback-modal-toggle-pill"
-                    className="absolute inset-0 rounded-lg bg-card shadow-xs border border-border/60"
-                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <MessageSquare className="size-3.5" />
-                  Feedback
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setType('bug')}
-                className={cn(
-                  'relative z-10 flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 text-center flex items-center justify-center gap-1.5 cursor-pointer',
-                  type === 'bug'
-                    ? 'text-rose-600 dark:text-rose-400 font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {type === 'bug' && (
-                  <motion.span
-                    layoutId="feedback-modal-toggle-pill"
-                    className="absolute inset-0 rounded-lg bg-card shadow-xs border border-border/60"
-                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Bug className="size-3.5" />
-                  Bug Report
-                </span>
-              </button>
-            </div>
-
-            {errorMessage && (
-              <div className="p-3 text-xs rounded-xl bg-destructive/10 text-destructive border border-destructive/20 flex items-center gap-2">
-                <AlertTriangle className="size-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-3.5 mt-1">
-              {!session?.user && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="fb-name" className="text-2xs font-semibold px-1 text-foreground/90">
-                      Your Name
-                    </Label>
-                    <input
-                      id="fb-name"
-                      placeholder="Mayank Verma"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="fb-email" className="text-2xs font-semibold px-1 text-foreground/90">
-                      Email Address *
-                    </Label>
-                    <input
-                      id="fb-email"
-                      type="email"
-                      required
-                      placeholder="you@college.edu"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <Label htmlFor="fb-title" className="text-2xs font-semibold px-1 text-foreground/90">
-                  {type === 'bug' ? 'Issue Summary *' : 'Title *'}
-                </Label>
-                <input
-                  id="fb-title"
-                  required
-                  placeholder={
-                    type === 'bug'
-                      ? 'E.g., Activity heatmap not syncing LeetCode submissions'
-                      : 'E.g., Add dark mode code theme switcher in Monaco editor'
-                  }
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="fb-category" className="text-2xs font-semibold px-1 text-foreground/90">
-                    Category
-                  </Label>
-                  <select
-                    id="fb-category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-                  >
-                    <option value="dsa">DSA Patterns & Practice</option>
-                    <option value="oa">Company OA Mock Simulator</option>
-                    <option value="cs_core">CS Core Subjects & Interview</option>
-                    <option value="cp">Competitive Programming</option>
-                    <option value="profile">Profile & Heatmap</option>
-                    <option value="auth">Account & Billing</option>
-                    <option value="ui">UI & Visual Polish</option>
-                    <option value="other">Other / General</option>
-                  </select>
-                </div>
-
-                {type === 'bug' ? (
-                  <div className="space-y-1">
-                    <Label htmlFor="fb-severity" className="text-2xs font-semibold px-1 text-foreground/90">
-                      Severity
-                    </Label>
-                    <select
-                      id="fb-severity"
-                      value={severity}
-                      onChange={(e) => setSeverity(e.target.value as 'low' | 'medium' | 'high' | 'critical')}
-                      className="w-full h-10 px-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-                    >
-                      <option value="low">Low - Minor cosmetic / typo</option>
-                      <option value="medium">Medium - Functional glitch</option>
-                      <option value="high">High - Feature blocked</option>
-                      <option value="critical">Critical - Crash / Data issue</option>
-                    </select>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between px-1">
-                  <Label htmlFor="fb-desc" className="text-2xs font-semibold text-foreground/90">
-                    Detailed Description *
-                  </Label>
-                  <span className="text-2xs text-muted-foreground font-mono">
-                    {description.length}/1000
-                  </span>
-                </div>
-                <textarea
-                  id="fb-desc"
-                  required
-                  rows={4}
-                  maxLength={1000}
-                  placeholder={
-                    type === 'bug'
-                      ? 'Steps to reproduce the problem, browser version, or expected outcome...'
-                      : 'Share your thoughts, suggestions, or features you want to see...'
-                  }
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-3.5 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-base md:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenChange(false)}
-                  disabled={loading}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || remainingToday === 0}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm hover:shadow-[0_0_20px_rgba(16,185,129,0.35)] border-t border-white/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-2"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Submit {type === 'bug' ? 'Report' : 'Feedback'}</span>
-                      <ArrowRight className="size-3.5" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </>
         )}
-    </>
+
+        <div className="space-y-1.5">
+          <label htmlFor="fb-title" className={labelClassName}>
+            {type === 'bug' ? 'Issue Summary *' : 'Title *'}
+          </label>
+          <input
+            id="fb-title"
+            required
+            placeholder={
+              type === 'bug'
+                ? 'e.g. Code runner timed out on custom graph input'
+                : 'e.g. Add keyboard shortcut to toggle notes drawer'
+            }
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className={fieldClassName}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="space-y-1.5">
+            <label htmlFor="fb-category" className={labelClassName}>
+              Category
+            </label>
+            <select
+              id="fb-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className={cn(fieldClassName, 'cursor-pointer')}
+            >
+              <option value="dsa">DSA Patterns &amp; Practice</option>
+              <option value="oa">Company OA Mock Simulator</option>
+              <option value="cs_core">CS Core Subjects &amp; Interview</option>
+              <option value="cp">Competitive Programming</option>
+              <option value="profile">Profile &amp; Progress</option>
+              <option value="auth">Account &amp; Billing</option>
+              <option value="ui">UI &amp; Visual Polish</option>
+              <option value="other">Other / General</option>
+            </select>
+          </div>
+
+          {type === 'bug' && (
+            <div className="space-y-1.5">
+              <label htmlFor="fb-severity" className={labelClassName}>
+                Severity
+              </label>
+              <select
+                id="fb-severity"
+                value={severity}
+                onChange={(e) =>
+                  setSeverity(e.target.value as 'low' | 'medium' | 'high' | 'critical')
+                }
+                className={cn(fieldClassName, 'cursor-pointer')}
+              >
+                <option value="low">Low — Minor cosmetic / typo</option>
+                <option value="medium">Medium — Functional glitch</option>
+                <option value="high">High — Feature blocked</option>
+                <option value="critical">Critical — Crash / Data issue</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="fb-desc" className={labelClassName}>
+              Detailed Description *
+            </label>
+            <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+              {description.length}/1000
+            </span>
+          </div>
+          <textarea
+            id="fb-desc"
+            required
+            rows={4}
+            maxLength={1000}
+            placeholder={
+              type === 'bug'
+                ? 'Steps to reproduce, browser version, or expected outcome...'
+                : 'Share your thoughts, suggestions, or features you want to see...'
+            }
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="w-full p-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors resize-none"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+            className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-sunken/50 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading || remainingToday === 0}
+            className={cn(
+              'h-9 px-4 rounded-md text-xs font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5',
+              type === 'bug'
+                ? 'bg-rose-600 hover:bg-rose-500'
+                : 'bg-emerald-600 hover:bg-emerald-500'
+            )}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Submitting...</span>
+              </>
+            ) : (
+              <>
+                <span>Submit {type === 'bug' ? 'Report' : 'Feedback'}</span>
+                <ArrowUpRight className="size-3.5" />
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

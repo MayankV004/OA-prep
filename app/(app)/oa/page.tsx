@@ -3,22 +3,11 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  Lock,
-  Search,
-  Clock,
-  Code2,
-  Target,
-  Trophy,
-  Flame,
-  ShieldAlert,
-} from 'lucide-react';
+import { ArrowUpRight, Lock, Search, X } from 'lucide-react';
+
 import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';
-import { motion } from 'motion/react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { STALE_TIMES } from '@/lib/query-keys';
 import { oaQueries } from '@/lib/queries/oa';
@@ -62,48 +51,61 @@ interface OACatalogResponse {
   isPro: boolean;
 }
 
-function getCompanyTone(company: string) {
+function getCompanyDot(company: string): string {
   const c = company.toLowerCase();
-  if (c.includes('google')) {
-    return {
-      accent: 'text-sky-400',
-      bg: 'bg-sky-500/10',
-      glow: 'rgba(56, 189, 248, 0.12)',
-    };
-  }
-  if (c.includes('amazon')) {
-    return {
-      accent: 'text-amber-400',
-      bg: 'bg-amber-500/10',
-      glow: 'rgba(245, 158, 11, 0.12)',
-    };
-  }
-  if (c.includes('microsoft')) {
-    return {
-      accent: 'text-cyan-400',
-      bg: 'bg-cyan-500/10',
-      glow: 'rgba(6, 182, 212, 0.12)',
-    };
-  }
-  if (c.includes('uber')) {
-    return {
-      accent: 'text-violet-400',
-      bg: 'bg-violet-500/10',
-      glow: 'rgba(139, 92, 246, 0.12)',
-    };
-  }
-  if (c.includes('meta')) {
-    return {
-      accent: 'text-blue-400',
-      bg: 'bg-blue-500/10',
-      glow: 'rgba(59, 130, 246, 0.12)',
-    };
-  }
-  return {
-    accent: 'text-primary',
-    bg: 'bg-primary/10',
-    glow: 'rgba(16, 185, 129, 0.12)',
-  };
+  if (c.includes('google')) return 'bg-sky-500';
+  if (c.includes('amazon')) return 'bg-amber-500';
+  if (c.includes('microsoft')) return 'bg-cyan-500';
+  if (c.includes('uber')) return 'bg-violet-500';
+  if (c.includes('meta')) return 'bg-blue-500';
+  return 'bg-emerald-500';
+}
+
+function ProgressRing({
+  pct,
+  size = 44,
+  stroke = 3,
+}: {
+  pct: number;
+  size?: number;
+  stroke?: number;
+}) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
+
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      aria-label={`${pct}% pass rate`}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
+        />
+      </svg>
+      <span className="absolute font-mono text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+        {pct}%
+      </span>
+    </span>
+  );
 }
 
 export default function OACatalogPage() {
@@ -134,6 +136,7 @@ export default function OACatalogPage() {
   }, [assessments]);
 
   const filteredAssessments = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
     return assessments.filter((a) => {
       const matchesCompany =
         selectedCompany === 'all' ||
@@ -142,22 +145,20 @@ export default function OACatalogPage() {
           : a.company.toLowerCase() === selectedCompany.toLowerCase());
 
       const matchesSearch =
-        !searchQuery ||
-        a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        a.problemSummaries.some((p) =>
-          p.patternTag.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        !q ||
+        a.title.toLowerCase().includes(q) ||
+        a.company.toLowerCase().includes(q) ||
+        a.role.toLowerCase().includes(q) ||
+        a.problemSummaries.some((p) => p.patternTag.toLowerCase().includes(q));
 
       return matchesCompany && matchesSearch;
     });
   }, [assessments, selectedCompany, searchQuery]);
 
-  // Overall candidate readiness stats
-  const completedAttempts = useMemo(() => {
-    return assessments.filter((a) => a.pastSubmission !== null);
-  }, [assessments]);
+  const completedAttempts = useMemo(
+    () => assessments.filter((a) => a.pastSubmission !== null),
+    [assessments]
+  );
 
   const avgScore = useMemo(() => {
     if (completedAttempts.length === 0) return 0;
@@ -168,325 +169,281 @@ export default function OACatalogPage() {
     return Math.round(sum / completedAttempts.length);
   }, [completedAttempts]);
 
-  const passCount = useMemo(() => {
-    return completedAttempts.filter((a) => a.pastSubmission?.passed).length;
-  }, [completedAttempts]);
-
   const passRate = useMemo(() => {
     if (completedAttempts.length === 0) return 0;
-    return Math.round((passCount / completedAttempts.length) * 100);
-  }, [completedAttempts, passCount]);
+    const passed = completedAttempts.filter((a) => a.pastSubmission?.passed).length;
+    return Math.round((passed / completedAttempts.length) * 100);
+  }, [completedAttempts]);
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. Page Header (Modern Cockpit Header) ── */}
-      <div className="pt-2 space-y-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-foreground leading-[1.08]">
-            Company OA{' '}
-            <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-              Mock Simulator
+    <div className="w-full pb-20 space-y-8">
+      {/* ── Header band ─────────────────────────────────────────────── */}
+      <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div className="lg:col-span-7 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>Timed 90–120m</span>
             </span>
-          </h1>
-          {isPro && <ProBadge />}
+            <span className="text-border">·</span>
+            <span>Proctored environment</span>
+            <span className="text-border">·</span>
+            <span>Real hiring cutoffs</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+              Online assessments.
+            </h1>
+            {isPro && <ProBadge />}
+          </div>
+
+          <p className="text-sm sm:text-base text-muted-foreground max-w-[58ch] leading-relaxed">
+            Simulate timed company assessments with camera telemetry, paste lockdown, and post-test forensic scorecards.
+          </p>
         </div>
 
-        <p className="text-sm sm:text-base text-muted-foreground font-normal leading-relaxed max-w-2xl">
-          Experience authentic Online Assessments under strict countdown timers, proctoring emulation, and real hiring cut-offs for Amazon, Google, Uber, and Microsoft.
-        </p>
-
-        {/* Feature Highlights Ribbon */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card/70 dark:bg-card/35 border border-border/60 dark:border-white/10 text-2xs font-mono text-muted-foreground shadow-2xs backdrop-blur-md">
-            <Clock className="size-3 text-primary" />
-            <span>Strict 90–120m Timers</span>
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card/70 dark:bg-card/35 border border-border/60 dark:border-white/10 text-2xs font-mono text-muted-foreground shadow-2xs backdrop-blur-md">
-            <ShieldAlert className="size-3 text-primary" />
-            <span>Camera & Tab-Switch Emulation</span>
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card/70 dark:bg-card/35 border border-border/60 dark:border-white/10 text-2xs font-mono text-muted-foreground shadow-2xs backdrop-blur-md">
-            <Target className="size-3 text-primary" />
-            <span>Authentic Bar Cutoffs</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. Frameless Candidate Readiness Divider Banner ── */}
-      <div className="w-full py-5 px-1 sm:px-2 border-y border-foreground/20 dark:border-white/20 bg-foreground/[0.02] dark:bg-white/[0.02] transition-colors">
-        {completedAttempts.length > 0 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-            <div className="space-y-1">
-              <span className="text-2xs font-mono font-semibold tracking-wider text-muted-foreground uppercase flex items-center gap-1.5">
-                <Trophy className="size-3.5 text-primary" />
-                Candidate Performance Ledger
+        {/* Right: candidate readiness ledger */}
+        <div className="lg:col-span-5 lg:border-l lg:border-border/70 lg:pl-8">
+          {completedAttempts.length > 0 ? (
+            <div className="flex items-center gap-6">
+              <ProgressRing pct={passRate} size={48} stroke={3} />
+              <div className="grid grid-cols-3 gap-5 sm:gap-7 font-mono flex-1">
+                <div>
+                  <span className="block text-[10px] text-muted-foreground">Attempted</span>
+                  <span className="font-display text-2xl font-bold text-foreground tabular-nums">
+                    {completedAttempts.length}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-muted-foreground">Avg score</span>
+                  <span className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {avgScore}%
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-muted-foreground">Pass rate</span>
+                  <span className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {passRate}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                Readiness benchmark
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold font-display tracking-tight text-foreground">
-                Live Assessment Readiness Benchmark
-              </h2>
+              <p className="text-sm font-semibold text-foreground">
+                No mock assessments attempted yet
+              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Start any unlocked track below to benchmark your speed against real company cutoffs.
+              </p>
             </div>
+          )}
+        </div>
+      </header>
 
-            <div className="grid grid-cols-3 gap-6 sm:gap-10 shrink-0">
-              <div>
-                <div className="text-2xs font-mono text-muted-foreground uppercase">Tests Taken</div>
-                <div className="text-2xl sm:text-3xl font-bold font-mono text-foreground mt-0.5 tabular-nums">
-                  {completedAttempts.length}
-                </div>
-              </div>
-              <div>
-                <div className="text-2xs font-mono text-muted-foreground uppercase">Avg Score</div>
-                <div className="text-2xl sm:text-3xl font-bold font-mono text-primary mt-0.5 tabular-nums">
-                  {avgScore}%
-                </div>
-              </div>
-              <div>
-                <div className="text-2xs font-mono text-muted-foreground uppercase">Pass Rate</div>
-                <div className="text-2xl sm:text-3xl font-bold font-mono text-emerald-400 mt-0.5 tabular-nums">
-                  {passRate}%
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="size-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Flame className="size-5" />
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-2xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                  Candidate Readiness
-                </span>
-                <h2 className="text-lg sm:text-xl font-bold font-display text-foreground">
-                  Zero Mock Assessments Attempted Yet
-                </h2>
-              </div>
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground font-normal max-w-md">
-              Simulate a timed assessment below under full anti-cheat monitoring to benchmark your speed and problem-solving readiness before real company tests.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* ── 3. Search & Filter Controls ── */}
-      <div className="space-y-3.5">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-card/70 dark:bg-card/35 border border-border/80 dark:border-white/10 backdrop-blur-2xl shadow-xs">
-          {/* Search input */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search company, pattern, role..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-background/50 border border-border/60 dark:border-white/10 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all font-sans"
-            />
-          </div>
-
-          {/* Horizontal Company Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 md:pb-0 scrollbar-none">
-            {companiesWithCounts.map(({ name, count }) => (
+      {/* ── Search & company filters ────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+          {companiesWithCounts.map(({ name, count }) => {
+            const active = selectedCompany === name;
+            return (
               <button
                 key={name}
+                type="button"
                 onClick={() => setSelectedCompany(name)}
                 className={cn(
-                  'px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer capitalize flex items-center gap-1.5',
-                  selectedCompany === name
-                    ? 'bg-primary text-primary-foreground border-primary font-bold shadow-xs'
-                    : 'bg-card/70 dark:bg-card/35 border-border/60 dark:border-white/10 text-muted-foreground hover:text-foreground hover:border-border hover:bg-muted/30 backdrop-blur-md'
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono whitespace-nowrap transition-colors border cursor-pointer capitalize',
+                  active
+                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
                 )}
               >
-                <span>{name === 'all' ? 'All Companies' : name}</span>
-                <span
-                  className={cn(
-                    'text-[10px] font-mono px-1.5 py-0.2 rounded-full',
-                    selectedCompany === name
-                      ? 'bg-black/20 text-white font-bold'
-                      : 'bg-muted text-muted-foreground'
-                  )}
-                >
-                  {count}
-                </span>
+                <span>{name === 'all' ? 'All' : name}</span>
+                <span className="tabular-nums opacity-70">{count}</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full md:w-72 shrink-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search company, role, pattern..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-8 pl-8 pr-8 text-xs bg-surface-sunken/40 border border-border rounded-md focus:outline-none focus:border-emerald-500/60 placeholder:text-muted-foreground/70"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── 4. Main Catalog Grid ── */}
-      <div className="w-full">
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 w-full">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div
-                key={i}
-                className="h-80 rounded-[28px] sm:rounded-3xl bg-card/70 dark:bg-card/35 border border-border/80 dark:border-white/10 shadow-xs animate-pulse"
-              />
-            ))}
-          </div>
-        ) : filteredAssessments.length === 0 ? (
-          <div className="text-center py-16 bg-card/70 dark:bg-card/35 backdrop-blur-2xl border border-dashed border-border/80 dark:border-white/10 rounded-[28px] sm:rounded-3xl p-8 shadow-xs w-full">
-            <Search className="size-8 mx-auto text-muted-foreground/40 mb-3" />
-            <h3 className="text-base font-bold text-foreground font-display">No assessments found</h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              We couldn’t find any assessments matching your query. Try searching for a different keyword or company filter.
+      {/* ── Full-width catalog grid ─────────────────────────────────── */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-72 rounded-xl w-full" />
+          ))}
+        </div>
+      ) : filteredAssessments.length === 0 ? (
+        <div className="py-16 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">No matching assessments</p>
+            <p className="text-xs text-muted-foreground">
+              Try clearing your search or switching to another company filter.
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 w-full">
-            {filteredAssessments.map((assessment, index) => {
-              const hasPassed = assessment.pastSubmission?.passed;
-              const hasAttempted = Boolean(assessment.pastSubmission);
-              const tone = getCompanyTone(assessment.company);
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCompany('all');
+              setSearchQuery('');
+            }}
+            className="h-9 px-4 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors cursor-pointer w-fit shrink-0"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+          {filteredAssessments.map((assessment) => {
+            const hasAttempted = Boolean(assessment.pastSubmission);
+            const hasPassed = Boolean(assessment.pastSubmission?.passed);
+            const scorePct = assessment.pastSubmission?.totalScore ?? 0;
 
-              return (
-                <motion.div
-                  key={assessment.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.3) }}
-                  className="h-full"
-                >
-                  <div
-                    className={cn(
-                      'h-full relative group rounded-[28px] sm:rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300',
-                      'bg-card/70 dark:bg-card/35 backdrop-blur-2xl',
-                      'border border-border/80 dark:border-white/10 hover:border-foreground/20 dark:hover:border-white/20',
-                      'shadow-xs hover:shadow-xl hover:-translate-y-1',
-                      'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/70 dark:before:via-white/15 before:to-transparent',
-                      'overflow-hidden',
-                      assessment.isLocked && 'opacity-95'
+            return (
+              <article
+                key={assessment.id}
+                className={cn(
+                  'group relative flex flex-col justify-between p-5 rounded-xl border bg-card transition-colors overflow-hidden',
+                  hasPassed
+                    ? 'border-emerald-500/40'
+                    : 'border-border hover:border-emerald-500/45'
+                )}
+              >
+                <div className="space-y-4">
+                  {/* Top meta line */}
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="inline-flex items-center gap-2 text-muted-foreground min-w-0 truncate">
+                      <span className={cn('size-1.5 rounded-full shrink-0', getCompanyDot(assessment.company))} />
+                      <span className="text-foreground font-semibold">{assessment.company}</span>
+                      <span className="text-border">·</span>
+                      <span className="truncate">{assessment.role}</span>
+                    </span>
+
+                    {assessment.isLocked ? (
+                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 shrink-0 font-semibold">
+                        <Lock className="size-3" />
+                        <span>Pro</span>
+                      </span>
+                    ) : !assessment.isProOnly ? (
+                      <span className="text-emerald-600 dark:text-emerald-400 shrink-0 font-semibold">
+                        Free
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground shrink-0">Pro</span>
                     )}
-                  >
-                    {/* Ambient Glow Accent Behind Card on Hover */}
-                    <div
-                      className="pointer-events-none absolute -top-24 -right-24 size-52 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                      style={{ background: tone.glow }}
-                    />
-
-                    {/* Card Body */}
-                    <div className="space-y-4 relative z-10">
-                      {/* Top Bar: Company Pill, Role & Pro/Free Pill */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={cn(
-                              'px-2.5 py-1 rounded-xl text-xs font-mono font-bold uppercase tracking-wider border shrink-0',
-                              tone.bg,
-                              tone.accent,
-                              'border-foreground/10 dark:border-white/10'
-                            )}
-                          >
-                            {assessment.company}
-                          </span>
-                          <span className="text-2xs text-muted-foreground font-mono truncate">
-                            • {assessment.role}
-                          </span>
-                        </div>
-
-                        {/* Status Badge */}
-                        {assessment.isLocked ? (
-                          <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25 shrink-0">
-                            <Lock className="size-3" />
-                            <span>PRO</span>
-                          </div>
-                        ) : !assessment.isProOnly ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
-                            Free Demo
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25 font-mono shrink-0">
-                            Pro Pack
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Assessment Title */}
-                      <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug group-hover:text-primary transition-colors">
-                        {assessment.title}
-                      </h2>
-
-                      {/* Description */}
-                      <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 leading-relaxed font-normal">
-                        {assessment.description}
-                      </p>
-
-                      {/* Metrics Pod */}
-                      <div className="flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-2xl bg-muted/30 dark:bg-card/40 border border-border/50 dark:border-white/5 text-xs font-mono text-muted-foreground">
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="size-3.5 text-muted-foreground/70" />
-                          <span>{assessment.durationMinutes}m</span>
-                        </div>
-                        <span className="text-muted-foreground/30">•</span>
-                        <div className="flex items-center gap-1.5">
-                          <Code2 className="size-3.5 text-muted-foreground/70" />
-                          <span>{assessment.problemCount} Problems</span>
-                        </div>
-                        <span className="text-muted-foreground/30">•</span>
-                        <div className="flex items-center gap-1.5">
-                          <Target className="size-3.5 text-muted-foreground/70" />
-                          <span>Cutoff {assessment.passingScore}%</span>
-                        </div>
-                      </div>
-
-                      {/* Patterns Tested */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {assessment.problemSummaries.map((prob) => (
-                          <span
-                            key={prob.id}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium bg-muted/40 dark:bg-card/60 border border-border/40 dark:border-white/5 text-muted-foreground group-hover:text-foreground transition-colors"
-                          >
-                            {prob.patternTag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Bottom Action Footer */}
-                    <div className="pt-6 mt-5 flex items-center justify-between border-t border-border/60 dark:border-white/10 relative z-10">
-                      {hasAttempted ? (
-                        <div className="flex items-center gap-1.5 text-xs font-mono">
-                          {hasPassed ? (
-                            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-bold">
-                              <CheckCircle2 className="size-3.5" />
-                              Passed ({assessment.pastSubmission?.totalScore}%)
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 font-medium">
-                              <AlertCircle className="size-3.5" />
-                              Score: {assessment.pastSubmission?.totalScore}%
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground font-mono">Not attempted</span>
-                      )}
-
-                      {assessment.isLocked ? (
-                        <button
-                          onClick={() => setPaywallOpen(true)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-500 hover:bg-amber-500/30 transition-all cursor-pointer active:scale-95 shadow-xs border border-amber-500/30"
-                        >
-                          <Lock className="size-3.5" />
-                          <span>Unlock Pro</span>
-                        </button>
-                      ) : (
-                        <Link href={`/oa/${assessment.slug}`}>
-                          <button className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold bg-primary hover:bg-primary-hover text-primary-foreground transition-all cursor-pointer shadow-xs active:scale-95">
-                            <span>{hasAttempted ? 'Retake / Review' : 'Start Assessment'}</span>
-                            <ArrowRight className="size-3.5" />
-                          </button>
-                        </Link>
-                      )}
-                    </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                  {/* Title & description */}
+                  <div className="space-y-1.5">
+                    <h2 className="font-display text-lg font-bold tracking-tight text-foreground leading-snug">
+                      {assessment.title}
+                    </h2>
+                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      {assessment.description}
+                    </p>
+                  </div>
+
+                  {/* Specs line */}
+                  <div className="pt-3 border-t border-border/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-muted-foreground tabular-nums">
+                    <span>{assessment.durationMinutes}m</span>
+                    <span className="text-border">·</span>
+                    <span>{assessment.problemCount} Qs</span>
+                    <span className="text-border">·</span>
+                    <span>Cutoff {assessment.passingScore}%</span>
+                  </div>
+
+                  {/* Pattern tags */}
+                  {assessment.problemSummaries.length > 0 && (
+                    <p className="text-[11px] font-mono text-muted-foreground/80 line-clamp-1">
+                      {assessment.problemSummaries.map((p) => p.patternTag).join(' · ')}
+                    </p>
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between gap-2">
+                  {hasAttempted ? (
+                    <span
+                      className={cn(
+                        'text-xs font-mono font-semibold tabular-nums',
+                        hasPassed
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      )}
+                    >
+                      {hasPassed ? `Passed · ${scorePct}%` : `Score · ${scorePct}%`}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-mono text-muted-foreground">Unattempted</span>
+                  )}
+
+                  {assessment.isLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => setPaywallOpen(true)}
+                      className="inline-flex items-center gap-1 h-8 px-3.5 rounded-full border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Lock className="size-3" />
+                      <span>Unlock</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/oa/${assessment.slug}`}
+                      className={cn(
+                        'inline-flex items-center gap-1 h-8 px-3.5 rounded-full text-xs font-semibold transition-colors',
+                        hasAttempted
+                          ? 'border border-border text-foreground hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400'
+                          : 'bg-emerald-500 text-black hover:bg-emerald-400'
+                      )}
+                    >
+                      <span>{hasAttempted ? 'Review' : 'Start'}</span>
+                      <ArrowUpRight className="size-3.5" />
+                    </Link>
+                  )}
+                </div>
+
+                {/* Bottom 3px emerald score bar for attempted assessments */}
+                {hasAttempted && (
+                  <div className="absolute inset-x-0 bottom-0 h-[3px] bg-emerald-500/10">
+                    <div
+                      style={{ width: `${Math.min(100, Math.max(0, scorePct))}%` }}
+                      className={cn(
+                        'h-full transition-all duration-500',
+                        hasPassed ? 'bg-emerald-500' : 'bg-amber-500'
+                      )}
+                    />
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       <PaywallModal open={paywallOpen} onOpenChange={setPaywallOpen} />
     </div>

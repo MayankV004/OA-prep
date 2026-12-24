@@ -18,13 +18,16 @@ export async function GET(req: NextRequest) {
     const tag = searchParams.get('tag');
     const q = searchParams.get('q');
 
-    // Resolve subject if slug was passed
+    // Resolve flashcard topic strictly within `kind: 'interview'` so /interview stays separate from /subjects
     let subjectId = subjectParam;
     if (subjectParam && !mongoose.Types.ObjectId.isValid(subjectParam)) {
-      const grp = await Group.findOne({ slug: subjectParam }).select('_id').lean<{ _id: mongoose.Types.ObjectId } | null>();
-      if (grp) {
-        subjectId = grp._id.toString();
+      const grp = await Group.findOne({ kind: 'interview', slug: subjectParam })
+        .select('_id')
+        .lean<{ _id: mongoose.Types.ObjectId } | null>();
+      if (!grp) {
+        return Response.json([]);
       }
+      subjectId = grp._id.toString();
     }
 
     const query: Record<string, unknown> & { $and?: Record<string, unknown>[] } = {};
@@ -154,10 +157,10 @@ export async function POST(req: NextRequest) {
 
     const isSystem = role === 'admin' && parsed.isSystem === true;
 
-    // Validate subject exists
-    const group = await Group.findById(parsed.subjectId);
+    // Validate target group is a dedicated interview flashcard topic
+    const group = await Group.findOne({ _id: parsed.subjectId, kind: 'interview' });
     if (!group) {
-      throw { status: 400, message: 'Invalid subject ID' };
+      throw { status: 400, message: 'Invalid flashcard topic ID' };
     }
 
     const created = await Question.create({

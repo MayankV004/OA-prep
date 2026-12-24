@@ -35,14 +35,6 @@ const GroupProgress = dynamic(
   }
 );
 
-const ActivityHeatmap = dynamic(
-  () => import('@/components/dashboard/ActivityHeatmap').then((m) => m.ActivityHeatmap),
-  {
-    loading: () => <Skeleton className="h-28 w-full rounded-xl" />,
-    ssr: false,
-  }
-);
-
 export default function DashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -99,7 +91,6 @@ export default function DashboardPage() {
   const totalCompleted = stats?.totalsByKind?.reduce((s, t) => s + t.completed, 0) ?? 0;
   const totalProblems = stats?.totalsByKind?.reduce((s, t) => s + t.total, 0) ?? 0;
   const overallPct = totalProblems > 0 ? Math.round((totalCompleted / totalProblems) * 100) : 0;
-  const actionsTotal = stats?.heatmap?.reduce((s, d) => s + d.count, 0) ?? 0;
 
   const masteredCount = useMemo(
     () => patternProgress.filter((p) => p.total > 0 && p.completed >= p.total).length,
@@ -159,8 +150,6 @@ export default function DashboardPage() {
               <span>{masteredCount}/{patternProgress.length || 19} patterns mastered</span>
               <span className="text-border">·</span>
               <span>{tier1Ratio}% Med+Hard</span>
-              <span className="text-border">·</span>
-              <span>{actionsTotal} actions (90d)</span>
             </div>
           </div>
         </div>
@@ -245,25 +234,10 @@ export default function DashboardPage() {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start"
           >
-            {/* LEFT LEDGER (8 cols): Momentum → Focus Queue → Velocity */}
+            {/* LEFT LEDGER (8 cols): Focus Queue → Velocity */}
             <div className="lg:col-span-8 space-y-12 min-w-0">
-              {/* Momentum heatmap (borderless, no card chrome) */}
-              <section className="space-y-4">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h2 className="text-sm font-semibold text-foreground">Momentum</h2>
-                  <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                    {actionsTotal} logged
-                  </span>
-                </div>
-                {isLoading ? (
-                  <Skeleton className="h-28 w-full rounded-xl" />
-                ) : (
-                  <ActivityHeatmap data={stats?.heatmap ?? []} borderless />
-                )}
-              </section>
-
               {/* Focus queue: weakest incomplete patterns first */}
-              <section className="space-y-3 pt-8 border-t border-border/70">
+              <section className="space-y-3">
                 <div className="flex items-baseline justify-between gap-4 pb-2">
                   <div>
                     <h2 className="text-sm font-semibold text-foreground">Focus queue</h2>

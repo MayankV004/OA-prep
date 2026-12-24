@@ -3,32 +3,21 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Heading, Text } from '@/components/ui/typography';
-import { Button } from '@/components/ui/button';
+import { motion } from 'motion/react';
+import { ArrowLeft, BellRing, MailCheck, RefreshCw, Search } from 'lucide-react';
+import { toast } from 'sonner';
+
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ContestCountdownCard, ContestItemProps } from '@/components/contests/ContestCountdownCard';
 import { ContestAlertPreferencesModal } from '@/components/contests/ContestAlertPreferencesModal';
-import {
-  ArrowLeft,
-  BellRing,
-  MailCheck,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Radio,
-  Clock,
-  Globe,
-  Trophy,
-} from 'lucide-react';
-import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { STALE_TIMES } from '@/lib/query-keys';
 import { cpApi } from '@/lib/api/cp';
 import { cpQueries } from '@/lib/queries/cp';
 
 const PLATFORMS = [
-  { id: 'all', label: 'All Platforms' },
+  { id: 'all', label: 'All' },
   { id: 'leetcode', label: 'LeetCode' },
   { id: 'codeforces', label: 'Codeforces' },
   { id: 'codechef', label: 'CodeChef' },
@@ -44,7 +33,6 @@ export default function ContestsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [nowTs] = useState(() => Date.now());
 
-  // Auto-detected timezone
   const userTimezone = useMemo(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
@@ -53,7 +41,6 @@ export default function ContestsPage() {
     }
   }, []);
 
-  // Fetch contests
   const { data, isLoading, isRefetching } = useQuery({
     ...cpQueries.contests<{
       success: boolean;
@@ -64,27 +51,25 @@ export default function ContestsPage() {
     placeholderData: (previousData) => previousData,
   });
 
-  // Manual sync mutation
   const syncMutation = useMutation({
     mutationFn: () => cpApi.syncContests(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contests'] });
-      toast.success('Contests refreshed from LeetCode & Codeforces!');
+      toast.success('Contests refreshed from LeetCode & Codeforces.');
     },
     onError: (err: Error) => {
       toast.error(err?.message || 'Sync failed');
     },
   });
 
-  // Manual alert scan mutation
   const scanMutation = useMutation({
     mutationFn: () => cpApi.scanContestAlerts(),
     onSuccess: (res) => {
       if (res.totalDispatched > 0) {
-        toast.success(`Dispatched ${res.totalDispatched} contest alert emails!`);
+        toast.success(`Dispatched ${res.totalDispatched} contest alert emails.`);
       } else {
         toast.info(
-          `Evaluated ${res.totalEvaluated} contests. No contests are currently in the 24h, 2h, or 30m reminder window.`
+          `Evaluated ${res.totalEvaluated} contests. None are currently in a reminder window.`
         );
       }
     },
@@ -95,26 +80,25 @@ export default function ContestsPage() {
 
   const contests = useMemo(() => data?.contests || [], [data]);
 
-  // Filter by search & tab
   const filteredContests = useMemo(() => {
+    const query = searchQuery.toLowerCase();
     return contests.filter((c) => {
       const matchesSearch =
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.platform.toLowerCase().includes(searchQuery.toLowerCase());
+        c.name.toLowerCase().includes(query) ||
+        c.platform.toLowerCase().includes(query);
 
-      const isLive =
-        new Date() >= new Date(c.startTime) && new Date() <= new Date(c.endTime);
+      const start = new Date(c.startTime).getTime();
+      const end = new Date(c.endTime).getTime();
+      const isLive = nowTs >= start && nowTs <= end;
 
       if (activeTab === 'live') return matchesSearch && isLive;
       if (activeTab === 'upcoming') return matchesSearch && !isLive;
       return matchesSearch;
     });
-  }, [contests, searchQuery, activeTab]);
+  }, [contests, searchQuery, activeTab, nowTs]);
 
-  // Compute live & upcoming stats
   const { liveCount, next24hCount, platformCounts } = useMemo(() => {
     const in24h = nowTs + 24 * 3600 * 1000;
-
     let live = 0;
     let next24 = 0;
     const counts: Record<string, number> = {};
@@ -132,192 +116,155 @@ export default function ContestsPage() {
   }, [contests, nowTs]);
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. Page Header (Modern Cockpit Header) ── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pt-2">
-        <div className="space-y-3">
-          <div>
-            <Link
-              href="/cp"
-              className="inline-flex items-center justify-center size-9 rounded-full bg-card/70 dark:bg-card/35 border border-border/80 dark:border-white/10 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors shadow-2xs cursor-pointer"
-              aria-label="Back to CP Hub"
-            >
-              <ArrowLeft className="size-4" />
-            </Link>
-          </div>
+    <div className="max-w-7xl mx-auto w-full pb-20 space-y-8">
+      {/* ── Header band ─────────────────────────────────────────────── */}
+      <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div className="lg:col-span-7 space-y-3">
+          <Link
+            href="/cp"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>Competitive programming</span>
+          </Link>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-foreground leading-[1.08]">
-            Contest Radar &{' '}
-            <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-              Schedule
-            </span>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+            Contest radar.
           </h1>
 
-          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed font-normal">
-            Real-time multi-platform radar tracking upcoming and live competitions with automated email reminders.
+          <p className="text-sm sm:text-base text-muted-foreground max-w-[52ch] leading-relaxed">
+            Live and upcoming competitions across major judges, with optional email reminders.
           </p>
         </div>
 
-        {/* Header Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
+        <div className="lg:col-span-5 flex flex-wrap items-center lg:justify-end gap-2">
+          <button
+            type="button"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending || isRefetching}
-            className="gap-1.5 text-xs rounded-full border-border/80 dark:border-white/10 bg-card/70 dark:bg-card/35 backdrop-blur-md hover:border-emerald-500/40 hover:bg-emerald-500/5 shadow-2xs cursor-pointer px-3.5 py-2"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               className={cn(
                 'size-3.5',
-                syncMutation.isPending || isRefetching ? 'animate-spin text-emerald-500' : ''
+                (syncMutation.isPending || isRefetching) && 'animate-spin text-emerald-500'
               )}
             />
             <span>Refresh</span>
-          </Button>
+          </button>
 
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => scanMutation.mutate()}
             disabled={scanMutation.isPending}
-            className="gap-1.5 text-xs rounded-full border-border/80 dark:border-white/10 bg-card/70 dark:bg-card/35 backdrop-blur-md hover:border-emerald-500/40 hover:bg-emerald-500/5 shadow-2xs cursor-pointer px-3.5 py-2"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors disabled:opacity-50 cursor-pointer"
             title="Scan upcoming contests and dispatch due email alerts"
           >
-            <MailCheck
-              className={cn(
-                'size-3.5 text-emerald-500',
-                scanMutation.isPending ? 'animate-pulse' : ''
-              )}
-            />
-            <span>{scanMutation.isPending ? 'Scanning...' : 'Check Alerts'}</span>
-          </Button>
+            <MailCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>{scanMutation.isPending ? 'Scanning...' : 'Check alerts'}</span>
+          </button>
 
-          <Button
+          <button
+            type="button"
             onClick={() => setModalOpen(true)}
-            className="gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs rounded-full shadow-xs cursor-pointer px-4 py-2"
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-emerald-500 text-black text-xs font-semibold hover:bg-emerald-400 transition-colors cursor-pointer"
           >
             <BellRing className="size-3.5" />
-            <span>Alert Preferences</span>
-          </Button>
+            <span>Alerts</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      {/* ── 2. Cockpit Status Summary Strip (Frameless Divider Architecture) ── */}
-      <div className="w-full py-5 px-1 sm:px-2 border-y border-foreground/20 dark:border-white/20 bg-foreground/[0.02] dark:bg-white/[0.02] transition-colors">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="space-y-1">
-            <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Radio className="size-3 text-emerald-500" /> Live Contests
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-black text-foreground tabular-nums">
-                {liveCount}
-              </span>
-              {liveCount > 0 && (
-                <span className="text-2xs font-mono font-bold text-emerald-500 animate-pulse">
-                  Active Now
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Clock className="size-3 text-amber-500" /> Next 24 Hours
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-black text-foreground tabular-nums">
-                {next24hCount}
-              </span>
-              <span className="text-2xs font-mono text-muted-foreground">Starting soon</span>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Trophy className="size-3 text-blue-500" /> Total Radar
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-2xl sm:text-3xl font-black text-foreground tabular-nums">
-                {contests.length}
-              </span>
-              <span className="text-2xs font-mono text-muted-foreground">Tracked contests</span>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-2xs font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Globe className="size-3 text-emerald-500" /> Timezone
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-xs sm:text-sm font-bold text-foreground truncate max-w-[200px]" title={userTimezone}>
-                {userTimezone}
-              </span>
-            </div>
-          </div>
+      {/* ── Status strip ────────────────────────────────────────────── */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border border-b border-border pb-2 lg:pb-6">
+        <div className="py-4 lg:py-0 lg:pr-6 space-y-1">
+          <span className="text-[11px] font-mono text-muted-foreground">Live now</span>
+          <p
+            className={cn(
+              'font-display text-3xl font-bold tracking-tight tabular-nums',
+              liveCount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
+            )}
+          >
+            {liveCount}
+          </p>
         </div>
-      </div>
 
-      {/* ── 3. Filter Controls Bar ── */}
-      <div className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-card/70 dark:bg-card/35 border border-border/80 dark:border-white/10 backdrop-blur-2xl shadow-xs">
-          {/* Status Tabs */}
-          <div className="flex items-center rounded-xl bg-muted/60 dark:bg-card/40 p-1 border border-border/40 dark:border-white/5 self-start">
-            <button
-              type="button"
-              onClick={() => setActiveTab('all')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer',
-                activeTab === 'all'
-                  ? 'bg-card text-foreground shadow-2xs font-bold'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              All Contests ({contests.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('live')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all flex items-center gap-1.5 cursor-pointer',
-                activeTab === 'live'
-                  ? 'bg-card text-emerald-500 shadow-2xs font-bold'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live Now ({liveCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('upcoming')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono transition-all cursor-pointer',
-                activeTab === 'upcoming'
-                  ? 'bg-card text-foreground shadow-2xs font-bold'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              Upcoming ({contests.length - liveCount})
-            </button>
+        <div className="py-4 pl-6 lg:py-0 lg:px-6 space-y-1 border-l border-border lg:border-l-0">
+          <span className="text-[11px] font-mono text-muted-foreground">Next 24 hours</span>
+          <p className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
+            {next24hCount}
+          </p>
+        </div>
+
+        <div className="py-4 lg:py-0 lg:px-6 space-y-1">
+          <span className="text-[11px] font-mono text-muted-foreground">Total tracked</span>
+          <p className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
+            {contests.length}
+          </p>
+        </div>
+
+        <div className="py-4 pl-6 lg:py-0 lg:pl-6 space-y-1 border-l border-border lg:border-l-0">
+          <span className="text-[11px] font-mono text-muted-foreground">Timezone</span>
+          <p className="font-mono text-sm font-semibold text-foreground truncate pt-1.5" title={userTimezone}>
+            {userTimezone}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Filters: underline status tabs + search + platforms ─────── */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border">
+          <div className="flex items-center gap-6" role="tablist" aria-label="Contest status">
+            {(
+              [
+                { id: 'all', label: `All (${contests.length})` },
+                { id: 'live', label: `Live (${liveCount})` },
+                { id: 'upcoming', label: `Upcoming (${Math.max(0, contests.length - liveCount)})` },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    'relative pb-3 text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
+                    active
+                      ? 'text-foreground font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {tab.label}
+                  {active && (
+                    <motion.span
+                      layoutId="contest-status-rule"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-emerald-500"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-            <Input
-              type="text"
-              placeholder="Search contest name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-xs bg-background/50 border-border/60 dark:border-white/10 rounded-xl font-sans"
-            />
+          <div className="w-full sm:w-64 pb-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+              <Input
+                type="text"
+                placeholder="Filter contests..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 h-8 text-xs bg-surface-sunken/40 border-border rounded-md"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Platform Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {PLATFORMS.map((plat) => {
             const isSelected = selectedPlatform === plat.id;
             const count = plat.id === 'all' ? contests.length : platformCounts[plat.id] || 0;
@@ -327,60 +274,49 @@ export default function ContestsPage() {
                 type="button"
                 onClick={() => setSelectedPlatform(plat.id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer',
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono whitespace-nowrap transition-colors border cursor-pointer',
                   isSelected
-                    ? 'bg-primary text-primary-foreground border-primary font-bold shadow-xs'
-                    : 'bg-card/70 dark:bg-card/35 border-border/60 dark:border-white/10 text-muted-foreground hover:text-foreground hover:border-border hover:bg-muted/30 backdrop-blur-md'
+                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
                 )}
               >
                 <span>{plat.label}</span>
-                <span
-                  className={cn(
-                    'font-mono text-2xs px-1.5 py-0.2 rounded-full',
-                    isSelected ? 'bg-black/20 text-white font-bold' : 'bg-muted text-muted-foreground'
-                  )}
-                >
-                  {count}
-                </span>
+                <span className="tabular-nums opacity-70">{count}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* ── Contests Grid ── */}
+      {/* ── Contests grid ───────────────────────────────────────────── */}
       {isLoading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-72 rounded-[28px] sm:rounded-3xl w-full" />
+            <Skeleton key={i} className="h-60 rounded-xl w-full" />
           ))}
         </div>
       ) : filteredContests.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[28px] sm:rounded-3xl border border-dashed border-border/80 dark:border-white/10 bg-card/70 dark:bg-card/35 backdrop-blur-2xl p-12 text-center shadow-xs">
-          <div className="grid size-12 place-items-center rounded-full bg-emerald-500/10 text-emerald-500 mb-3">
-            <SlidersHorizontal className="size-5" />
+        <div className="py-16 border-y border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">No matching contests</p>
+            <p className="text-xs text-muted-foreground">
+              Adjust your filters or refresh the feed to check for newly scheduled rounds.
+            </p>
           </div>
-          <Heading level="section" className="text-base font-bold text-foreground">
-            No Contests Found
-          </Heading>
-          <Text tone="muted" className="text-xs max-w-sm mt-1">
-            No upcoming or active contests matched your search criteria. Try switching platforms or refreshing the feed.
-          </Text>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => {
               setSelectedPlatform('all');
               setSearchQuery('');
               setActiveTab('all');
             }}
-            className="mt-4 text-xs font-semibold rounded-full border-border/80 dark:border-white/10 bg-card/70 dark:bg-card/40 cursor-pointer px-4"
+            className="h-9 px-4 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors cursor-pointer w-fit shrink-0"
           >
-            Clear Filters
-          </Button>
+            Clear filters
+          </button>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredContests.map((contest) => (
             <ContestCountdownCard
               key={contest._id || `${contest.platform}-${contest.externalId}`}
@@ -390,7 +326,6 @@ export default function ContestsPage() {
         </div>
       )}
 
-      {/* Preferences Modal Trigger */}
       <ContestAlertPreferencesModal
         open={modalOpen}
         onOpenChange={setModalOpen}

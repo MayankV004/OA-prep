@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquareText, Plus, Trash2 } from 'lucide-react';
+import { FolderPlus, MessageSquareText, Plus, Trash2, X } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
@@ -69,11 +69,17 @@ export default function AdminQuestionsPage() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [topicCreateOpen, setTopicCreateOpen] = useState(false);
+  const [topicConfirmDelete, setTopicConfirmDelete] = useState<Group | null>(null);
   const [confirming, setConfirming] = useState<Question | null>(null);
   const [bulkConfirm, setBulkConfirm] = useState<{
     ids: string[];
     clear: () => void;
   } | null>(null);
+
+  // Flashcard Topic Form State
+  const [newTopicName, setNewTopicName] = useState('');
+  const [newTopicDescription, setNewTopicDescription] = useState('');
 
   // Form State
   const [formQuestion, setFormQuestion] = useState('');
@@ -84,10 +90,61 @@ export default function AdminQuestionsPage() {
   const [formKeyPoints, setFormKeyPoints] = useState('');
   const [formAnswer, setFormAnswer] = useState('');
 
-  // Fetch Subject Groups
+  // Fetch dedicated Interview Flashcard Topics (separate from /subjects)
   const { data: groups = [] } = useQuery(
-    groupQueries.byKind<Group[]>('subject')
+    groupQueries.byKind<Group[]>('interview')
   );
+
+  const createTopicMutation = useMutation({
+    mutationFn: (payload: { name: string; description?: string }) =>
+      adminApi.saveGroup({
+        kind: 'interview',
+        name: payload.name,
+        description: payload.description,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.groups.byKind('interview') });
+      queryClient.invalidateQueries({ queryKey: ['questions', 'stats'] });
+      toast.add('Flashcard topic created', { type: 'success' });
+      setTopicCreateOpen(false);
+      setNewTopicName('');
+      setNewTopicDescription('');
+    },
+    onError: (err: unknown) => {
+      toast.add("Couldn't create flashcard topic", {
+        description: err instanceof Error ? err.message : undefined,
+        type: 'error',
+      });
+    },
+  });
+
+  const deleteTopicMutation = useMutation({
+    mutationFn: (id: string) => adminApi.deleteGroup(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.groups.byKind('interview') });
+      queryClient.invalidateQueries({ queryKey: ['questions', 'stats'] });
+      toast.add('Flashcard topic deleted', { type: 'success' });
+      setTopicConfirmDelete(null);
+    },
+    onError: (err: unknown) => {
+      toast.add("Couldn't delete flashcard topic", {
+        description: err instanceof Error ? err.message : undefined,
+        type: 'error',
+      });
+    },
+  });
+
+  const handleCreateTopicSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTopicName.trim()) {
+      toast.add('Please enter a topic name', { type: 'error' });
+      return;
+    }
+    createTopicMutation.mutate({
+      name: newTopicName.trim(),
+      description: newTopicDescription.trim() || undefined,
+    });
+  };
 
   const subjectMap = new Map(groups.map((g) => [g._id, g.name]));
 
@@ -247,12 +304,12 @@ export default function AdminQuestionsPage() {
     },
     {
       id: 'subjectId',
-      header: 'Subject',
+      header: 'Flashcard Topic',
       hideBelow: 'lg',
       sortValue: (row) => subjectMap.get(row.subjectId) || row.subjectId,
       cell: (row) => (
         <span className="rounded bg-muted/70 px-2 py-1 font-mono text-xs text-foreground font-medium">
-          {subjectMap.get(row.subjectId) || row.subjectId}
+          {subjectMap.get(row.subjectId) || 'Unassigned'}
         </span>
       ),
     },
@@ -269,6 +326,19 @@ export default function AdminQuestionsPage() {
     },
   ];
 
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" onClick={() => setTopicCreateOpen(true)}>
+        <FolderPlus className="size-4" aria-hidden />
+        New topic
+      </Button>
+      <Button onClick={() => setCreateOpen(true)}>
+        <Plus className="size-4" aria-hidden />
+        Add question
+      </Button>
+    </div>
+  );
+
   const addQuestionButton = (
     <Button onClick={() => setCreateOpen(true)}>
       <Plus className="size-4" aria-hidden />
@@ -280,10 +350,49 @@ export default function AdminQuestionsPage() {
     <div className="space-y-6">
       <PageHeading
         overline="Content"
-        title="Interview questions"
-        description="Core CS theory and placement interview questions across subjects."
-        actions={addQuestionButton}
+        title="Interview flashcards"
+        description="Dedicated flashcard topics and Q&A cards shown on /interview (separate from /subjects)."
+        actions={headerActions}
       />
+
+      {/* Dedicated Flashcard Topics strip */}
+      <div className="space-y-2.5 border-y border-border py-4">
+        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+          <span>Flashcard topics ({groups.length})</span>
+          <button
+            type="button"
+            onClick={() => setTopicCreateOpen(true)}
+            className="text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+          >
+            + Create topic
+          </button>
+        </div>
+
+        {groups.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No flashcard topics created yet. Create a topic first — only these topics appear on <code className="font-mono">/interview</code>.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {groups.map((g) => (
+              <span
+                key={g._id}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-card pl-3 pr-1.5 py-1 text-xs font-mono text-foreground"
+              >
+                <span>{g.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setTopicConfirmDelete(g)}
+                  aria-label={`Delete ${g.name} topic`}
+                  className="p-0.5 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       <DataTable
         data={questions}
@@ -359,7 +468,7 @@ export default function AdminQuestionsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="question-subject">Subject *</Label>
+              <Label htmlFor="question-subject">Flashcard Topic *</Label>
               <select
                 id="question-subject"
                 value={formSubjectId}
@@ -367,7 +476,9 @@ export default function AdminQuestionsPage() {
                 required
                 className="h-10 w-full rounded-lg border border-border/50 bg-surface-sunken px-3 text-sm text-foreground outline-none focus:border-emerald-500/50"
               >
-                <option value="">Select a subject...</option>
+                <option value="">
+                  {groups.length === 0 ? 'Create a topic first...' : 'Select a flashcard topic...'}
+                </option>
                 {groups.map((g) => (
                   <option key={g._id} value={g._id}>
                     {g.name}
@@ -438,6 +549,63 @@ export default function AdminQuestionsPage() {
           </div>
         </form>
       </SlideOver>
+
+      {/* Create Flashcard Topic SlideOver */}
+      <SlideOver
+        open={topicCreateOpen}
+        onOpenChange={setTopicCreateOpen}
+        title="New Flashcard Topic"
+        description="Topics created here appear exclusively on /interview, separate from Core Subjects."
+        width="md"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setTopicCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateTopicSubmit}
+              disabled={createTopicMutation.isPending || !newTopicName.trim()}
+              className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold"
+            >
+              {createTopicMutation.isPending ? 'Creating...' : 'Create Topic'}
+            </Button>
+          </>
+        }
+      >
+        <form className="space-y-4" onSubmit={handleCreateTopicSubmit}>
+          <div className="space-y-2">
+            <Label htmlFor="flashcard-topic-name">Topic Name *</Label>
+            <Input
+              id="flashcard-topic-name"
+              value={newTopicName}
+              onChange={(e) => setNewTopicName(e.target.value)}
+              required
+              placeholder="e.g. Operating Systems Flashcards"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="flashcard-topic-desc">Description</Label>
+            <Textarea
+              id="flashcard-topic-desc"
+              value={newTopicDescription}
+              onChange={(e) => setNewTopicDescription(e.target.value)}
+              rows={3}
+              placeholder="Short summary shown on the /interview topic card."
+            />
+          </div>
+        </form>
+      </SlideOver>
+
+      <ConfirmDialog
+        open={Boolean(topicConfirmDelete)}
+        onOpenChange={(open) => !open && setTopicConfirmDelete(null)}
+        itemName={topicConfirmDelete?.name || 'this topic'}
+        action="delete"
+        description="Removes this topic from /interview. Existing questions referencing it will remain in the admin list until reassigned or deleted."
+        pending={deleteTopicMutation.isPending}
+        onConfirm={() => topicConfirmDelete && deleteTopicMutation.mutate(topicConfirmDelete._id)}
+      />
 
       <ConfirmDialog
         open={Boolean(confirming)}

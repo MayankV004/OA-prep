@@ -2,26 +2,18 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import {
-  Activity as ActivityIcon,
-  ArrowRight,
-  Download,
-  Globe,
-  Layers,
-  Settings,
-  User as UserIcon,
-} from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useProfile } from './_hooks/useProfile';
 import { ProfileHeroCard } from './_components/ProfileHeroCard';
 import { ProfileOverviewTab } from './_components/ProfileOverviewTab';
-import { ProfilePatternsTab } from './_components/ProfilePatternsTab';
 import { ProfileCpTab } from './_components/ProfileCpTab';
 import { ProfileSettingsTab } from './_components/ProfileSettingsTab';
 import { EditProfileModal } from './_components/EditProfileModal';
 
-type ProfileTab = 'overview' | 'patterns' | 'cp' | 'settings';
+type ProfileTab = 'overview' | 'cp' | 'settings';
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
@@ -29,34 +21,47 @@ export default function ProfilePage() {
 
   if (profile.isLoading) {
     return (
-      <div className="space-y-8 pb-16">
-        <div className="pt-1">
-          <div className="space-y-2.5 max-w-3xl">
-            <Skeleton className="h-12 w-80 sm:w-96 rounded-2xl" />
-            <Skeleton className="h-4 w-full max-w-xl rounded-md" />
+      <div className="w-full pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[352px_minmax(0,1fr)] border-t border-border">
+          <div className="py-8 lg:pr-8 lg:border-r border-b lg:border-b-0 border-border space-y-6">
+            <Skeleton className="h-3.5 w-36 rounded" />
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-20 rounded-full shrink-0" />
+              <div className="space-y-2 flex-1">
+                <Skeleton className="h-6 w-36 rounded" />
+                <Skeleton className="h-3.5 w-44 rounded" />
+              </div>
+            </div>
+            <Skeleton className="h-12 w-full rounded" />
+            <Skeleton className="h-28 w-full rounded" />
+            <Skeleton className="h-24 w-full rounded" />
+          </div>
+          <div className="py-8 lg:pl-10 space-y-6">
+            <Skeleton className="h-9 w-72 rounded" />
+            <Skeleton className="h-10 w-full rounded" />
+            <Skeleton className="h-64 w-full rounded" />
           </div>
         </div>
-        <Skeleton className="h-72 w-full rounded-[32px]" />
-        <Skeleton className="h-96 w-full rounded-[32px]" />
       </div>
     );
   }
 
   if (profile.error || !profile.data) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-[32px] bg-card dark:bg-card/40 p-12 text-center shadow-e1">
-        <div className="size-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-3">
-          <UserIcon className="size-6" />
-        </div>
-        <h2 className="text-xl font-bold font-display text-foreground">
+      <div className="w-full min-h-[50vh] flex flex-col items-center justify-center border border-border rounded-xl bg-card p-12 text-center">
+        <span className="font-mono text-[11px] uppercase tracking-widest text-destructive mb-2">
+          Error · Profile Sync
+        </span>
+        <h2 className="text-xl font-bold font-display tracking-tight text-foreground">
           Failed to load candidate dossier
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground font-mono">
+        <p className="mt-1.5 text-xs text-muted-foreground font-mono max-w-md">
           Please check your connection and try refreshing the page.
         </p>
         <button
+          type="button"
           onClick={profile.retryLoad}
-          className="mt-4 px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-all cursor-pointer shadow-xs"
+          className="mt-5 px-4 py-2 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500 transition-colors cursor-pointer"
         >
           Retry Loading
         </button>
@@ -64,86 +69,88 @@ export default function ProfilePage() {
     );
   }
 
-  const { user, stats, heatmap, recentActivity } = profile.data;
+  const { user, stats, recentActivity } = profile.data;
 
-  const tabs: { id: ProfileTab; label: string; icon: typeof ActivityIcon }[] = [
-    { id: 'overview', label: 'Intelligence Radar', icon: ActivityIcon },
-    {
-      id: 'patterns',
-      label: `Algorithmic Blueprints (${stats.completedPatternProblems}/${stats.totalPatternProblems})`,
-      icon: Layers,
-    },
-    { id: 'cp', label: 'Competitive Handles & Tracks', icon: Globe },
-    { id: 'settings', label: 'Contest Radar & Alerts', icon: Settings },
+  const tabs: { id: ProfileTab; label: string }[] = [
+    { id: 'overview', label: 'Intelligence Radar' },
+    { id: 'cp', label: 'Competitive Handles & Tracks' },
+    { id: 'settings', label: 'Contest Radar & Alerts' },
   ];
 
   return (
-    <div className="space-y-7 pb-16">
-      <div className="pt-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-2xl">
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.08]">
-            Profile & <span className="text-emerald-600 dark:text-emerald-400">Mastery</span>
-          </h1>
+    <div className="w-full pb-20">
+      <div className="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)] xl:grid-cols-[348px_minmax(0,1fr)] items-start border-t border-border">
+        {/* Persistent Left Dossier Spine */}
+        <ProfileHeroCard
+          user={user}
+          stats={stats}
+          imgError={profile.imgError}
+          onImageError={() => profile.setImgError(true)}
+          onStartEdit={profile.handleStartEdit}
+          onSignOut={profile.handleSignOut}
+        />
 
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl font-normal leading-relaxed">
-            Your personal interview intelligence hub: track algorithmic blueprint fluency, 365-day practice velocity, and competitive handles.
-          </p>
-        </div>
+        {/* Right Full-Width Workspace */}
+        <main className="min-w-0 py-6 lg:py-8 lg:pl-9 xl:pl-12 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.06] text-foreground">
+              Profile &amp; <span className="text-emerald-600 dark:text-emerald-400">Mastery</span>
+            </h1>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Link href="/dsa">
-            <button className="px-4 py-2 rounded-full text-xs font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
-              <span>Drill DSA Patterns</span>
-              <ArrowRight className="size-3.5" />
-            </button>
-          </Link>
-          <a href="/api/export" download>
-            <button
-              type="button"
-              className="px-3.5 py-2 rounded-full text-xs font-semibold bg-surface-sunken dark:bg-white/[0.04] hover:bg-surface-sunken/80 text-muted-foreground hover:text-foreground transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
-              title="Download full candidate report JSON"
-            >
-              <Download className="size-3.5" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
-          </a>
-        </div>
-      </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/dsa"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+              >
+                <span>Drill DSA Patterns</span>
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
 
-      <ProfileHeroCard
-        user={user}
-        stats={stats}
-        imgError={profile.imgError}
-        onImageError={() => profile.setImgError(true)}
-        onStartEdit={profile.handleStartEdit}
-        onSignOut={profile.handleSignOut}
-      />
-
-      <div className="p-1.5 rounded-2xl bg-surface-sunken/80 dark:bg-card/50 shadow-e1 flex items-center gap-1.5 overflow-x-auto">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setActiveTab(id)}
-            className={cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer',
-              activeTab === id
-                ? 'bg-card dark:bg-card/80 text-foreground font-bold shadow-e1'
-                : 'text-muted-foreground hover:text-foreground hover:bg-card/30'
-            )}
+          {/* Hairline Gliding Underline Tab Rail */}
+          <nav
+            aria-label="Profile sections"
+            className="flex items-center gap-6 overflow-x-auto border-b border-border no-scrollbar"
           >
-            <Icon className="size-3.5" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'relative pb-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0',
+                    isActive
+                      ? 'text-foreground font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="profile-active-tab"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
-      {activeTab === 'overview' && (
-        <ProfileOverviewTab stats={stats} heatmap={heatmap} recentActivity={recentActivity} />
-      )}
-      {activeTab === 'patterns' && <ProfilePatternsTab patterns={stats.patternBreakdown} />}
-      {activeTab === 'cp' && <ProfileCpTab stats={stats} />}
-      {activeTab === 'settings' && <ProfileSettingsTab />}
+          {/* Active Workspace Pane */}
+          <div className="min-w-0">
+            {activeTab === 'overview' && (
+              <ProfileOverviewTab stats={stats} recentActivity={recentActivity} />
+            )}
+            {activeTab === 'cp' && <ProfileCpTab stats={stats} />}
+            {activeTab === 'settings' && <ProfileSettingsTab />}
+          </div>
+        </main>
+      </div>
 
       {profile.isEditing && (
         <EditProfileModal

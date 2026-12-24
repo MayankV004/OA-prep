@@ -1,79 +1,56 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/**
- * Mirrors the DSA index layout: cockpit header, 4-card KPI bento strip,
- * search & filter toolbar, and responsive grid of pattern cards.
- */
+/** Mirrors the DSA editorial ledger layout while patterns load. */
 export default function DSALoading() {
   return (
-    <div className="space-y-8 pb-16" aria-busy role="status" aria-label="Loading DSA patterns">
+    <div className="w-full pb-20 space-y-8" aria-busy role="status" aria-label="Loading DSA patterns">
       <span className="sr-only">Loading DSA patterns…</span>
 
-      {/* 1. Cockpit Header Skeleton */}
-      <div className="pt-1">
-        <div className="space-y-2 max-w-3xl">
-          <Skeleton className="h-12 w-80 sm:w-96 rounded-xl" />
-          <Skeleton className="h-4 w-full max-w-xl rounded-md" />
-          <Skeleton className="h-4 w-4/5 max-w-md rounded-md" />
+      <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div className="lg:col-span-8 space-y-3">
+          <Skeleton className="h-3.5 w-44 rounded" />
+          <Skeleton className="h-11 w-80 max-w-full rounded-lg" />
+          <Skeleton className="h-4 w-full max-w-lg rounded" />
         </div>
-      </div>
+        <div className="lg:col-span-4 space-y-2">
+          <Skeleton className="h-3 w-28 rounded" />
+          <Skeleton className="h-5 w-44 rounded" />
+          <Skeleton className="h-8 w-24 rounded-full" />
+        </div>
+      </header>
 
-      {/* 2. Search & Toolbar Skeleton */}
-      <div className="space-y-3">
-        <div className="p-2.5 sm:p-3 rounded-2xl bg-card/60 border border-border/70 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <Skeleton className="h-10 flex-1 rounded-xl" />
-          <Skeleton className="h-9 w-64 rounded-xl" />
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row justify-between gap-4 pb-3 border-b border-border">
+          <div className="flex items-center gap-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-4 w-20 rounded" />
+            ))}
+          </div>
+          <Skeleton className="h-8 w-full md:w-72 rounded-md" />
         </div>
         <div className="flex items-center gap-2 overflow-hidden">
-          <Skeleton className="h-7 w-24 rounded-xl" />
-          <Skeleton className="h-7 w-36 rounded-xl" />
-          <Skeleton className="h-7 w-28 rounded-xl" />
-          <Skeleton className="h-7 w-32 rounded-xl" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-7 w-24 rounded-full" />
+          ))}
         </div>
       </div>
 
-      {/* 3. Pattern Card Grid Skeleton */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex flex-col justify-between p-6 sm:p-7 rounded-[28px] sm:rounded-3xl bg-card/60 dark:bg-card/30 border border-border/70 dark:border-white/10 backdrop-blur-xl space-y-4"
-            style={{ animationDelay: `${i * 60}ms` }}
-          >
-            <div className="space-y-3.5">
-              {/* Top row: Pill badge + icon box */}
-              <div className="flex items-start justify-between gap-3">
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="size-11 sm:size-12 rounded-2xl shrink-0" />
-              </div>
-
-              {/* Title */}
-              <div>
-                <Skeleton className="h-6 w-3/4 rounded-lg" />
-              </div>
-
-              {/* Variations & Tasks Meta */}
-              <div className="flex items-center gap-2 pt-1">
-                <Skeleton className="h-4 w-24 rounded" />
-                <Skeleton className="h-4 w-20 rounded" />
-              </div>
-
-              {/* Complexities */}
-              <div className="flex items-center gap-2 pt-1">
-                <Skeleton className="h-5 w-24 rounded-lg" />
-                <Skeleton className="h-5 w-24 rounded-lg" />
-              </div>
+          <div key={i} className="p-5 rounded-xl border border-border bg-card space-y-4">
+            <div className="flex justify-between">
+              <Skeleton className="h-3.5 w-24 rounded" />
+              <Skeleton className="h-3.5 w-8 rounded" />
             </div>
-
-            {/* Footer Action Skeleton */}
-            <div className="pt-4 mt-4 border-t border-border/50 dark:border-white/10 flex items-center justify-between gap-3">
-              <Skeleton className="h-4 w-24 rounded" />
-              <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-6 w-3/4 rounded" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-32 rounded" />
+              <Skeleton className="h-3 w-24 rounded" />
             </div>
+            <Skeleton className="h-4 w-full rounded mt-4" />
           </div>
         ))}
       </div>
     </div>
   );
 }
-

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import dbConnect from '@/lib/db';
 import { Pattern } from '@/models';
@@ -18,7 +20,12 @@ export async function generateMetadata({
     await dbConnect();
     interface PracticePatternLean {
       title: string;
-      variations?: Array<{ _id?: { toString(): string }; id?: string; variation?: string; title?: string }>;
+      variations?: Array<{
+        _id?: { toString(): string };
+        id?: string;
+        variation?: string;
+        title?: string;
+      }>;
     }
     const pattern = await Pattern.findOne({ slug: patternSlug }).lean<PracticePatternLean | null>();
 
@@ -46,9 +53,7 @@ export async function generateMetadata({
       },
     };
   } catch {
-    return {
-      title: 'Practice Session',
-    };
+    return { title: 'Practice Session' };
   }
 }
 
@@ -101,33 +106,33 @@ export default async function PracticePage({
   const varTitle = variation.variation || variation.title || '';
 
   return (
-    <div className="pb-24 space-y-8">
-      {/* 1. Header Section with Tall Display Typography */}
-      <header className="flex flex-col gap-4 pt-2">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="w-full pb-24 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border space-y-3">
+        <Link
+          href={`/dsa/${patternSlug}`}
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>{pattern.title}</span>
+        </Link>
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-foreground leading-tight">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.06] text-foreground">
               {varTitle}
             </h1>
-            <p className="text-sm sm:text-base text-muted-foreground font-light">
-              {problems.length} problem{problems.length !== 1 ? 's' : ''} · Interactive practice session
+            <p className="text-xs font-mono text-muted-foreground tabular-nums">
+              {problems.length} problem{problems.length !== 1 ? 's' : ''} · practice checklist
             </p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-rose-500/10 text-rose-500 text-xs font-bold font-mono">
-            <span>Practice Session</span>
           </div>
         </div>
       </header>
 
-      {/* 2. Practice Page Client */}
-      <div>
-        <PracticePageClient
-          problems={problems}
-          patternTitle={pattern.title}
-          variationTitle={varTitle}
-        />
-      </div>
+      <PracticePageClient
+        problems={problems}
+        patternTitle={pattern.title}
+        variationTitle={varTitle}
+      />
     </div>
   );
 }

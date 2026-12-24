@@ -2,22 +2,17 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/typography';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Check,
-  ExternalLink,
-  HelpCircle,
-  Info,
-  Loader2,
-  Plus,
-  Trophy,
-  UserCheck,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
+  HelpCircle,
+  Loader2,
+  Plus,
 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { cpApi } from '@/lib/api/cp';
 import { cpQueries } from '@/lib/queries/cp';
 import { queryKeys } from '@/lib/query-keys';
@@ -63,28 +58,32 @@ const PLATFORM_CONFIGS = [
   {
     id: 'codeforces' as const,
     name: 'Codeforces',
-    placeholder: 'e.g. tourist or codeforces.com/profile/tourist',
+    accent: 'bg-sky-500',
+    placeholder: 'handle or codeforces.com/profile/handle',
     exampleUrl: 'codeforces.com/profile/handle',
     url: (h: string) => `https://codeforces.com/profile/${h}`,
   },
   {
     id: 'leetcode' as const,
     name: 'LeetCode',
-    placeholder: 'e.g. neal_wu or leetcode.com/u/neal_wu',
+    accent: 'bg-amber-500',
+    placeholder: 'username or leetcode.com/u/username',
     exampleUrl: 'leetcode.com/u/username',
     url: (h: string) => `https://leetcode.com/${h}`,
   },
   {
     id: 'codechef' as const,
     name: 'CodeChef',
-    placeholder: 'e.g. chef_coder or codechef.com/users/chef_coder',
+    accent: 'bg-orange-500',
+    placeholder: 'handle or codechef.com/users/handle',
     exampleUrl: 'codechef.com/users/handle',
     url: (h: string) => `https://www.codechef.com/users/${h}`,
   },
   {
     id: 'atcoder' as const,
     name: 'AtCoder',
-    placeholder: 'e.g. chokudai or atcoder.jp/users/chokudai',
+    accent: 'bg-emerald-500',
+    placeholder: 'handle or atcoder.jp/users/handle',
     exampleUrl: 'atcoder.jp/users/handle',
     url: (h: string) => `https://atcoder.jp/users/${h}`,
   },
@@ -95,12 +94,12 @@ const PLATFORM_CONFIGS = [
  */
 function sanitizeHandleInput(input: string): string {
   let clean = input.trim();
-  clean = clean.replace(/\/+$/, ''); // Remove trailing slash
+  clean = clean.replace(/\/+$/, '');
   if (clean.includes('/')) {
     const parts = clean.split('/');
-    clean = parts[parts.length - 1]; // Extract last path token
+    clean = parts[parts.length - 1];
   }
-  clean = clean.replace(/^@/, ''); // Remove leading @
+  clean = clean.replace(/^@/, '');
   return clean;
 }
 
@@ -116,7 +115,6 @@ export function LinkedHandlesCard() {
 
   const profile = data?.profile;
 
-  // Link mutation
   const linkMutation = useMutation({
     mutationFn: async ({ platform, handle }: { platform: string; handle: string }) => {
       setActiveError((prev) => ({ ...prev, [platform]: '' }));
@@ -140,7 +138,6 @@ export function LinkedHandlesCard() {
     },
   });
 
-  // Unlink mutation
   const unlinkMutation = useMutation({
     mutationFn: ({ platform }: { platform: string }) => cpApi.unlinkHandle(platform),
     onSuccess: () => {
@@ -150,73 +147,70 @@ export function LinkedHandlesCard() {
   });
 
   if (isLoading) {
-    return <Skeleton className="h-64 rounded-2xl w-full" />;
+    return <Skeleton className="h-72 rounded-lg w-full" />;
   }
 
   return (
-    <div className="space-y-5">
-      {/* ── Header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <UserCheck className="size-4.5" />
-          </span>
-          <div>
-            <h3 className="font-display text-base font-bold text-foreground">
-              Connected Competitive Coding Profiles
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Link your public handles to auto-track ratings, past contest performance, and upsolving queues.
-            </p>
-          </div>
+    <section className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-border">
+        <div className="space-y-1">
+          <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+            Connected Competitive Coding Profiles
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Link public handles to auto-track ratings, past contest performance, and upsolving queues.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 shrink-0">
+          {profile?.compositeScore !== undefined && profile.compositeScore > 0 && (
+            <span className="text-xs font-mono tabular-nums text-muted-foreground">
+              CP Score:{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400">
+                {profile.compositeScore}/100
+              </strong>
+            </span>
+          )}
+
           <button
             type="button"
             onClick={() => setShowGuide((prev) => !prev)}
-            className="text-xs gap-1.5 h-8 px-3 font-medium rounded-full bg-surface-sunken dark:bg-white/[0.04] hover:bg-surface-sunken/80 text-foreground flex items-center transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground transition-colors cursor-pointer"
           >
-            <HelpCircle className="size-3.5 text-primary" />
+            <HelpCircle className="size-3.5 text-emerald-500" />
             <span>How to Connect?</span>
-            {showGuide ? <ChevronUp className="size-3 text-muted-foreground" /> : <ChevronDown className="size-3 text-muted-foreground" />}
+            {showGuide ? (
+              <ChevronUp className="size-3 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="size-3 text-muted-foreground" />
+            )}
           </button>
-
-          {profile?.compositeScore !== undefined && profile.compositeScore > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10">
-              <Trophy className="size-3.5 text-primary" />
-              <span className="text-xs font-semibold text-foreground">
-                CP Score: <strong className="text-primary font-mono">{profile.compositeScore}/100</strong>
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* ── How to Connect Quick Guide (Collapsible / Expandable) ──────────── */}
+      {/* Collapsible Quick Guide */}
       {showGuide && (
-        <div className="p-4 rounded-2xl bg-surface-sunken dark:bg-white/[0.03] space-y-2.5 text-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-2 font-semibold text-foreground">
-            <Info className="size-4 text-primary shrink-0" />
-            <span>How to Connect & Find Your Username:</span>
-          </div>
-
-          <ol className="space-y-1.5 list-decimal list-inside text-muted-foreground pl-1">
+        <div className="p-4 border-l-2 border-emerald-500 bg-surface-sunken/40 text-xs space-y-2 animate-in fade-in duration-200">
+          <p className="font-semibold text-foreground">
+            How to connect &amp; find your username
+          </p>
+          <ol className="space-y-1 list-decimal list-inside text-muted-foreground">
             <li>
-              <strong className="text-foreground">No passwords or login required</strong> — All contest rankings and ratings are 100% public.
+              <strong className="text-foreground">No passwords required</strong> — contest rankings and ratings are public.
             </li>
             <li>
-              <strong className="text-foreground">Find your handle</strong>: Open your profile page on LeetCode, Codeforces, CodeChef, or AtCoder and copy your username (or paste the entire profile URL into the box).
+              <strong className="text-foreground">Paste handle or URL</strong> — copy your username or full profile link into any box below.
             </li>
             <li>
-              Click <strong className="text-foreground">&quot;Connect&quot;</strong> — Our system instantly validates the handle with the platform and imports your past contest ratings and history.
+              Click <strong className="text-foreground">Connect</strong> to verify and import your contest rating history.
             </li>
           </ol>
         </div>
       )}
 
-      {/* ── Platform Grid (Borderless Clean Surfaces) ────────────────────── */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* 2x2 Hairline Platform Matrix */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-border border border-border rounded-lg overflow-hidden">
         {PLATFORM_CONFIGS.map((cfg) => {
           const dataKey = cfg.id as 'codeforces' | 'leetcode' | 'codechef' | 'atcoder';
           const connectedData = profile?.[dataKey] as
@@ -242,19 +236,22 @@ export function LinkedHandlesCard() {
           return (
             <div
               key={cfg.id}
-              className="flex flex-col justify-between p-4 sm:p-5 rounded-2xl bg-surface-sunken/70 dark:bg-white/[0.03] hover:bg-surface-sunken transition-all shadow-xs"
+              className="bg-card p-5 sm:p-6 flex flex-col justify-between gap-4"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-foreground">{cfg.name}</span>
+                    <span className={cn('size-2 rounded-full shrink-0', cfg.accent)} />
+                    <span className="font-display text-sm font-bold text-foreground">
+                      {cfg.name}
+                    </span>
                     {isConnected ? (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-mono font-bold inline-flex items-center gap-1">
-                        <Check className="size-2.5 stroke-[3]" /> VERIFIED
+                      <span className="text-[10px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 uppercase tracking-wider">
+                        <Check className="size-2.5 stroke-[3]" /> Verified
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-surface-sunken dark:bg-white/[0.06] text-muted-foreground text-[10px] font-mono inline-flex items-center">
-                        NOT CONNECTED
+                      <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
+                        Not connected
                       </span>
                     )}
                   </div>
@@ -264,7 +261,7 @@ export function LinkedHandlesCard() {
                       href={cfg.url(handleValue)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground"
+                      className="text-muted-foreground hover:text-emerald-500 transition-colors"
                       title="View Public Profile"
                     >
                       <ExternalLink className="size-3.5" />
@@ -273,15 +270,17 @@ export function LinkedHandlesCard() {
                 </div>
 
                 {isConnected && connectedData ? (
-                  <div className="space-y-1.5 py-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-medium text-foreground">{handleValue}</span>
-                      <span className="text-xs font-bold font-mono text-primary">
-                        {rating > 0 ? `${rating} rating` : 'Unrated'}
+                  <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-sm font-mono font-semibold text-foreground truncate">
+                        {handleValue}
+                      </span>
+                      <span className="text-lg font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {rating > 0 ? rating : 'Unrated'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-muted-foreground">
                       {connectedData.rank && (
                         <span className="capitalize">{connectedData.rank}</span>
                       )}
@@ -290,24 +289,24 @@ export function LinkedHandlesCard() {
                         <span>Top {connectedData.topPercentage}%</span>
                       )}
                       {(connectedData.maxRating ?? 0) > 0 && (
-                        <span className="text-muted-foreground font-mono">(Peak: {connectedData.maxRating})</span>
+                        <span className="tabular-nums">Peak {connectedData.maxRating}</span>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2 py-1">
+                  <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <Input
+                      <input
                         type="text"
                         placeholder={cfg.placeholder}
                         value={inputHandles[cfg.id] || ''}
                         onChange={(e) =>
                           setInputHandles((prev) => ({ ...prev, [cfg.id]: e.target.value }))
                         }
-                        className="h-8 text-xs bg-card dark:bg-white/[0.05] border-0 rounded-xl focus:ring-2 focus:ring-primary/20"
+                        className="flex-1 min-w-0 h-9 px-3 text-xs font-mono bg-surface-sunken/40 border border-border rounded-md focus:outline-none focus:border-emerald-500/60 placeholder:text-muted-foreground/65"
                       />
-                      <Button
-                        size="sm"
+                      <button
+                        type="button"
                         disabled={!inputHandles[cfg.id] || isPending}
                         onClick={() =>
                           linkMutation.mutate({
@@ -315,51 +314,54 @@ export function LinkedHandlesCard() {
                             handle: inputHandles[cfg.id] || '',
                           })
                         }
-                        className="h-8 text-xs shrink-0 font-medium gap-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs border-0 cursor-pointer"
+                        className="h-9 px-3.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                       >
                         {isPending ? (
-                          <Loader2 className="size-3 animate-spin" />
+                          <Loader2 className="size-3.5 animate-spin" />
                         ) : (
                           <>
-                            <Plus className="size-3" /> Connect
+                            <Plus className="size-3.5" />
+                            <span>Connect</span>
                           </>
                         )}
-                      </Button>
+                      </button>
                     </div>
 
-                    <span className="text-[10px] text-muted-foreground block font-mono">
+                    <span className="text-[10px] font-mono text-muted-foreground block">
                       Format: {cfg.exampleUrl}
                     </span>
 
                     {activeError[cfg.id] && (
-                      <Text size="caption" className="text-destructive text-[11px]">
+                      <p className="text-[11px] font-mono text-destructive">
                         {activeError[cfg.id]}
-                      </Text>
+                      </p>
                     )}
                   </div>
                 )}
               </div>
 
               {isConnected && (
-                <div className="flex items-center justify-between pt-3 mt-2">
-                  <span className="text-[10px] text-muted-foreground font-mono">
-                    Synced {connectedData?.lastSyncedAt ? new Date(connectedData.lastSyncedAt).toLocaleDateString() : 'recently'}
+                <div className="pt-3 border-t border-border/70 flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-muted-foreground">
+                    Synced{' '}
+                    {connectedData?.lastSyncedAt
+                      ? new Date(connectedData.lastSyncedAt).toLocaleDateString()
+                      : 'recently'}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
                     disabled={isUnlinkPending}
                     onClick={() => unlinkMutation.mutate({ platform: cfg.id })}
-                    className="h-6 px-2 text-[11px] text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
+                    className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer inline-flex items-center gap-1"
                   >
                     {isUnlinkPending ? <Loader2 className="size-3 animate-spin" /> : 'Unlink'}
-                  </Button>
+                  </button>
                 </div>
               )}
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

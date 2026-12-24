@@ -3,26 +3,20 @@
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import {
-  Bug,
-  MessageSquare,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  Loader2,
-  Clock,
-  ShieldAlert,
-  Send,
-} from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Check, Loader2 } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { useToast } from '@/components/ui/toast';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { FeedbackType, FeedbackSeverity } from '@/types/feedback';
 import { feedbackApi } from '@/lib/api/feedback';
 
 const emptySubscribe = () => () => {};
+
+const fieldClassName =
+  'w-full h-10 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
+
+const labelClassName =
+  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
 export default function FeedbackPage() {
   const toast = useToast();
@@ -93,349 +87,328 @@ export default function FeedbackPage() {
       setTitle('');
       setDescription('');
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-12 relative selection:bg-primary/20 selection:text-primary">
-      {/* Specular Top Beam */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div className="lg:col-span-8 space-y-2.5">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+            Report an Issue or{' '}
+            <span className="text-emerald-600 dark:text-emerald-400">Share Feedback</span>
+          </h1>
+          <p className="text-sm text-muted-foreground max-w-[60ch] leading-relaxed">
+            Every entry goes straight to our engineering board—edge-case testcase bugs, assessment requests, or UI improvements.
+          </p>
+        </div>
 
-      {/* Ambient Aurora Top Glow */}
-      <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-gradient-to-b from-emerald-500/10 via-amber-500/5 to-transparent blur-3xl opacity-60 dark:opacity-40" />
+        <div className="lg:col-span-4 lg:flex lg:justify-end">
+          {remainingToday !== null && (
+            <span
+              className={cn(
+                'text-xs font-mono tabular-nums',
+                remainingToday === 0 ? 'text-destructive' : 'text-muted-foreground'
+              )}
+            >
+              {remainingToday}/5 submissions remaining today
+            </span>
+          )}
+        </div>
+      </header>
 
-      {/* Page Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <h1 className="text-3xl sm:text-5xl font-display font-black tracking-tight text-foreground">
-          Report an Issue or{' '}
-          <span className="text-primary">
-            Share Feedback
-          </span>
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          Your feedback directly drives our engineering roadmap. Whether it’s an edge-case testcase bug, a new company assessment request, or a UI suggestion, we review every entry.
-        </p>
-      </div>
-
-      {/* Main Grid: Form + Tips & Guidelines */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Form Container (7 Cols) */}
-        <div className="lg:col-span-7 rounded-3xl border border-border/80 bg-card/80 dark:bg-card/40 backdrop-blur-2xl shadow-e2 p-6 sm:p-8 space-y-6 relative overflow-hidden">
-          {/* Top highlight */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
-
-          {/* Mode Switcher Buttons */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="relative flex p-1 bg-surface-sunken/80 dark:bg-surface-sunken/40 border border-border/70 rounded-xl w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setType('feedback')}
-                className={cn(
-                  'relative z-10 px-5 py-2 rounded-lg text-xs font-semibold transition-colors duration-200 text-center flex items-center justify-center gap-2 cursor-pointer',
-                  type === 'feedback'
-                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {type === 'feedback' && (
-                  <motion.span
-                    layoutId="feedback-page-toggle-pill"
-                    className="absolute inset-0 rounded-lg bg-card shadow-xs border border-border/60"
-                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <MessageSquare className="size-3.5" />
-                  Product Feedback
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setType('bug')}
-                className={cn(
-                  'relative z-10 px-5 py-2 rounded-lg text-xs font-semibold transition-colors duration-200 text-center flex items-center justify-center gap-2 cursor-pointer',
-                  type === 'bug'
-                    ? 'text-rose-600 dark:text-rose-400 font-bold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {type === 'bug' && (
-                  <motion.span
-                    layoutId="feedback-page-toggle-pill"
-                    className="absolute inset-0 rounded-lg bg-card shadow-xs border border-border/60"
-                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Bug className="size-3.5" />
-                  Technical Bug Report
-                </span>
-              </button>
-            </div>
-
-            {remainingToday !== null && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'text-2xs font-mono font-bold px-3 py-1 rounded-full border',
-                  remainingToday === 0
-                    ? 'bg-destructive/10 text-destructive border-destructive/20'
-                    : 'bg-muted/60 text-muted-foreground border-border/60'
-                )}
-              >
-                {remainingToday}/5 remaining today
-              </Badge>
-            )}
+        {/* Form (8 cols) */}
+        <section className="lg:col-span-8 border border-border rounded-lg bg-card overflow-hidden">
+          <div className="flex items-center gap-6 px-6 border-b border-border">
+            {(
+              [
+                { id: 'feedback', label: 'Product Feedback' },
+                { id: 'bug', label: 'Technical Bug Report' },
+              ] as const
+            ).map((tab) => {
+              const isActive = type === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setType(tab.id);
+                    setSubmitted(false);
+                  }}
+                  className={cn(
+                    'relative py-3.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                    isActive
+                      ? 'text-foreground font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="feedback-page-active-rule"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className={cn(
+                        'absolute inset-x-0 -bottom-px h-[2px]',
+                        tab.id === 'bug' ? 'bg-rose-500' : 'bg-emerald-500'
+                      )}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          {submitted ? (
-            <div className="py-10 text-center space-y-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
-              <div className="size-14 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 grid place-items-center mx-auto">
-                <CheckCircle2 className="size-7 stroke-[2.5]" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-xl font-display font-bold text-foreground">
-                  Submission Logged!
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-                  {type === 'bug'
-                    ? 'Your bug report and system parameters have been routed to our core engineers.'
-                    : 'Thank you for your valuable feedback! We iterate on platform features continuously.'}
-                </p>
-              </div>
-              <div className="pt-2">
+          <div className="p-6">
+            {submitted ? (
+              <div className="py-10 text-center space-y-4">
+                <div className="mx-auto size-11 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-500 grid place-items-center">
+                  <Check className="size-5 stroke-[2.5]" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-foreground">
+                    Submission Logged
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    {type === 'bug'
+                      ? 'Your bug report and system parameters have been routed to our core engineers.'
+                      : 'Thank you for your feedback. We iterate on platform features continuously.'}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-surface-elevated hover:bg-muted text-foreground border border-border/80 transition-all cursor-pointer shadow-2xs"
+                  className="h-9 px-5 rounded-md border border-border bg-card hover:bg-surface-sunken/60 text-xs font-semibold text-foreground transition-colors cursor-pointer"
                 >
                   Submit another report
                 </button>
               </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {errorMessage && (
-                <div className="p-3.5 rounded-xl bg-destructive/10 text-xs text-destructive border border-destructive/20 flex items-center gap-2">
-                  <AlertTriangle className="size-4 shrink-0" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
-
-              {!session?.user && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="p-name" className="text-xs font-semibold px-1 text-foreground/90">
-                      Your Name
-                    </Label>
-                    <input
-                      id="p-name"
-                      placeholder="Mayank Verma"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="p-email" className="text-xs font-semibold px-1 text-foreground/90">
-                      Email Address *
-                    </Label>
-                    <input
-                      id="p-email"
-                      type="email"
-                      required
-                      placeholder="you@college.edu"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="p-title" className="text-xs font-semibold px-1 text-foreground/90">
-                  {type === 'bug' ? 'Issue Summary *' : 'Subject *'}
-                </Label>
-                <input
-                  id="p-title"
-                  required
-                  placeholder={
-                    type === 'bug'
-                      ? 'E.g., Judge0 code runner timed out on custom graph input'
-                      : 'E.g., Suggestion for Company OA Question tagging by frequency'
-                  }
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="p-category" className="text-xs font-semibold px-1 text-foreground/90">
-                    Platform Category
-                  </Label>
-                  <select
-                    id="p-category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-                  >
-                    <option value="dsa">DSA Patterns & Practice</option>
-                    <option value="oa">Company OA Mock Simulator</option>
-                    <option value="cs_core">CS Core Subjects & Interview Q&A</option>
-                    <option value="cp">Competitive Programming Radar</option>
-                    <option value="profile">Profile & Heatmap Sync</option>
-                    <option value="auth">Billing & Pro Subscription</option>
-                    <option value="ui">UI, Dark Mode & Reader View</option>
-                    <option value="other">Other / General</option>
-                  </select>
-                </div>
-
-                {type === 'bug' ? (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="p-severity" className="text-xs font-semibold px-1 text-foreground/90">
-                      Severity Level
-                    </Label>
-                    <select
-                      id="p-severity"
-                      value={severity}
-                      onChange={(e) => setSeverity(e.target.value as 'low' | 'medium' | 'high' | 'critical')}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-                    >
-                      <option value="low">Low - Minor cosmetic / typo</option>
-                      <option value="medium">Medium - Functional glitch</option>
-                      <option value="high">High - Key feature broken</option>
-                      <option value="critical">Critical - Crash / Proctor lock</option>
-                    </select>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="p-url" className="text-xs font-semibold px-1 text-foreground/90">
-                      Related Page / URL
-                    </Label>
-                    <input
-                      id="p-url"
-                      placeholder="E.g., /oa/amazon-sde-oa"
-                      value={pageUrl}
-                      onChange={(e) => setPageUrlOverride(e.target.value)}
-                      className="w-full h-11 px-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-mono text-xs"
-                    />
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {errorMessage && (
+                  <div className="p-3 rounded-md bg-destructive/10 text-xs font-mono text-destructive border border-destructive/30 flex items-center gap-2">
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    <span>{errorMessage}</span>
                   </div>
                 )}
-              </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-1">
-                  <Label htmlFor="p-desc" className="text-xs font-semibold text-foreground/90">
-                    Detailed Explanation *
-                  </Label>
-                  <span className="text-2xs text-muted-foreground font-mono">
-                    {description.length}/1000
-                  </span>
+                {!session?.user && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="p-name" className={labelClassName}>
+                        Your Name
+                      </label>
+                      <input
+                        id="p-name"
+                        placeholder="Mayank Verma"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className={fieldClassName}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="p-email" className={labelClassName}>
+                        Email Address *
+                      </label>
+                      <input
+                        id="p-email"
+                        type="email"
+                        required
+                        placeholder="you@college.edu"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={fieldClassName}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="p-title" className={labelClassName}>
+                    {type === 'bug' ? 'Issue Summary *' : 'Subject *'}
+                  </label>
+                  <input
+                    id="p-title"
+                    required
+                    placeholder={
+                      type === 'bug'
+                        ? 'e.g. Judge0 code runner timed out on custom graph input'
+                        : 'e.g. Suggestion for company OA question tagging by frequency'
+                    }
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className={fieldClassName}
+                  />
                 </div>
-                <textarea
-                  id="p-desc"
-                  required
-                  rows={5}
-                  maxLength={1000}
-                  placeholder={
-                    type === 'bug'
-                      ? '1. What were you doing?\n2. What was expected?\n3. What actually happened? (Paste error code or submission ID)'
-                      : 'Describe your idea, what problem it solves, or why you would love to see it in BigO...'
-                  }
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-4 rounded-xl bg-surface-sunken/60 dark:bg-surface-sunken/40 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none font-sans"
-                />
-              </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={loading || remainingToday === 0}
-                  className="w-full sm:w-auto px-8 py-3 rounded-xl text-xs sm:text-sm font-bold bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm hover:shadow-[0_0_20px_rgba(16,185,129,0.35)] border-t border-white/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>Transmitting...</span>
-                    </>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="p-category" className={labelClassName}>
+                      Platform Category
+                    </label>
+                    <select
+                      id="p-category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className={cn(fieldClassName, 'cursor-pointer')}
+                    >
+                      <option value="dsa">DSA Patterns &amp; Practice</option>
+                      <option value="oa">Company OA Mock Simulator</option>
+                      <option value="cs_core">CS Core Subjects &amp; Interview Q&amp;A</option>
+                      <option value="cp">Competitive Programming Radar</option>
+                      <option value="profile">Profile &amp; Progress</option>
+                      <option value="auth">Billing &amp; Pro Subscription</option>
+                      <option value="ui">UI, Dark Mode &amp; Reader View</option>
+                      <option value="other">Other / General</option>
+                    </select>
+                  </div>
+
+                  {type === 'bug' ? (
+                    <div className="space-y-1.5">
+                      <label htmlFor="p-severity" className={labelClassName}>
+                        Severity Level
+                      </label>
+                      <select
+                        id="p-severity"
+                        value={severity}
+                        onChange={(e) =>
+                          setSeverity(e.target.value as 'low' | 'medium' | 'high' | 'critical')
+                        }
+                        className={cn(fieldClassName, 'cursor-pointer')}
+                      >
+                        <option value="low">Low — Minor cosmetic / typo</option>
+                        <option value="medium">Medium — Functional glitch</option>
+                        <option value="high">High — Key feature broken</option>
+                        <option value="critical">Critical — Crash / Proctor lock</option>
+                      </select>
+                    </div>
                   ) : (
-                    <>
-                      <Send className="size-4" />
-                      <span>Submit {type === 'bug' ? 'Bug Report' : 'Product Feedback'}</span>
-                    </>
+                    <div className="space-y-1.5">
+                      <label htmlFor="p-url" className={labelClassName}>
+                        Related Page / URL
+                      </label>
+                      <input
+                        id="p-url"
+                        placeholder="e.g. /oa/amazon-sde-oa"
+                        value={pageUrl}
+                        onChange={(e) => setPageUrlOverride(e.target.value)}
+                        className={cn(fieldClassName, 'font-mono text-xs')}
+                      />
+                    </div>
                   )}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+                </div>
 
-        {/* Side Info & Tips (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Tip Card */}
-          <div className="p-6 rounded-3xl border border-border/80 bg-card/60 dark:bg-card/30 backdrop-blur-xl space-y-4 shadow-e2">
-            <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
-              <ShieldAlert className="size-4 text-emerald-500" />
-              Effective Bug Reporting Guide
-            </h3>
-            <ul className="space-y-2.5 text-xs text-muted-foreground leading-relaxed">
-              <li className="flex items-start gap-2">
-                <span className="text-emerald-500 font-bold">•</span>
-                <span><strong>Include URLs & IDs</strong>: If it occurred in a Mock OA or problem practice, share the assessment slug or problem title.</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="p-desc" className={labelClassName}>
+                      Detailed Explanation *
+                    </label>
+                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                      {description.length}/1000
+                    </span>
+                  </div>
+                  <textarea
+                    id="p-desc"
+                    required
+                    rows={5}
+                    maxLength={1000}
+                    placeholder={
+                      type === 'bug'
+                        ? '1. What were you doing?\n2. What was expected?\n3. What actually happened? (Paste error code or submission ID)'
+                        : 'Describe your idea, what problem it solves, or what you want to see in BigO...'
+                    }
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full p-3 rounded-md bg-surface-sunken/40 border border-border text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors resize-none"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-border flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={loading || remainingToday === 0}
+                    className={cn(
+                      'h-9 px-5 rounded-md text-xs font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5',
+                      type === 'bug'
+                        ? 'bg-rose-600 hover:bg-rose-500'
+                        : 'bg-emerald-600 hover:bg-emerald-500'
+                    )}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Submit {type === 'bug' ? 'Bug Report' : 'Feedback'}</span>
+                        <ArrowUpRight className="size-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {/* Right Editorial Rail (4 cols) */}
+        <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-border pt-6 lg:pt-0 lg:pl-8 space-y-8">
+          <div className="space-y-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              Reporting Guide
+            </span>
+            <ul className="divide-y divide-border/70 border-y border-border/70 text-xs text-muted-foreground">
+              <li className="py-3 leading-relaxed">
+                <strong className="text-foreground block mb-0.5">Include URLs &amp; IDs</strong>
+                Share the assessment slug or problem title when reporting an issue.
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-emerald-500 font-bold">•</span>
-                <span><strong>Mention Browser & OS</strong>: Screen proctoring behavior can vary across Chrome, Brave, Safari, and Firefox.</span>
+              <li className="py-3 leading-relaxed">
+                <strong className="text-foreground block mb-0.5">Browser &amp; OS</strong>
+                Proctoring and editor behavior can differ across Chrome, Brave, Safari, and Firefox.
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-emerald-500 font-bold">•</span>
-                <span><strong>Failing Testcase</strong>: Paste the minimal code or input that caused the unexpected outcome.</span>
+              <li className="py-3 leading-relaxed">
+                <strong className="text-foreground block mb-0.5">Minimal Repro</strong>
+                Paste the failing input or error message if code evaluation behaved unexpectedly.
               </li>
             </ul>
           </div>
 
-          {/* SLA Card */}
-          <div className="p-6 rounded-3xl border border-border/80 bg-card/60 dark:bg-card/30 backdrop-blur-xl space-y-3 shadow-e2">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Clock className="size-3.5 text-amber-500" />
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
                 Response SLA
               </span>
-              <span className="text-2xs font-mono font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                &lt; 12h Average
+              <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                &lt; 12h avg
               </span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Every submission generates a tracked engineering ticket. High-impact issues are pushed into our staging pipeline within hours.
+              High-impact issues are triaged directly into staging within hours.
             </p>
           </div>
 
-          {/* Need Immediate Support */}
-          <div className="p-6 rounded-3xl border border-border/80 bg-card/60 dark:bg-card/30 backdrop-blur-xl space-y-3 shadow-e2">
-            <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-              Direct Contact
-            </h4>
-            <p className="text-xs text-muted-foreground">
-              Need account assistance or urgent proctoring unblock? Contact candidate support directly.
+          <div className="pt-5 border-t border-border space-y-2">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              Direct Support
+            </span>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Need billing assistance or an urgent proctoring unblock?
             </p>
-            <div className="pt-1">
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-              >
-                Go to Candidate Support Desk <ArrowRight className="size-3.5" />
-              </Link>
-            </div>
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              <span>Candidate Support Desk</span>
+              <ArrowUpRight className="size-3.5" />
+            </Link>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,23 +1,20 @@
-import { Info } from "lucide-react";
-import { MarkdownView } from "@/components/markdown/View";
+import { MarkdownView } from '@/components/markdown/View';
 
 export function ExplanationBlock({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <div className="relative rounded-3xl bg-card/80 dark:bg-card/40 border border-border/80 p-6 sm:p-8 backdrop-blur-xl shadow-lg space-y-4 overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-primary/25 to-transparent pointer-events-none" />
-      <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
-        <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-          <Info className="size-4" />
-        </div>
-        <h3 className="font-display text-lg font-bold text-foreground">
-          Algorithmic Intuition & Explanation
+    <section className="py-8 border-b border-border space-y-4">
+      <div className="space-y-1">
+        <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+          Explanation
+        </span>
+        <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
+          Algorithmic intuition
         </h3>
       </div>
-      <div className="leading-relaxed text-muted-foreground">
+      <div className="leading-relaxed">
         <MarkdownView content={text} />
       </div>
-    </div>
+    </section>
   );
 }
-

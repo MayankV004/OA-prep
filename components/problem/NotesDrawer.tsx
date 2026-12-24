@@ -3,23 +3,20 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { problemsApi } from '@/lib/api/problems';
-import { X, Check, Loader2, NotebookPen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ArrowUpRight, Check, Loader2, NotebookPen, X } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Heading, Text } from '@/components/ui/typography';
 import { MarkdownEditor } from '@/components/markdown/Editor';
 import { MarkdownView } from '@/components/markdown/View';
 import { Problem } from './ProblemRow';
 import { cn } from '@/lib/utils';
 
-const DIFF_STYLES: Record<string, string> = {
-  Easy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25',
-  Medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25',
-  Hard: 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25',
-  easy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25',
-  hard: 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25',
+const DIFF_TEXT_STYLES: Record<string, string> = {
+  Easy: 'text-emerald-600 dark:text-emerald-400',
+  Medium: 'text-amber-600 dark:text-amber-400',
+  Hard: 'text-rose-500',
+  easy: 'text-emerald-600 dark:text-emerald-400',
+  medium: 'text-amber-600 dark:text-amber-400',
+  hard: 'text-rose-500',
 };
 
 interface NotesDrawerProps {
@@ -35,7 +32,6 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queryClient = useQueryClient();
 
-  // Fetch per-user note on mount
   useEffect(() => {
     let isMounted = true;
     problemsApi
@@ -57,9 +53,8 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
     },
     onSuccess: (updated) => {
       const newNote = updated.userNotes ?? updated.notes ?? '';
-      // Update cache in-place
       queryClient.setQueryData(queryKey, (old: Problem[] | undefined) =>
-        old?.map(p => p._id === problem._id ? { ...p, notes: newNote, userNotes: newNote } : p)
+        old?.map((p) => (p._id === problem._id ? { ...p, notes: newNote, userNotes: newNote } : p))
       );
       queryClient.invalidateQueries({ queryKey: ['problems'] });
       setSaveStatus('saved');
@@ -67,20 +62,23 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
     },
   });
 
-  // 800ms debounced auto-save
-  const handleChange = useCallback((val: string | undefined) => {
-    const newVal = val ?? '';
-    setNotes(newVal);
-    setSaveStatus('saving');
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      saveMutation.mutate(newVal);
-    }, 800);
-  }, [saveMutation]);
+  const handleChange = useCallback(
+    (val: string | undefined) => {
+      const newVal = val ?? '';
+      setNotes(newVal);
+      setSaveStatus('saving');
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        saveMutation.mutate(newVal);
+      }, 800);
+    },
+    [saveMutation]
+  );
 
-  // ESC to close
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [onClose]);
@@ -89,69 +87,88 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
 
   return (
     <>
-      {/* Backdrop */}
       <div
         aria-hidden
-        className="animate-in-fade fixed inset-0 z-40 bg-foreground/35 backdrop-blur-sm"
+        className="animate-in-fade fixed inset-0 z-40 bg-black/65 backdrop-blur-xs"
         onClick={onClose}
       />
-      {/* Drawer — elevation, not a rule, separates it from the page */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Notes for ${label}`}
-        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-xl flex-col bg-surface shadow-e4"
+        className="fixed top-0 right-0 z-50 flex h-full w-full max-w-xl flex-col bg-card border-l border-border shadow-e4"
       >
         {/* Header */}
-        <div className="flex items-center gap-3 bg-surface-sunken px-5 py-3.5">
-          <div className="min-w-0 flex-1">
-            <Heading level="overline">Notes</Heading>
-            <Heading level="card" as="h2" className="truncate">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              Notes
+            </span>
+            <h2 className="font-display text-sm font-bold tracking-tight text-foreground truncate">
               {problem.name || problem.title}
-            </Heading>
+            </h2>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Save indicator */}
-            <Text as="span" size="micro" tone="muted" className="flex items-center gap-1" aria-live="polite">
+          <div className="flex shrink-0 items-center gap-3">
+            <span
+              className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground"
+              aria-live="polite"
+            >
               {saveStatus === 'saving' && <Loader2 aria-hidden className="size-3 animate-spin" />}
               {saveStatus === 'saving' && 'Saving…'}
               {saveStatus === 'saved' && (
                 <>
-                  <Check aria-hidden className="size-3 text-success" />
-                  Saved
+                  <Check aria-hidden className="size-3 text-emerald-500" />
+                  <span className="text-emerald-600 dark:text-emerald-400">Saved</span>
                 </>
               )}
-            </Text>
+            </span>
 
-            {/* Edit / Preview toggle */}
-            <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Editor mode">
-              <Button
-                variant={!preview ? 'default' : 'ghost'}
-                size="xs"
-                aria-pressed={!preview}
-                onClick={() => setPreview(false)}
-              >
-                Edit
-              </Button>
-              <Button
-                variant={preview ? 'default' : 'ghost'}
-                size="xs"
-                aria-pressed={preview}
-                onClick={() => setPreview(true)}
-              >
-                Preview
-              </Button>
-            </div>
-
-            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close notes">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close notes"
+              className="size-8 rounded-md border border-border hover:bg-surface-sunken text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
               <X aria-hidden className="size-4" />
-            </Button>
+            </button>
           </div>
         </div>
 
+        {/* Hairline Mode Bar */}
+        <div
+          className="flex items-center gap-5 px-5 border-b border-border"
+          role="group"
+          aria-label="Editor mode"
+        >
+          <button
+            type="button"
+            aria-pressed={!preview}
+            onClick={() => setPreview(false)}
+            className={cn(
+              'relative py-2.5 text-xs font-medium transition-colors cursor-pointer',
+              !preview ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            Edit
+            {!preview && <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />}
+          </button>
+          <button
+            type="button"
+            aria-pressed={preview}
+            onClick={() => setPreview(true)}
+            className={cn(
+              'relative py-2.5 text-xs font-medium transition-colors cursor-pointer',
+              preview ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            Preview
+            {preview && <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />}
+          </button>
+        </div>
+
         {/* Body */}
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-5">
           {preview ? (
             notes.trim() ? (
               <MarkdownView content={notes} />
@@ -159,11 +176,15 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
               <EmptyState
                 icon={NotebookPen}
                 title="No notes yet"
-                description="Switch to Edit and jot down the intuition, edge cases or the trick that unlocked this problem."
+                description="Switch to Edit and jot down the intuition, edge cases, or trick that unlocked this problem."
                 action={
-                  <Button variant="soft" size="sm" onClick={() => setPreview(false)}>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(false)}
+                    className="h-9 px-4 rounded-md border border-border bg-card hover:bg-surface-sunken/60 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+                  >
                     Start writing
-                  </Button>
+                  </button>
                 }
               />
             )
@@ -172,29 +193,31 @@ export function NotesDrawer({ problem, queryKey, onClose }: NotesDrawerProps) {
           )}
         </div>
 
-        {/* Footer: problem metadata */}
-        <div className="flex flex-wrap items-center gap-2 bg-surface-sunken px-5 py-3">
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-sunken/25 px-5 py-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className={cn('font-semibold', DIFF_TEXT_STYLES[problem.difficulty])}>
+              {problem.difficulty}
+            </span>
+            {problem.pattern && (
+              <span className="text-muted-foreground">{problem.pattern}</span>
+            )}
+            {problem.platform && (
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                {problem.platform}
+              </span>
+            )}
+          </div>
+
           <a
             href={problem.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
           >
-            Open problem ↗
+            <span>Open problem</span>
+            <ArrowUpRight className="size-3.5" />
           </a>
-          <Badge variant="secondary" className={cn('font-semibold', DIFF_STYLES[problem.difficulty])}>
-            {problem.difficulty}
-          </Badge>
-          {problem.pattern && (
-            <Text as="span" size="micro" tone="muted">
-              {problem.pattern}
-            </Text>
-          )}
-          {problem.platform && (
-            <Text as="span" size="micro" tone="muted" className="uppercase tracking-[0.08em]">
-              {problem.platform}
-            </Text>
-          )}
         </div>
       </div>
     </>

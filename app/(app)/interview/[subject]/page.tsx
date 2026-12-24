@@ -2,8 +2,7 @@
 
 import { use } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ListFilter, Plus, Zap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { FlashcardDeck } from '@/components/interview/FlashcardDeck';
 import { cn } from '@/lib/utils';
 import { useInterviewSubject } from './_hooks/useInterviewSubject';
@@ -20,71 +19,107 @@ export default function InterviewSubjectPage({
   const subject = useInterviewSubject(slug);
   const subjectTitle = subject.group?.name || slug;
 
-  return (
-    <div className="space-y-8 pb-16">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-1 pb-5 border-b border-border/50">
-        <div className="space-y-1.5 min-w-0">
-          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-            {subjectTitle} Questions
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal">
-            {subject.questions.length} high-frequency questions · {subject.masteredCount} mastered (
-            {subject.masteryPct}%)
-          </p>
-        </div>
+  const pct = subject.masteryPct;
+  const ringRadius = 15;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (Math.min(100, Math.max(0, pct)) / 100) * ringCirc;
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-center">
+  return (
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-3 min-w-0">
           <Link
             href="/interview"
-            className="text-xs font-semibold text-muted-foreground hover:text-foreground transition-all px-3 py-1.5 rounded-xl border border-border/60 bg-card/60 hover:bg-card shadow-2xs flex items-center gap-1.5"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
           >
             <ArrowLeft className="size-3.5" />
-            <span>All Subjects</span>
+            <span>Interview Q&amp;A</span>
           </Link>
 
-          <div className="p-1 rounded-xl bg-card/80 border border-border/40 flex items-center gap-1 shadow-2xs">
+          <div className="flex items-center gap-4">
+            <span
+              className="relative inline-flex shrink-0 items-center justify-center size-9"
+              aria-label={`${pct}% mastered`}
+            >
+              <svg width="36" height="36" className="-rotate-90" aria-hidden="true">
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="2.5"
+                  className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="2.5"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={ringOffset}
+                  strokeLinecap="round"
+                  className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
+                />
+              </svg>
+              <span className="absolute font-mono text-[9px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {pct === 100 && subject.questions.length > 0 ? '✓' : pct}
+              </span>
+            </span>
+
+            <div className="space-y-1 min-w-0">
+              <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground truncate">
+                {subjectTitle} Questions
+              </h1>
+              <p className="text-xs font-mono text-muted-foreground tabular-nums">
+                {subject.questions.length} high-frequency questions · {subject.masteredCount} mastered ({pct}%)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="inline-flex items-center rounded-full border border-border overflow-hidden text-xs font-mono">
             <button
               type="button"
               onClick={() => subject.setViewMode('deck')}
               className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer',
+                'px-3.5 py-1.5 transition-colors cursor-pointer',
                 subject.viewMode === 'deck'
-                  ? 'bg-emerald-500 text-black shadow-xs'
+                  ? 'bg-emerald-500 text-black font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Zap className="size-3.5" />
-              <span>3D Flashcards</span>
+              Flashcards
             </button>
             <button
               type="button"
               onClick={() => subject.setViewMode('list')}
               className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer',
+                'px-3.5 py-1.5 transition-colors cursor-pointer',
                 subject.viewMode === 'list'
-                  ? 'bg-emerald-500 text-black shadow-xs'
+                  ? 'bg-emerald-500 text-black font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <ListFilter className="size-3.5" />
-              <span>List Mode</span>
+              List Mode
             </button>
           </div>
 
-          <Button
+          <button
             type="button"
             onClick={subject.openAddDialog}
-            className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs gap-1.5 shadow-xs"
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full border border-border text-xs font-mono text-foreground hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
           >
             <Plus className="size-3.5" />
-            <span>Add Card</span>
-          </Button>
+            <span>Add card</span>
+          </button>
         </div>
-      </div>
+      </header>
 
       {subject.viewMode === 'deck' ? (
         subject.isLoading ? (
-          <div className="h-[460px] rounded-3xl bg-card/50 border border-border/30 p-8 space-y-4 animate-pulse" />
+          <div className="h-[460px] rounded-xl border border-border bg-surface-sunken/30" />
         ) : (
           <FlashcardDeck
             questions={subject.questions}
@@ -113,29 +148,26 @@ export default function InterviewSubjectPage({
           />
 
           {subject.isLoading ? (
-            <div className="space-y-3">
+            <div className="divide-y divide-border border-t border-b border-border">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-24 rounded-2xl bg-card/50 border border-border/30 p-5 space-y-2 animate-pulse"
-                />
+                <div key={i} className="h-20 py-4" />
               ))}
             </div>
           ) : subject.filteredQuestions.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border/60 bg-card/40 p-10 text-center shadow-xs">
+            <div className="py-14 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                No questions matched your search query or active filter.
+                No questions matched your search or active filter.
               </p>
               <button
                 type="button"
                 onClick={subject.clearFilters}
-                className="mt-3 text-xs font-semibold text-emerald-400 hover:underline"
+                className="h-9 px-4 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors cursor-pointer w-fit"
               >
-                Clear all filters
+                Clear filters
               </button>
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="divide-y divide-border border-t border-b border-border">
               {subject.filteredQuestions.map((q, index) => (
                 <QuestionDrillCard
                   key={q._id}

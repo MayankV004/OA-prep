@@ -12,17 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/typography';
-import {
-  Bell,
-  BellRing,
-  Check,
-  CheckCircle2,
-  Globe,
-  Loader2,
-  Mail,
-  Send,
-} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Bell, Check, Globe, Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { cpApi } from '@/lib/api/cp';
 import { cpQueries } from '@/lib/queries/cp';
@@ -122,38 +113,43 @@ function PreferencesForm({
   };
 
   return (
-    <div className="space-y-4 pt-1">
-      {/* Main Grid: Landscape on desktop, Stacked on mobile */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-        {/* Left Column (7 cols): Master switch, Platforms, and Sample Alert */}
-        <div className="md:col-span-7 space-y-3.5 flex flex-col justify-between">
-          {/* Master Switch */}
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-sunken dark:bg-white/[0.04]">
-            <div className="space-y-0.5 min-w-0 pr-2">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-xs sm:text-sm text-foreground">Contest Email Alerts</span>
-                {enabled ? (
-                  <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] py-0.5 px-2 rounded-full font-mono font-bold inline-flex items-center">
-                    ACTIVE
-                  </span>
-                ) : (
-                  <span className="bg-surface-sunken dark:bg-white/[0.06] text-muted-foreground text-[10px] py-0.5 px-2 rounded-full font-mono inline-flex items-center">
-                    PAUSED
-                  </span>
-                )}
-              </div>
-              <Text size="caption" tone="muted" className="text-[11px] truncate block">
-                Destination: <strong className="text-foreground">{initialData.email}</strong>
-              </Text>
-            </div>
-            <Switch checked={enabled} onCheckedChange={setEnabled} />
+    <div className="divide-y divide-border">
+      {/* Master Status Row */}
+      <div className="px-6 py-4 flex items-center justify-between gap-4 bg-surface-sunken/25">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-foreground">Contest Email Alerts</span>
+            <span
+              className={cn(
+                'text-[10px] font-mono uppercase tracking-[0.14em] font-semibold',
+                enabled
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-muted-foreground'
+              )}
+            >
+              {enabled ? 'Active' : 'Paused'}
+            </span>
           </div>
+          <p className="text-xs font-mono text-muted-foreground truncate">
+            {initialData.email}
+          </p>
+        </div>
+        <Switch checked={enabled} onCheckedChange={setEnabled} />
+      </div>
 
-          {/* Platforms Grid */}
-          <div className={enabled ? 'space-y-2' : 'opacity-40 pointer-events-none space-y-2'}>
+      {/* Main Two-Column Hairline Ledger */}
+      <div
+        className={cn(
+          'grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border transition-opacity',
+          !enabled && 'opacity-45 pointer-events-none'
+        )}
+      >
+        {/* Left: Platforms + Test Alert */}
+        <div className="md:col-span-7 p-6 space-y-5">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">
-                1. Select Platforms ({platforms.length} Active)
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                01 · Platforms ({platforms.length} selected)
               </span>
               <button
                 type="button"
@@ -164,13 +160,13 @@ function PreferencesForm({
                       : ALL_PLATFORMS.map((p) => p.id)
                   )
                 }
-                className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                {platforms.length === ALL_PLATFORMS.length ? 'Deselect All' : 'Select All'}
+                {platforms.length === ALL_PLATFORMS.length ? 'Clear all' : 'Select all'}
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-border border border-border rounded-lg overflow-hidden">
               {ALL_PLATFORMS.map((plat) => {
                 const isSelected = platforms.includes(plat.id);
                 return (
@@ -178,88 +174,85 @@ function PreferencesForm({
                     key={plat.id}
                     type="button"
                     onClick={() => togglePlatform(plat.id)}
-                    className={`flex flex-col justify-between p-2.5 rounded-xl text-left transition-all relative cursor-pointer ${
+                    className={cn(
+                      'p-3.5 text-left transition-colors cursor-pointer flex items-start justify-between gap-2',
                       isSelected
-                        ? 'bg-primary/10 text-foreground ring-1 ring-primary/30 shadow-xs'
-                        : 'bg-surface-sunken/60 dark:bg-white/[0.03] text-muted-foreground hover:bg-surface-sunken/90 hover:text-foreground'
-                    }`}
+                        ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12]'
+                        : 'bg-card hover:bg-surface-sunken/40'
+                    )}
                   >
-                    <div className="flex items-center justify-between w-full mb-1">
-                      <span className="text-xs font-semibold text-foreground truncate">{plat.label}</span>
-                      {isSelected && <Check className="size-3 text-primary shrink-0" />}
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-foreground block">
+                        {plat.label}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground block mt-0.5">
+                        {plat.desc}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground line-clamp-1">{plat.desc}</span>
+                    <span
+                      className={cn(
+                        'size-4 rounded border mt-0.5 shrink-0 inline-flex items-center justify-center transition-colors',
+                        isSelected
+                          ? 'border-emerald-500 bg-emerald-500 text-white'
+                          : 'border-border bg-transparent'
+                      )}
+                    >
+                      {isSelected && <Check className="size-2.5 stroke-[3]" />}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Live Test Alert Email Verification */}
-          <div
-            className={`rounded-2xl p-3.5 bg-primary/10 flex items-center justify-between gap-3 ${
-              !enabled ? 'opacity-40 pointer-events-none' : ''
-            }`}
-          >
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <Mail className="size-3.5 text-primary shrink-0" />
-                <span className="text-xs font-semibold text-foreground">Verify Email Delivery</span>
-                <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] py-0.5 px-1.5 rounded-full font-mono font-bold">
-                  LIVE TEST
-                </span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block truncate mt-0.5">
-                Send a sample contest alert to <strong>{initialData.email}</strong> right now.
+          {/* Verify Email Delivery */}
+          <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <span className="text-xs font-semibold text-foreground block">
+                Verify email delivery
+              </span>
+              <span className="text-[11px] text-muted-foreground block truncate">
+                Send a sample alert to {initialData.email}.
               </span>
             </div>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => testMutation.mutate()}
               disabled={testMutation.isPending || !enabled}
-              className="shrink-0 text-xs gap-1.5 h-8 px-3 font-semibold rounded-full bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs border-0 transition-all cursor-pointer"
+              className="h-8 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/60 text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-50"
             >
               {testMutation.isPending ? (
                 <>
-                  <Loader2 className="size-3 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin" />
                   <span>Sending...</span>
                 </>
               ) : testSent ? (
                 <>
-                  <CheckCircle2 className="size-3 text-emerald-500" />
-                  <span className="text-emerald-500 font-bold">Sent! Check Inbox</span>
+                  <Check className="size-3.5 text-emerald-500" />
+                  <span className="text-emerald-600 dark:text-emerald-400">Sent</span>
                 </>
               ) : (
                 <>
-                  <Send className="size-3 text-primary" />
+                  <Send className="size-3 text-emerald-500" />
                   <span>Send Test Alert</span>
                 </>
               )}
-            </Button>
+            </button>
           </div>
 
           {testError && (
-            <div className="p-2.5 rounded-xl bg-destructive/10 text-destructive text-xs font-medium">
-              ⚠️ {testError}
-            </div>
+            <p className="text-xs font-mono text-destructive">{testError}</p>
           )}
         </div>
 
-        {/* Right Column (5 cols): Lead Times, Digest, Timezone, and Actions */}
-        <div
-          className={`md:col-span-5 space-y-3 flex flex-col justify-between md:pl-4 ${
-            !enabled ? 'opacity-40 pointer-events-none' : ''
-          }`}
-        >
-          {/* Lead Times */}
-          <div className="space-y-2">
-            <span className="text-2xs font-bold uppercase tracking-wider text-muted-foreground block">
-              2. Reminder Lead Times
+        {/* Right: Lead Times, Digest, Timezone */}
+        <div className="md:col-span-5 p-6 space-y-5">
+          <div className="space-y-3">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              02 · Lead Times
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-1.5">
+            <div className="divide-y divide-border border border-border rounded-lg overflow-hidden">
               {LEAD_TIMES.map((lt) => {
                 const isSelected = leadTimes.includes(lt.id);
                 return (
@@ -267,80 +260,94 @@ function PreferencesForm({
                     key={lt.id}
                     type="button"
                     onClick={() => toggleLeadTime(lt.id)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${
+                    className={cn(
+                      'w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer',
                       isSelected
-                        ? 'bg-primary/10 text-foreground ring-1 ring-primary/30 shadow-xs'
-                        : 'bg-surface-sunken/60 dark:bg-white/[0.03] text-muted-foreground hover:bg-surface-sunken/90 hover:text-foreground'
-                    }`}
+                        ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.12]'
+                        : 'bg-card hover:bg-surface-sunken/40'
+                    )}
                   >
                     <div>
-                      <span className="text-xs font-semibold text-foreground block">{lt.label}</span>
-                      <span className="text-[10px] text-muted-foreground block">{lt.desc}</span>
+                      <span className="text-xs font-semibold text-foreground block">
+                        {lt.label}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground block">{lt.desc}</span>
                     </div>
-                    {isSelected && <Check className="size-3.5 text-primary shrink-0 ml-2" />}
+                    <span
+                      className={cn(
+                        'size-4 rounded border shrink-0 inline-flex items-center justify-center transition-colors',
+                        isSelected
+                          ? 'border-emerald-500 bg-emerald-500 text-white'
+                          : 'border-border bg-transparent'
+                      )}
+                    >
+                      {isSelected && <Check className="size-2.5 stroke-[3]" />}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Weekly Digest Toggle */}
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-surface-sunken/60 dark:bg-white/[0.03]">
-            <div className="space-y-0.5 pr-2">
-              <span className="text-xs font-semibold text-foreground block">Weekly Monday Digest</span>
-              <span className="text-[10px] text-muted-foreground block leading-tight">
+          <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="text-xs font-semibold text-foreground block">
+                Weekly Monday Digest
+              </span>
+              <span className="text-[11px] text-muted-foreground block">
                 Full week&apos;s schedule in one email
               </span>
             </div>
             <Switch checked={weeklyDigest} onCheckedChange={setWeeklyDigest} />
           </div>
 
-          {/* Timezone Selector */}
-          <div className="p-2.5 rounded-xl bg-surface-sunken/60 dark:bg-white/[0.03] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Globe className="size-3.5 text-muted-foreground shrink-0" />
-              <div className="min-w-0">
-                <span className="text-xs font-semibold text-foreground block leading-none">Timezone</span>
-                <span className="text-[10px] text-muted-foreground block truncate mt-0.5">
-                  {timezone}
-                </span>
-              </div>
-            </div>
+          <div className="pt-4 border-t border-border space-y-1.5">
+            <label
+              htmlFor="alert-timezone"
+              className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground flex items-center gap-1.5"
+            >
+              <Globe className="size-3" />
+              <span>Timezone</span>
+            </label>
             <input
+              id="alert-timezone"
               type="text"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               placeholder="e.g. Asia/Kolkata"
-              className="text-xs px-2.5 py-1 rounded-lg bg-card dark:bg-white/[0.05] font-mono text-foreground w-[130px] text-right focus:outline-none focus:ring-2 focus:ring-primary/20 border-0"
+              className="w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70 transition-colors"
             />
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2 pt-3 mt-auto">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose} className="text-xs h-8 rounded-full cursor-pointer">
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              disabled={saveMutation.isPending}
-              className="gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs h-8 px-4 rounded-full shadow-xs cursor-pointer"
-            >
-              {saveMutation.isPending ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Check className="size-3.5" />
-                  <span>Save Preferences</span>
-                </>
-              )}
-            </Button>
-          </div>
         </div>
+      </div>
+
+      {/* Footer Actions */}
+      <div className="px-6 py-4 bg-surface-sunken/25 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-sunken/50 transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saveMutation.isPending}
+          className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          {saveMutation.isPending ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>Saving...</span>
+            </>
+          ) : (
+            <>
+              <Check className="size-3.5" />
+              <span>Save Preferences</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );
@@ -372,34 +379,30 @@ export function ContestAlertPreferencesModal({
       ) : (
         <DialogTrigger
           render={
-            <Button variant="outline" className="gap-2 font-medium">
-              <Bell className="size-4 text-primary" />
+            <Button variant="outline" className="gap-2 font-medium h-9 rounded-md text-xs">
+              <Bell className="size-3.5 text-emerald-500" />
               <span>Contest Alerts</span>
             </Button>
           }
         />
       )}
 
-      <DialogContent className="w-full max-w-full sm:max-w-xl md:max-w-4xl max-h-[90vh] md:max-h-none overflow-y-auto md:overflow-visible p-5 sm:p-6">
-        <DialogHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-primary font-semibold text-xs tracking-wider uppercase">
-              <BellRing className="size-3.5" />
-              <span>Contest Notification Center</span>
-            </div>
-          </div>
-          <DialogTitle className="text-lg sm:text-xl font-bold">Email Alert Preferences</DialogTitle>
+      <DialogContent className="w-full max-w-[calc(100%-2rem)] sm:max-w-xl md:max-w-3xl max-h-[90vh] overflow-y-auto p-0 gap-0">
+        <DialogHeader className="px-6 py-4 border-b border-border space-y-1">
+          <DialogTitle className="text-base sm:text-lg font-display font-bold tracking-tight">
+            Contest Alert Preferences
+          </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Configure platforms, reminder lead times, and weekly digest for your contest alerts.
+            Configure platforms, reminder lead times, and weekly digest delivery.
           </DialogDescription>
         </DialogHeader>
 
         {isLoading || !data ? (
-          <div className="flex flex-col items-center justify-center py-12 gap-3">
-            <Loader2 className="size-6 animate-spin text-primary" />
-            <Text size="caption" tone="muted">
+          <div className="flex flex-col items-center justify-center py-14 gap-3">
+            <Loader2 className="size-5 animate-spin text-emerald-500" />
+            <span className="text-xs font-mono text-muted-foreground">
               Loading preferences...
-            </Text>
+            </span>
           </div>
         ) : (
           <PreferencesForm

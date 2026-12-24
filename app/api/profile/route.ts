@@ -58,27 +58,12 @@ export async function GET(req: NextRequest) {
 
     const uid = userDoc._id;
 
-    // 2. Dates for 365 days (1 year) query
-    const now = new Date();
-    const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-
-    // 3. Compute stats in parallel
-    const [patterns, userProgress, nonStandardProblems, cpProblems, heatmap, recentActivity, revisionCount, notesCount] = await Promise.all([
+    // 2. Compute stats in parallel
+    const [patterns, userProgress, nonStandardProblems, cpProblems, recentActivity, revisionCount, notesCount] = await Promise.all([
       Pattern.find().lean<IPattern[]>(),
       UserProgress.find({ $or: [{ userId: uid }, { userId: userId }] }).lean<LeanUserProgress[]>(),
       Problem.find({ kind: 'nonstandard' }).lean<LeanStandaloneProblem[]>(),
       Problem.find({ kind: 'cp' }).lean<LeanStandaloneProblem[]>(),
-      Activity.aggregate([
-        { $match: { $or: [{ targetUserId: uid }, { targetUserId: userId }], createdAt: { $gte: oneYearAgo } } },
-        {
-          $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-            count: { $sum: 1 },
-          },
-        },
-        { $project: { date: '$_id', count: 1, _id: 0 } },
-        { $sort: { date: 1 } },
-      ]),
       Activity.find({ $or: [{ targetUserId: uid }, { targetUserId: userId }] }).sort({ createdAt: -1 }).limit(15).lean(),
       UserProgress.countDocuments({ $or: [{ userId: uid }, { userId: userId }], revision: true }),
       UserProgress.countDocuments({ $or: [{ userId: uid }, { userId: userId }], userNotes: { $exists: true, $ne: '' } }),
@@ -168,7 +153,6 @@ export async function GET(req: NextRequest) {
         revisionCount,
         notesCount,
       },
-      heatmap,
       recentActivity,
     };
   });

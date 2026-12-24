@@ -15,11 +15,6 @@ export interface TrendPoint {
   completed: number;
 }
 
-export interface HeatmapPoint {
-  date: string;
-  count: number;
-}
-
 export interface ActivityEvent {
   _id: string;
   actorId: string;
@@ -38,7 +33,6 @@ export interface DashboardStats {
   totalsByKind: KindTotal[];
   difficultyMix: DifficultyMixData;
   trend: TrendPoint[];
-  heatmap: HeatmapPoint[];
   recent: ActivityEvent[];
 }
 

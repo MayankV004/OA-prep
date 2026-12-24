@@ -2,8 +2,8 @@
 
 import { use } from 'react';
 import Link from 'next/link';
-import { ProblemTable } from '@/components/problem/ProblemTable';
 import { ArrowLeft } from 'lucide-react';
+import { ProblemTable } from '@/components/problem/ProblemTable';
 
 function slugToPlatform(slug: string) {
   const map: Record<string, string> = {
@@ -20,31 +20,25 @@ export default function CPPlatformPage({ params }: { params: Promise<{ platform:
   const platformName = slugToPlatform(slug);
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. Header & Navigation ── */}
-      <header className="flex flex-col gap-4 pt-2">
-        <div>
-          <Link
-            href="/cp"
-            className="group inline-flex items-center justify-center size-9 rounded-xl bg-card border border-border/70 text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all shrink-0"
-            aria-label="Back to CP Hub"
-          >
-            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-          </Link>
-        </div>
+    <div className="max-w-7xl mx-auto w-full pb-20 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border space-y-3">
+        <Link
+          href="/cp"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Competitive programming</span>
+        </Link>
 
-        <div className="space-y-1">
-          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground leading-tight">
-            {platformName} <span className="text-primary">Contests</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground font-normal">
-            Contest problem archives, rated challenges, and benchmark difficulty targets.
-          </p>
-        </div>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+          {platformName}
+        </h1>
+        <p className="text-sm sm:text-base text-muted-foreground max-w-[54ch] leading-relaxed">
+          Contest problem archives, rated challenges, and benchmark difficulty targets.
+        </p>
       </header>
 
-      {/* ── 2. Problems Table ── */}
-      <section className="space-y-4">
+      <section>
         <ProblemTable kind="cp" group={platformName} groupLabel={platformName} showRating />
       </section>
     </div>

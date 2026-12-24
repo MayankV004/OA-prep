@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const now = new Date();
     const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
 
-    const [patternStats, trend, heatmap, recent] = await Promise.all([
+    const [patternStats, trend, recent] = await Promise.all([
       (async () => {
         const { UserProgress } = await import('@/models');
         const { withCache } = await import('@/lib/cache');
@@ -78,19 +78,6 @@ export async function GET(req: NextRequest) {
         ]);
       })(),
 
-      // 365-day heatmap (any activity)
-      Activity.aggregate([
-        { $match: { targetUserId: uid, createdAt: { $gte: oneYearAgo } } },
-        {
-          $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-            count: { $sum: 1 },
-          },
-        },
-        { $project: { date: '$_id', count: 1, _id: 0 } },
-        { $sort: { date: 1 } },
-      ]),
-
       // Last 10 activity entries
       Activity.find({ targetUserId: uid }).sort({ createdAt: -1 }).limit(10).lean(),
     ]);
@@ -99,7 +86,6 @@ export async function GET(req: NextRequest) {
       totalsByKind: patternStats.totalsByKind, 
       difficultyMix: patternStats.difficultyMix, 
       trend, 
-      heatmap, 
       recent 
     };
   });

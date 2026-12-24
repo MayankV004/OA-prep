@@ -2,85 +2,67 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { problemQueries } from '@/lib/queries/problems';
 import Link from 'next/link';
-import { motion, type Variants } from 'motion/react';
-import {
-  Layers,
-  Search,
-  X,
-  ArrowRight,
-  Check,
-  Code2,
-} from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
+import { motion } from 'motion/react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
+
+import { problemQueries } from '@/lib/queries/problems';
 import { cn } from '@/lib/utils';
 import { getNonStandardCategories } from '@/lib/non-standard-dsa';
 
-function CircularMasteryRing({ pct, isMastered }: { pct: number; isMastered: boolean }) {
-  const radius = 13;
+function ProgressRing({
+  pct,
+  size = 34,
+  stroke = 2.5,
+  completed = false,
+}: {
+  pct: number;
+  size?: number;
+  stroke?: number;
+  completed?: boolean;
+}) {
+  const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (pct / 100) * circumference;
+  const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
 
   return (
-    <div
-      className={cn(
-        'size-11 sm:size-12 rounded-2xl flex items-center justify-center border shadow-2xs backdrop-blur-md transition-all duration-300 group-hover:scale-105 shrink-0 relative',
-        'bg-foreground/[0.03] dark:bg-white/[0.06] border-border/70 dark:border-white/10',
-        isMastered
-          ? 'group-hover:border-emerald-500/40 group-hover:bg-emerald-500/[0.05]'
-          : 'group-hover:border-primary/40 group-hover:bg-primary/[0.05]'
-      )}
-      title={`${pct}% mastered`}
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      aria-label={`${pct}% mastered`}
     >
-      <svg className="size-8 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <circle
-          cx="18"
-          cy="18"
+          cx={size / 2}
+          cy={size / 2}
           r={radius}
-          className="stroke-foreground/10 dark:stroke-white/10 fill-none"
-          strokeWidth="2.75"
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
         />
         <circle
-          cx="18"
-          cy="18"
+          cx={size / 2}
+          cy={size / 2}
           r={radius}
-          className={cn(
-            'fill-none transition-all duration-500 ease-out',
-            isMastered ? 'stroke-emerald-500' : 'stroke-primary'
-          )}
-          strokeWidth="2.75"
+          fill="none"
+          strokeWidth={stroke}
           strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
+          strokeDashoffset={offset}
           strokeLinecap="round"
+          className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        {isMastered ? (
-          <Check className="size-3.5 text-emerald-500 stroke-[3]" />
-        ) : (
-          <span className="text-[10px] font-mono font-bold text-foreground/90">
-            {pct}%
-          </span>
+      <span
+        className={cn(
+          'absolute font-mono text-[9px] font-semibold tabular-nums',
+          completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
         )}
-      </div>
-    </div>
+      >
+        {completed ? '✓' : pct}
+      </span>
+    </span>
   );
 }
-
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.05 },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
-};
 
 export default function NonStandardPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,46 +75,57 @@ export default function NonStandardPage() {
     staleTime: 15_000,
   });
 
-  const statsMap = useMemo(() => {
-    return Object.fromEntries(progress.map((p) => [p.group, p]));
-  }, [progress]);
+  const statsMap = useMemo(
+    () => Object.fromEntries(progress.map((p) => [p.group, p])),
+    [progress]
+  );
 
-  const totalCompleted = useMemo(() => {
-    return progress.reduce((acc, curr) => acc + curr.completed, 0);
-  }, [progress]);
+  const fallbackTotal = useMemo(
+    () => categories.reduce((acc, c) => acc + c.problemCount, 0),
+    [categories]
+  );
 
-  const totalProblems = useMemo(() => {
-    return progress.reduce((acc, curr) => acc + curr.total, 0) || 100;
-  }, [progress]);
+  const totalCompleted = useMemo(
+    () => progress.reduce((acc, curr) => acc + curr.completed, 0),
+    [progress]
+  );
 
-  const overallProgress = totalProblems > 0 ? Math.round((totalCompleted / totalProblems) * 100) : 0;
+  const totalProblems = useMemo(
+    () => progress.reduce((acc, curr) => acc + curr.total, 0) || fallbackTotal,
+    [progress, fallbackTotal]
+  );
 
-  const masteredCount = useMemo(() => {
-    return categories.filter((cat) => {
-      const stat = statsMap[cat.category];
-      return stat && stat.total > 0 && stat.completed >= stat.total;
-    }).length;
-  }, [categories, statsMap]);
+  const overallProgress =
+    totalProblems > 0 ? Math.round((totalCompleted / totalProblems) * 100) : 0;
 
-  const inProgressCount = useMemo(() => {
-    return categories.filter((cat) => {
-      const stat = statsMap[cat.category];
-      return stat && stat.completed > 0 && stat.completed < stat.total;
-    }).length;
-  }, [categories, statsMap]);
+  const masteredCount = useMemo(
+    () =>
+      categories.filter((cat) => {
+        const stat = statsMap[cat.category];
+        return stat && stat.total > 0 && stat.completed >= stat.total;
+      }).length,
+    [categories, statsMap]
+  );
+
+  const inProgressCount = useMemo(
+    () =>
+      categories.filter((cat) => {
+        const stat = statsMap[cat.category];
+        return stat && stat.completed > 0 && stat.completed < stat.total;
+      }).length,
+    [categories, statsMap]
+  );
 
   const unstartedCount = Math.max(0, categories.length - masteredCount - inProgressCount);
 
-  // Filter categories by search query and tag filter
   const filteredCategories = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
     return categories.filter((cat) => {
-      const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
         cat.shortName.toLowerCase().includes(q) ||
         cat.category.toLowerCase().includes(q) ||
         cat.note.toLowerCase().includes(q);
-
       if (!matchesSearch) return false;
 
       const stat = statsMap[cat.category] ?? { total: cat.problemCount, completed: 0 };
@@ -147,230 +140,211 @@ export default function NonStandardPage() {
     });
   }, [categories, searchQuery, selectedTag, statsMap]);
 
+  const hasFilters = searchQuery !== '' || selectedTag !== 'all';
+
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. Page Header (Modern Cockpit Header) ── */}
-      <div className="pt-2 space-y-3">
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-foreground leading-[1.08]">
-          Non-Standard{' '}
-          <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-            DSA
-          </span>
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed font-normal">
-          Ad-hoc, constructive, geometric, and mathematical insight problems that test first-principles reasoning without fixed pattern templates.
-        </p>
-      </div>
-
-      {/* ── 2. Frameless Assessment Divider Banner ── */}
-      <div className="w-full py-5 px-1 sm:px-2 border-y border-foreground/20 dark:border-white/20 bg-foreground/[0.02] dark:bg-white/[0.02] transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-          <div className="space-y-1">
-            <span className="text-2xs font-mono font-semibold tracking-wider text-muted-foreground uppercase">
-              Assessment Specialization
+    <div className="w-full pb-20 space-y-8">
+      {/* ── Header band ─────────────────────────────────────────────── */}
+      <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div className="lg:col-span-8 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted-foreground tabular-nums">
+            <span className="inline-flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>{categories.length} categories</span>
             </span>
-            <h2 className="text-xl sm:text-2xl font-bold font-display tracking-tight text-foreground">
-              100 First-Principles OA Challenges
-            </h2>
+            <span className="text-border">·</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+              {totalCompleted} / {totalProblems} solved ({overallProgress}%)
+            </span>
           </div>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+            Non-standard DSA.
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-[60ch] leading-relaxed">
+            Ad-hoc, constructive, geometric, and mathematical insight problems that test first-principles reasoning beyond fixed templates.
+          </p>
+          <div className="pt-1 max-w-md">
+            <div className="h-[3px] w-full rounded-full bg-emerald-500/15 overflow-hidden">
+              <div
+                style={{ width: `${overallProgress}%` }}
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+              />
+            </div>
+          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 shrink-0">
-            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-              <span className="inline-block size-2 rounded-full bg-primary" />
-              <span>
-                <strong className="text-foreground">{totalCompleted}</strong> of {totalProblems} solved ({overallProgress}%)
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-              <span className="text-emerald-500 font-semibold">{masteredCount} mastered</span>
-              <span>•</span>
-              <span className="text-amber-500 font-semibold">{inProgressCount} active</span>
-            </div>
+        <div className="lg:col-span-4 lg:border-l lg:border-border/70 lg:pl-8 flex items-center gap-6 font-mono">
+          <div>
+            <span className="block text-[11px] text-muted-foreground">Mastered</span>
+            <span className="font-display text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
+              {masteredCount}
+            </span>
+          </div>
+          <div className="border-l border-border pl-6">
+            <span className="block text-[11px] text-muted-foreground">Active</span>
+            <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
+              {inProgressCount}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Filters: underline status tabs + search ─────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border">
+        <div className="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Category status">
+          {(
+            [
+              { id: 'all', label: `All (${categories.length})` },
+              { id: 'in-progress', label: `In progress (${inProgressCount})` },
+              { id: 'mastered', label: `Mastered (${masteredCount})` },
+              { id: 'unstarted', label: `Unstarted (${unstartedCount})` },
+            ] as const
+          ).map((tab) => {
+            const active = selectedTag === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedTag(tab.id)}
+                className={cn(
+                  'relative pb-3 text-xs font-mono whitespace-nowrap transition-colors cursor-pointer',
+                  active ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {tab.label}
+                {active && (
+                  <motion.span
+                    layoutId="nonstd-status-rule"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-emerald-500"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="w-full md:w-72 pb-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search categories or tricks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-8 pl-8 pr-8 text-xs bg-surface-sunken/40 border border-border rounded-md focus:outline-none focus:border-emerald-500/60 placeholder:text-muted-foreground/70"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── 3. Search & Filter Controls Bar ── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-2.5 rounded-2xl bg-card/70 border border-border/80 backdrop-blur-md shadow-xs">
-        {/* Search Bar */}
-        <div className="relative flex-1 sm:max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search categories, invariant tricks, or concepts..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-10 pl-10 pr-9 text-xs sm:text-sm font-medium bg-background/80 rounded-xl border border-border/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-sans"
-          />
-          {searchQuery && (
+      {/* ── Full-width category grid ────────────────────────────────── */}
+      {filteredCategories.length === 0 ? (
+        <div className="py-16 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">No matching categories</p>
+            <p className="text-xs text-muted-foreground">
+              {searchQuery
+                ? `No categories match "${searchQuery}".`
+                : 'No categories match the active status filter.'}
+            </p>
+          </div>
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedTag('all');
+              }}
+              className="h-9 px-4 rounded-full border border-border text-xs font-medium text-foreground hover:border-emerald-500/50 transition-colors cursor-pointer w-fit shrink-0"
             >
-              <X className="size-3.5" />
+              Clear filters
             </button>
           )}
         </div>
-
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto p-1 rounded-xl bg-surface-sunken/80 border border-border/60">
-          {[
-            { id: 'all' as const, label: 'All Categories', count: categories.length },
-            { id: 'in-progress' as const, label: 'In Progress', count: inProgressCount },
-            { id: 'mastered' as const, label: 'Mastered', count: masteredCount },
-            { id: 'unstarted' as const, label: 'Unstarted', count: unstartedCount },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSelectedTag(tab.id)}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5',
-                selectedTag === tab.id
-                  ? 'bg-card text-foreground font-bold shadow-2xs border border-border/50'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={cn(
-                  'font-mono text-[10px] px-1.5 py-0.2 rounded-full',
-                  selectedTag === tab.id ? 'bg-primary/10 text-primary font-bold' : 'bg-muted text-muted-foreground'
-                )}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── 4. Category Grid ── */}
-      {filteredCategories.length === 0 ? (
-        <Card className="rounded-3xl border border-dashed border-border/80 bg-card/50 p-12 text-center shadow-xs">
-          <EmptyState
-            title="No categories found"
-            description={
-              searchQuery
-                ? `No categories match "${searchQuery}". Try a different keyword.`
-                : 'Categories will show up here as soon as problems are available.'
-            }
-            action={
-              searchQuery || selectedTag !== 'all' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedTag('all');
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-all cursor-pointer shadow-xs"
-                >
-                  Clear Filters
-                </button>
-              ) : undefined
-            }
-          />
-        </Card>
       ) : (
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3"
-        >
-          {filteredCategories.map((cat) => {
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {filteredCategories.map((cat, idx) => {
             const stat = statsMap[cat.category] ?? { total: cat.problemCount, completed: 0 };
             const pct = stat.total > 0 ? Math.round((stat.completed / stat.total) * 100) : 0;
-            const complete = pct === 100 && stat.total > 0;
+            const complete = stat.total > 0 && stat.completed >= stat.total;
             const inProgress = stat.completed > 0 && !complete;
 
             return (
-              <motion.div key={cat.slug} variants={itemVariants} className="h-full">
-                <Link href={`/non-standard/${cat.slug}`} className="group block h-full outline-none">
-                  <div
-                    className={cn(
-                      'h-full flex flex-col justify-between p-6 sm:p-7 rounded-[28px] sm:rounded-3xl border transition-all duration-300 relative overflow-hidden',
-                      // Frosted glass styling
-                      'bg-card/70 dark:bg-card/35 backdrop-blur-2xl',
-                      'border-border/80 dark:border-white/10',
-                      'hover:border-foreground/20 dark:hover:border-white/20',
-                      'shadow-xs hover:shadow-xl hover:-translate-y-0.5',
-                      // Top specular sheen line
-                      'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/70 dark:before:via-white/15 before:to-transparent'
-                    )}
-                  >
-                    <div className="space-y-3.5">
-                      {/* Top Header Row: Status Badge + Circular Mastery Ring */}
-                      <div className="flex items-start justify-between gap-3">
-                        <span
-                          className={cn(
-                            'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shadow-2xs backdrop-blur-md',
-                            complete
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-                              : inProgress
-                              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                              : 'bg-foreground/[0.04] dark:bg-white/[0.06] text-muted-foreground border-border/70 dark:border-white/10'
-                          )}
-                        >
-                          {complete ? 'Mastered' : inProgress ? 'In Progress' : 'Roadmap'}
-                        </span>
-
-                        <CircularMasteryRing pct={pct} isMastered={complete} />
-                      </div>
-
-                      {/* Title & Description */}
-                      <div>
-                        <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">
-                          {cat.shortName}
-                        </h3>
-                        {cat.note && (
-                          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2 mt-1.5 font-normal">
-                            {cat.note}
-                          </p>
+              <Link
+                key={cat.slug}
+                href={`/non-standard/${cat.slug}`}
+                className={cn(
+                  'group relative flex flex-col justify-between p-5 rounded-xl border bg-card hover:border-emerald-500/55 transition-colors overflow-hidden',
+                  complete ? 'border-emerald-500/35' : 'border-border'
+                )}
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground/70 tabular-nums">
+                      <span>{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="text-border">·</span>
+                      <span
+                        className={cn(
+                          complete
+                            ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                            : inProgress
+                              ? 'text-emerald-600/90 dark:text-emerald-400/90 font-medium'
+                              : 'text-muted-foreground'
                         )}
-                      </div>
-
-                      {/* Problems & Solved Meta Row */}
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-foreground/80 pt-1">
-                        <span className="flex items-center gap-1.5">
-                          <Layers className="size-3.5 text-muted-foreground" />
-                          {cat.problemCount} problems
-                        </span>
-                        <span className="text-muted-foreground/40">•</span>
-                        <span className="flex items-center gap-1.5">
-                          <Code2 className="size-3.5 text-muted-foreground" />
-                          <strong className="text-foreground">{stat.completed}</strong>/{stat.total} solved
-                        </span>
-                      </div>
-
-                      {/* Category Badge */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-foreground/[0.03] dark:bg-white/[0.04] border border-border/60 dark:border-white/10 font-mono text-[11px] text-muted-foreground backdrop-blur-xs">
-                          {cat.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Single-Line Footer Action Row */}
-                    <div className="pt-4 mt-4 border-t border-border/50 dark:border-white/10 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
-                        <span className="font-bold text-foreground">{stat.completed}</span>
-                        <span>/</span>
-                        <span>{stat.total} solved</span>
-                      </div>
-
-                      <div className="px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover active:scale-95 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0">
-                        <span>{complete ? 'Review' : inProgress ? 'Continue' : 'Practice'}</span>
-                        <ArrowRight className="size-3 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
+                      >
+                        {complete ? 'Mastered' : inProgress ? 'In progress' : 'Not started'}
+                      </span>
+                    </span>
+                    <ProgressRing pct={pct} size={34} stroke={2.5} completed={complete} />
                   </div>
-                </Link>
-              </motion.div>
+
+                  <div className="space-y-1.5">
+                    <h2 className="font-display text-lg font-bold tracking-tight text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
+                      {cat.shortName}
+                    </h2>
+                    {cat.note && (
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                        {cat.note}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-xs font-mono text-muted-foreground tabular-nums">
+                    <span className={cn(stat.completed > 0 && 'text-emerald-600 dark:text-emerald-400 font-semibold')}>
+                      {stat.completed}
+                    </span>
+                    /{stat.total} solved
+                  </p>
+                </div>
+
+                <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-xs font-medium text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                  <span>{complete ? 'Review' : inProgress ? 'Continue' : 'Practice'}</span>
+                  <ArrowUpRight className="size-3.5 text-emerald-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+
+                <div className="absolute inset-x-0 bottom-0 h-[3px] bg-emerald-500/10">
+                  <div
+                    style={{ width: `${pct}%` }}
+                    className="h-full bg-emerald-500 transition-all duration-500"
+                  />
+                </div>
+              </Link>
             );
           })}
-        </motion.div>
+        </div>
       )}
     </div>
   );

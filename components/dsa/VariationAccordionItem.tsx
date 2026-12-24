@@ -1,117 +1,147 @@
 'use client';
 
-import { TemplateCodeBlock } from "./TemplateCodeBlock";
-import { PatternVariation } from "@/types/pattern";
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import { TemplateCodeBlock } from './TemplateCodeBlock';
+import { PatternVariation } from '@/types/pattern';
 import { MarkdownView } from '@/components/markdown/View';
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 interface VariationItemProps {
+  index?: number;
   variation: PatternVariation;
   patternSlug: string;
   html: string;
   completedIds?: Set<string>;
 }
 
-export function VariationAccordionItem({ variation, patternSlug, html, completedIds }: VariationItemProps) {
+export function VariationAccordionItem({
+  index,
+  variation,
+  patternSlug,
+  html,
+  completedIds,
+}: VariationItemProps) {
   const problems = variation.problems || [];
   const problemCount = problems.length;
-  const variationId = variation._id || variation.id || '';
-  const variationSlug = variationId;
+  const variationSlug = variation._id || variation.id || '';
 
-  // Calculate solved problems count for this variation
   const solvedCount = completedIds
     ? problems.filter((p) => {
-      const idStr = p._id ? p._id.toString() : p.id || '';
-      return idStr ? completedIds.has(idStr) : false;
-    }).length
+        const idStr = p._id ? p._id.toString() : p.id || '';
+        return idStr ? completedIds.has(idStr) : false;
+      }).length
     : 0;
 
   const pct = problemCount > 0 ? Math.round((solvedCount / problemCount) * 100) : 0;
   const isCompleted = problemCount > 0 && solvedCount === problemCount;
+  const ringRadius = 15;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (pct / 100) * ringCirc;
 
   return (
-    <div className="relative rounded-3xl bg-card/80 dark:bg-card/40 border border-border/80 p-6 sm:p-8 backdrop-blur-xl shadow-lg space-y-6 mb-6 overflow-hidden transition-all">
-      {/* Specular top glow */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-primary/25 to-transparent pointer-events-none" />
-
-      {/* Variation Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border/60">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-3">
-            <h3 className="font-display text-xl sm:text-2xl font-black tracking-tight text-foreground">
-              {variation.variation || variation.title}
-            </h3>
-            {isCompleted && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                <CheckCircle2 className="size-3" />
-                Completed
-              </span>
-            )}
-          </div>
-
-          {/* Progress Bar & Counter */}
+    <article className="py-10 space-y-6">
+      {/* Header row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex items-start gap-4 min-w-0">
           {problemCount > 0 && (
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center gap-2 text-xs flex-wrap">
-                <span className="text-muted-foreground font-medium">
-                  Variation Mastery:
+            <span
+              className="relative inline-flex shrink-0 items-center justify-center mt-0.5 size-9"
+              aria-label={`${pct}% mastered`}
+            >
+              <svg width="36" height="36" className="-rotate-90" aria-hidden="true">
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="2.5"
+                  className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={ringRadius}
+                  fill="none"
+                  strokeWidth="2.5"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={ringOffset}
+                  strokeLinecap="round"
+                  className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
+                />
+              </svg>
+              <span className="absolute font-mono text-[9px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {isCompleted ? '✓' : pct}
+              </span>
+            </span>
+          )}
+
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex items-center gap-3 text-[11px] font-mono">
+              {index !== undefined && (
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
+                  {String(index).padStart(2, '0')}
                 </span>
-                <span className="font-mono text-xs text-foreground font-semibold">
-                  <span className={cn(solvedCount > 0 ? "text-primary font-bold" : "text-foreground")}>
+              )}
+              {isCompleted ? (
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                  Completed
+                </span>
+              ) : problemCount > 0 ? (
+                <span className="text-muted-foreground tabular-nums">
+                  <span className={solvedCount > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''}>
                     {solvedCount}
                   </span>
-                  <span className="text-muted-foreground font-normal mx-1">/</span>
-                  <span>{problemCount} solved</span>
-                  <span className="text-primary font-mono ml-2">({pct}%)</span>
+                  /{problemCount} solved · {pct}%
                 </span>
-              </div>
-              <div className="h-2 w-full sm:w-80 rounded-full bg-muted/60 overflow-hidden border border-border/40">
+              ) : null}
+            </div>
+
+            <h3 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              {variation.variation || variation.title}
+            </h3>
+
+            {problemCount > 0 && (
+              <div className="h-[3px] w-full sm:w-72 rounded-full bg-emerald-500/15 overflow-hidden">
                 <div
                   style={{ width: `${pct}%` }}
-                  className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-primary to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
                 />
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Practice CTA Button */}
         {problemCount > 0 && (
           <Link
             href={`/dsa/${patternSlug}/${variationSlug}/practice`}
-            className="group/btn inline-flex items-center justify-center gap-2 h-10 sm:h-11 px-6 rounded-xl font-bold text-xs bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all shadow-md shrink-0 self-start sm:self-center cursor-pointer"
+            className="group inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-emerald-500 text-black text-xs font-semibold hover:bg-emerald-400 transition-colors shrink-0 self-start sm:self-end"
           >
-            <span>Practice Session ({problemCount})</span>
-            <ArrowRight className="size-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+            <span>Practice ({problemCount})</span>
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         )}
       </div>
 
-      {/* Variation Concept / Description */}
+      {/* Concept / description */}
       {(variation.description || variation.concept) && (
-        <div className="leading-relaxed text-muted-foreground">
+        <div className="leading-relaxed">
           <MarkdownView content={variation.description || variation.concept || ''} />
         </div>
       )}
 
-      {/* Key Implementation Details */}
+      {/* Numbered key implementation details */}
       {variation.important_details && variation.important_details.length > 0 && (
-        <div className="p-5 sm:p-6 rounded-2xl bg-card/60 dark:bg-card/20 border border-border/70 space-y-3.5">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
-              Key Implementation Details
-            </span>
-          </div>
-          <ul className="space-y-3">
+        <div className="space-y-3 pt-2">
+          <h4 className="text-xs font-mono font-semibold text-muted-foreground">
+            Key implementation details
+          </h4>
+          <ul className="divide-y divide-border/60 border-t border-b border-border/60">
             {variation.important_details.map((detail, idx) => (
-              <li key={idx} className="flex items-start gap-3 text-sm">
-                <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 shrink-0 select-none mt-0.5">
+              <li key={idx} className="flex items-start gap-4 py-3 text-sm">
+                <span className="font-mono text-[11px] text-muted-foreground/70 tabular-nums pt-0.5 shrink-0">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
-                <div className="flex-1 leading-relaxed text-muted-foreground [&_p]:my-0">
+                <div className="flex-1 text-foreground/90 leading-relaxed [&_p]:my-0">
                   <MarkdownView content={detail} />
                 </div>
               </li>
@@ -120,34 +150,28 @@ export function VariationAccordionItem({ variation, patternSlug, html, completed
         </div>
       )}
 
-      {/* Additional Information */}
+      {/* Additional notes */}
       {variation.other_relevant_details && (
-        <div className="p-5 rounded-2xl bg-muted/30 border border-border/40 space-y-2">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Additional Information
-          </span>
-          <div className="leading-relaxed text-muted-foreground">
+        <div className="border-l-2 border-border pl-4 py-1 space-y-1">
+          <span className="text-[11px] font-mono text-muted-foreground">Notes</span>
+          <div className="text-sm text-muted-foreground leading-relaxed [&_p]:my-1">
             <MarkdownView content={variation.other_relevant_details} />
           </div>
         </div>
       )}
 
-      {/* Template Code Block */}
+      {/* Code template */}
       {(variation.template_code || variation.templateCode) && html && (
-        <div className="space-y-2 pt-2">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
-              Variation Code Template
-            </span>
-          </div>
+        <div className="space-y-1 pt-2">
+          <span className="text-[11px] font-mono text-muted-foreground">
+            Code template
+          </span>
           <TemplateCodeBlock
             code={variation.template_code || variation.templateCode || ''}
             html={html}
           />
         </div>
       )}
-    </div>
+    </article>
   );
 }
-

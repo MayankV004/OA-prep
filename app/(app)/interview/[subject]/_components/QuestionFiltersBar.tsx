@@ -35,28 +35,28 @@ export function QuestionFiltersBar({
   onToggleAll,
 }: QuestionFiltersBarProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <div className="relative flex-1 md:max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter by question, company, tag, or answer..."
-            className="w-full h-10 pl-10 pr-4 rounded-xl bg-card/80 border border-border/40 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/10 transition-all shadow-2xs"
+            placeholder="Filter by question, company, or tag..."
+            className="w-full h-9 pl-8 pr-4 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-emerald-500/60"
           />
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleDrillMode}
             className={cn(
-              'flex items-center gap-2 h-10 px-3.5 rounded-xl text-xs font-semibold border transition-all shadow-2xs cursor-pointer',
+              'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-mono border transition-colors cursor-pointer',
               isDrillMode
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                : 'border-border/40 bg-card/70 text-muted-foreground hover:text-foreground'
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                : 'border-border text-muted-foreground hover:text-foreground'
             )}
           >
             <Eye className="size-3.5" />
@@ -66,77 +66,60 @@ export function QuestionFiltersBar({
           <button
             type="button"
             onClick={() => onToggleAll(true)}
-            className="h-10 px-3 rounded-xl border border-border/40 bg-card/70 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            className="h-9 px-3 rounded-full border border-border text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
-            Expand All
+            Expand all
           </button>
           <button
             type="button"
             onClick={() => onToggleAll(false)}
-            className="h-10 px-3 rounded-xl border border-border/40 bg-card/70 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            className="h-9 px-3 rounded-full border border-border text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             Collapse
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <div className="flex items-center gap-1 pr-2 border-r border-border/40">
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'all', label: `All (${totalCount})` },
+            { id: 'due', label: 'Due' },
+            { id: 'bookmarked', label: 'Starred' },
+          ] as const
+        ).map((s) => (
           <button
+            key={s.id}
             type="button"
-            onClick={() => onScopeChange('all')}
+            onClick={() => onScopeChange(s.id)}
             className={cn(
-              'text-2xs font-mono px-2.5 py-1 rounded-lg border transition-all',
-              scopeFilter === 'all'
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-bold'
-                : 'border-border/40 bg-card/60 text-muted-foreground hover:text-foreground'
+              'text-[11px] font-mono px-3 py-1 rounded-full border transition-colors cursor-pointer',
+              scopeFilter === s.id
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                : 'border-border text-muted-foreground hover:text-foreground'
             )}
           >
-            All ({totalCount})
+            {s.label}
           </button>
-          <button
-            type="button"
-            onClick={() => onScopeChange('due')}
-            className={cn(
-              'text-2xs font-mono px-2.5 py-1 rounded-lg border transition-all',
-              scopeFilter === 'due'
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-400 font-bold'
-                : 'border-border/40 bg-card/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            Due
-          </button>
-          <button
-            type="button"
-            onClick={() => onScopeChange('bookmarked')}
-            className={cn(
-              'text-2xs font-mono px-2.5 py-1 rounded-lg border transition-all',
-              scopeFilter === 'bookmarked'
-                ? 'border-yellow-500/40 bg-yellow-500/15 text-yellow-400 font-bold'
-                : 'border-border/40 bg-card/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            Starred
-          </button>
-        </div>
+        ))}
 
-        <div className="flex items-center gap-1 pr-2 border-r border-border/40">
-          {(['Easy', 'Medium', 'Hard'] as const).map((diff) => (
-            <button
-              key={diff}
-              type="button"
-              onClick={() => onDifficultyChange(selectedDifficulty === diff ? null : diff)}
-              className={cn(
-                'text-2xs font-mono px-2 py-0.5 rounded-md border transition-all',
-                selectedDifficulty === diff
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-bold'
-                  : 'border-border/40 bg-card/60 text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {diff}
-            </button>
-          ))}
-        </div>
+        <span className="h-4 w-px bg-border mx-1" aria-hidden />
+
+        {(['Easy', 'Medium', 'Hard'] as const).map((diff) => (
+          <button
+            key={diff}
+            type="button"
+            onClick={() => onDifficultyChange(selectedDifficulty === diff ? null : diff)}
+            className={cn(
+              'text-[11px] font-mono px-2.5 py-1 rounded-full border transition-colors cursor-pointer',
+              selectedDifficulty === diff
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                : 'border-border text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {diff}
+          </button>
+        ))}
 
         {allTags.slice(0, 8).map((tag) => (
           <button
@@ -144,10 +127,10 @@ export function QuestionFiltersBar({
             type="button"
             onClick={() => onTagChange(selectedTag === tag ? null : tag)}
             className={cn(
-              'text-2xs font-mono px-2 py-0.5 rounded-md border transition-all',
+              'text-[11px] font-mono px-2.5 py-1 rounded-full border transition-colors cursor-pointer',
               selectedTag === tag
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-bold'
-                : 'border-border/30 bg-card/40 text-muted-foreground hover:text-foreground'
+                ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                : 'border-border text-muted-foreground hover:text-foreground'
             )}
           >
             #{tag}

@@ -2,15 +2,14 @@
 
 import { use, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
 import Link from 'next/link';
+import { ArrowLeft, Edit, Printer } from 'lucide-react';
+import { formatDistanceToNow, parseISO } from 'date-fns';
+
+import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
 import { authClient } from '@/lib/auth-client';
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Card, CardContent } from '@/components/ui/card';
-import { Printer, Shield, FileCode2 } from 'lucide-react';
 import { ReaderLayout } from '@/components/reader/ReaderLayout';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 
 function relative(value?: string) {
   if (!value) return undefined;
@@ -26,12 +25,9 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
   const { data: session } = authClient.useSession();
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'admin';
 
-  // Fetch all sheets from backend API
   const { data: sheets = [], isLoading } = useQuery(cheatsheetQueries.all());
-
   const sheet = sheets.find((s) => s.slug === slug);
 
-  // Compute Next & Previous cheatsheets
   const { prevSheet, nextSheet } = useMemo(() => {
     if (!sheets.length || !sheet) return { prevSheet: null, nextSheet: null };
     const currentIndex = sheets.findIndex((s) => s.slug === sheet.slug);
@@ -45,33 +41,28 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
         ? {
             title: prev.title,
             href: `/cheatsheets/${prev.slug}`,
-            subtitle: 'Previous Cheat Sheet',
+            subtitle: 'Previous sheet',
           }
         : null,
       nextSheet: next
         ? {
             title: next.title,
             href: `/cheatsheets/${next.slug}`,
-            subtitle: 'Next Cheat Sheet',
+            subtitle: 'Next sheet',
           }
         : null,
     };
   }, [sheets, sheet]);
 
-  // Download PDF via Browser Print engine
-  const handleDownloadPDF = () => {
-    window.print();
-  };
-
   if (isLoading) {
     return (
-      <div className="space-y-6 pt-4 max-w-4xl">
-        <Skeleton className="h-6 w-48 rounded-lg" />
-        <Skeleton className="h-12 w-3/4 rounded-xl" />
-        <Skeleton className="h-5 w-64 rounded-lg" />
-        <div className="space-y-4 pt-6">
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
+      <div className="w-full space-y-6 pt-4">
+        <Skeleton className="h-4 w-40 rounded" />
+        <Skeleton className="h-11 w-2/3 max-w-2xl rounded-lg" />
+        <Skeleton className="h-4 w-48 rounded" />
+        <div className="space-y-4 pt-6 border-t border-border">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -79,31 +70,24 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
 
   if (!sheet) {
     return (
-      <div className="py-12">
-        <Card className="rounded-3xl border border-dashed border-border/80 bg-card/50 p-12 text-center shadow-xs">
-          <CardContent className="p-0">
-            <EmptyState
-              icon={FileCode2}
-              title="Cheat Sheet Not Found"
-              description="The requested cheat sheet document could not be found or may have been relocated."
-              action={
-                <Link
-                  href="/cheatsheets"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-black font-bold text-xs shadow-xs"
-                >
-                  Return to Cheat Sheets
-                </Link>
-              }
-            />
-          </CardContent>
-        </Card>
+      <div className="w-full py-20 space-y-4">
+        <h2 className="font-display text-2xl font-bold text-foreground">Cheat sheet not found</h2>
+        <p className="text-sm text-muted-foreground">
+          This reference sheet could not be found or has been moved.
+        </p>
+        <Link
+          href="/cheatsheets"
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-emerald-500 text-black text-xs font-semibold hover:bg-emerald-400 transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Back to cheat sheets</span>
+        </Link>
       </div>
     );
   }
 
   return (
     <>
-      {/* ── Print Specific Styles ──────────────────────────────────────── */}
       <style jsx global>{`
         @media print {
           header, sidebar, nav, aside, .no-print, [role="navigation"] {
@@ -134,33 +118,29 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleDownloadPDF}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-xl border border-border/50 bg-card/60 hover:bg-card text-foreground text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full border border-border text-xs font-mono text-foreground hover:border-emerald-500/50 transition-colors cursor-pointer"
             >
-              <Printer className="size-3.5 text-emerald-400" />
+              <Printer className="size-3.5 text-emerald-500" />
               <span className="hidden sm:inline">Print / PDF</span>
             </button>
 
             {isAdmin && (
               <Link
                 href="/admin/content/cheatsheets"
-                className="flex items-center gap-1.5 h-8 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition-all shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full border border-emerald-500/40 text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
               >
-                <Shield className="size-3.5" />
-                <span className="hidden sm:inline">Admin Edit</span>
+                <Edit className="size-3.5" />
+                <span className="hidden sm:inline">Edit</span>
               </Link>
             )}
           </div>
         }
       >
         {sheet.tags && sheet.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-b border-border/20 pb-4 mb-6">
-            <span className="text-2xs font-mono uppercase text-muted-foreground mr-1">Tags:</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-4 mb-6 border-b border-border/70 text-xs font-mono text-muted-foreground">
             {sheet.tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-2xs font-semibold"
-              >
+              <span key={tag} className="text-emerald-600 dark:text-emerald-400">
                 #{tag}
               </span>
             ))}
@@ -170,4 +150,3 @@ export default function CheatsheetDetailPage({ params }: { params: Promise<{ slu
     </>
   );
 }
-

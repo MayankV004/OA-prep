@@ -2,60 +2,51 @@
 
 import { use } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { ProblemTable } from '@/components/problem/ProblemTable';
-import { ArrowLeft, Compass } from 'lucide-react';
 import { getNonStandardCategoryBySlug, slugToBucketName } from '@/lib/non-standard-dsa';
 
-export default function NonStandardBucketPage({ params }: { params: Promise<{ bucket: string }> }) {
+export default function NonStandardBucketPage({
+  params,
+}: {
+  params: Promise<{ bucket: string }>;
+}) {
   const { bucket: slug } = use(params);
   const category = getNonStandardCategoryBySlug(slug);
   const bucketName = category ? category.category : slugToBucketName(slug);
   const title = category ? category.shortName : bucketName;
-  const description = category?.note || 'Ad-hoc, constructive, geometric, and math-insight problems in this category.';
+  const description =
+    category?.note ||
+    'Ad-hoc, constructive, geometric, and math-insight problems in this category.';
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. Header & Navigation Section ── */}
-      <header className="flex flex-col gap-4 pt-2">
-        <div>
-          <Link
-            href="/non-standard"
-            className="group inline-flex items-center justify-center size-9 rounded-xl bg-card border border-border/70 text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all shrink-0"
-            aria-label="Back to non-standard categories"
-          >
-            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-          </Link>
-        </div>
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border space-y-4">
+        <Link
+          href="/non-standard"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Non-standard DSA</span>
+        </Link>
 
-        <div className="space-y-1">
-          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground leading-tight">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
             {title}
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground font-normal">
+          <p className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
             {bucketName}
           </p>
         </div>
-      </header>
 
-      {/* ── 2. Category Focus & Overview Card ── */}
-      {description && (
-        <section className="p-6 sm:p-7 rounded-2xl bg-card/70 border border-border/70 backdrop-blur-md shadow-xs space-y-3">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
-              <Compass className="size-4" />
-            </span>
-            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-foreground">
-              Core Invariant & Problem Solving Strategy
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-normal pl-10.5">
+        {description && (
+          <p className="border-l-2 border-emerald-500/70 pl-4 py-0.5 text-sm text-muted-foreground max-w-[72ch] leading-relaxed">
             {description}
           </p>
-        </section>
-      )}
+        )}
+      </header>
 
-      {/* ── 3. Problems Section ── */}
-      <section className="space-y-4">
+      <section className="w-full">
         <ProblemTable kind="nonstandard" group={bucketName} groupLabel={title} />
       </section>
     </div>

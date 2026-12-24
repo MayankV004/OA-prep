@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { History, ExternalLink, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 export interface ContestHistoryRecord {
   _id?: string;
@@ -22,11 +21,11 @@ export interface ContestHistoryRecord {
   ratingDelta: number;
 }
 
-const PLATFORM_STYLES: Record<string, { label: string; bg: string; text: string; border: string }> = {
-  codeforces: { label: 'Codeforces', bg: 'bg-blue-500/10', text: 'text-blue-500', border: 'border-blue-500/25' },
-  leetcode: { label: 'LeetCode', bg: 'bg-amber-500/10', text: 'text-amber-500', border: 'border-amber-500/25' },
-  codechef: { label: 'CodeChef', bg: 'bg-orange-500/10', text: 'text-orange-500', border: 'border-orange-500/25' },
-  atcoder: { label: 'AtCoder', bg: 'bg-cyan-500/10', text: 'text-cyan-500', border: 'border-cyan-500/25' },
+const PLATFORM_META: Record<string, { label: string; dot: string }> = {
+  codeforces: { label: 'Codeforces', dot: 'bg-blue-500' },
+  leetcode: { label: 'LeetCode', dot: 'bg-amber-500' },
+  codechef: { label: 'CodeChef', dot: 'bg-orange-500' },
+  atcoder: { label: 'AtCoder', dot: 'bg-cyan-500' },
 };
 
 export function ContestHistoryTable({ contests }: { contests: ContestHistoryRecord[] }) {
@@ -39,140 +38,131 @@ export function ContestHistoryTable({ contests }: { contests: ContestHistoryReco
   const visibleContests = contests.slice(0, displayCount);
 
   return (
-    <Card className="border border-border/70 bg-card/70 backdrop-blur-md shadow-xs rounded-2xl overflow-hidden">
-      <CardHeader className="border-b border-border/50 bg-muted/20 px-6 py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary border border-primary/20">
-              <History className="size-4" />
-            </span>
-            <div>
-              <CardTitle className="text-base font-bold text-foreground">Past Contest Performance Log</CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                Historical record of participated contests, rank standings, and rating deltas.
-              </CardDescription>
-            </div>
-          </div>
-          <span className="text-[11px] font-mono text-muted-foreground px-2.5 py-1 rounded-lg bg-muted/60 border border-border/50 self-start sm:self-center">
-            {contests.length} Contests Logged
-          </span>
+    <section className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-border">
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-semibold text-foreground">Contest history</h2>
+          <p className="text-xs text-muted-foreground">
+            Recorded participations, rank standings, and rating changes.
+          </p>
         </div>
-      </CardHeader>
+        <span className="text-xs font-mono text-muted-foreground tabular-nums">
+          {contests.length} logged
+        </span>
+      </div>
 
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border/50 bg-muted/30 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="py-3 px-5">Date</th>
-                <th className="py-3 px-5">Platform</th>
-                <th className="py-3 px-5">Contest</th>
-                <th className="py-3 px-5">Rank</th>
-                <th className="py-3 px-5">Solved</th>
-                <th className="py-3 px-5">Rating</th>
-                <th className="py-3 px-5 text-right">Rating Change</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              {visibleContests.map((c, i) => {
-                const style = PLATFORM_STYLES[c.platform] || {
-                  label: c.platform,
-                  bg: 'bg-muted',
-                  text: 'text-foreground',
-                  border: 'border-border',
-                };
+      <div className="overflow-x-auto border-b border-border">
+        <table className="w-full text-left text-xs sm:text-sm">
+          <thead>
+            <tr className="border-b border-border text-[11px] font-mono text-muted-foreground">
+              <th className="py-3 pr-5 font-normal">Date</th>
+              <th className="py-3 pr-5 font-normal">Platform</th>
+              <th className="py-3 pr-5 font-normal">Contest</th>
+              <th className="py-3 pr-5 font-normal">Rank</th>
+              <th className="py-3 pr-5 font-normal">Solved</th>
+              <th className="py-3 pr-5 font-normal">Rating</th>
+              <th className="py-3 pl-4 font-normal text-right">Delta</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/50">
+            {visibleContests.map((c, i) => {
+              const meta = PLATFORM_META[c.platform] || {
+                label: c.platform,
+                dot: 'bg-muted-foreground',
+              };
 
-                let formattedDate = 'Recently';
-                try {
-                  const d = typeof c.contestDate === 'string' ? parseISO(c.contestDate) : c.contestDate;
-                  formattedDate = format(d, 'MMM d, yyyy');
-                } catch {
-                  formattedDate = String(c.contestDate);
-                }
+              let formattedDate = 'Recently';
+              try {
+                const d =
+                  typeof c.contestDate === 'string'
+                    ? parseISO(c.contestDate)
+                    : c.contestDate;
+                formattedDate = format(d, 'MMM d, yyyy');
+              } catch {
+                formattedDate = String(c.contestDate);
+              }
 
-                const isPositive = c.ratingDelta > 0;
-                const isNegative = c.ratingDelta < 0;
+              const isPositive = c.ratingDelta > 0;
+              const isNegative = c.ratingDelta < 0;
 
-                return (
-                  <tr key={c._id || `${c.platform}-${c.contestId}-${i}`} className="hover:bg-muted/20 transition-colors">
-                    <td className="py-3.5 px-5 font-mono text-muted-foreground whitespace-nowrap">
-                      {formattedDate}
-                    </td>
+              return (
+                <tr
+                  key={c._id || `${c.platform}-${c.contestId}-${i}`}
+                  className="hover:bg-surface-sunken/30 transition-colors"
+                >
+                  <td className="py-3.5 pr-5 font-mono text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                    {formattedDate}
+                  </td>
 
-                    <td className="py-3.5 px-5 whitespace-nowrap">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold font-mono border ${style.bg} ${style.text} ${style.border}`}>
-                        {style.label}
+                  <td className="py-3.5 pr-5 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-2 text-xs font-mono text-foreground/90">
+                      <span className={cn('size-1.5 rounded-full', meta.dot)} />
+                      <span>{meta.label}</span>
+                    </span>
+                  </td>
+
+                  <td className="py-3.5 pr-5 font-medium text-foreground max-w-sm">
+                    <a
+                      href={c.contestUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center gap-1 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                    >
+                      <span className="line-clamp-1">{c.contestName}</span>
+                      <ArrowUpRight className="size-3.5 text-muted-foreground/60 group-hover:text-emerald-500 shrink-0" />
+                    </a>
+                  </td>
+
+                  <td className="py-3.5 pr-5 font-mono text-xs text-foreground whitespace-nowrap tabular-nums">
+                    #{c.rank.toLocaleString()}
+                    {c.totalParticipants ? (
+                      <span className="text-muted-foreground">
+                        {' '}
+                        / {c.totalParticipants.toLocaleString()}
                       </span>
-                    </td>
+                    ) : null}
+                  </td>
 
-                    <td className="py-3.5 px-5 font-medium text-foreground max-w-sm">
-                      <a
-                        href={c.contestUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-primary hover:underline inline-flex items-center gap-1.5 line-clamp-1 transition-colors cursor-pointer"
-                      >
-                        <span>{c.contestName}</span>
-                        <ExternalLink className="size-3 text-muted-foreground/70 shrink-0" />
-                      </a>
-                    </td>
+                  <td className="py-3.5 pr-5 font-mono text-xs whitespace-nowrap tabular-nums text-muted-foreground">
+                    {c.problemsSolved !== undefined
+                      ? `${c.problemsSolved}/${c.totalProblems || 4}`
+                      : '—'}
+                  </td>
 
-                    <td className="py-3.5 px-5 font-mono font-semibold text-foreground whitespace-nowrap">
-                      #{c.rank.toLocaleString()}
-                      {c.totalParticipants ? (
-                        <span className="text-muted-foreground text-[10px] font-normal"> / {c.totalParticipants.toLocaleString()}</span>
-                      ) : null}
-                    </td>
+                  <td className="py-3.5 pr-5 font-mono text-xs font-semibold text-foreground whitespace-nowrap tabular-nums">
+                    {c.newRating > 0 ? c.newRating : '—'}
+                  </td>
 
-                    <td className="py-3.5 px-5 font-mono whitespace-nowrap">
-                      {c.problemsSolved !== undefined ? (
-                        <span className="text-foreground font-medium">
-                          {c.problemsSolved} / {c.totalProblems || 4}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </td>
+                  <td
+                    className={cn(
+                      'py-3.5 pl-4 font-mono text-xs font-semibold text-right whitespace-nowrap tabular-nums',
+                      isPositive
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : isNegative
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-muted-foreground'
+                    )}
+                  >
+                    {isPositive ? `+${c.ratingDelta}` : c.ratingDelta}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                    <td className="py-3.5 px-5 font-mono font-bold text-foreground whitespace-nowrap">
-                      {c.newRating > 0 ? c.newRating : '-'}
-                    </td>
-
-                    <td className="py-3.5 px-5 font-mono text-right whitespace-nowrap">
-                      {isPositive ? (
-                        <span className="inline-flex items-center text-emerald-500 font-bold">
-                          <ArrowUpRight className="size-3.5 mr-0.5" />+{c.ratingDelta}
-                        </span>
-                      ) : isNegative ? (
-                        <span className="inline-flex items-center text-rose-500 font-bold">
-                          <ArrowDownRight className="size-3.5 mr-0.5" />{c.ratingDelta}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center text-muted-foreground">
-                          <Minus className="size-3.5 mr-0.5" />0
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {contests.length > displayCount && (
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setDisplayCount((prev) => prev + 15)}
+            className="text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          >
+            Show {Math.min(15, contests.length - displayCount)} more ({contests.length - displayCount} remaining)
+          </button>
         </div>
-
-        {contests.length > displayCount && (
-          <div className="p-3.5 text-center border-t border-border/40 bg-muted/20">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDisplayCount((prev) => prev + 15)}
-              className="text-xs font-semibold text-primary hover:text-primary-hover hover:bg-primary/10 rounded-xl cursor-pointer"
-            >
-              Show More Contests ({contests.length - displayCount} remaining)
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </section>
   );
 }

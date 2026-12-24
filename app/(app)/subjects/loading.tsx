@@ -1,31 +1,25 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** Mirrors the Core Subjects index: page heading + 1/2/3-column card grid. */
+/** Mirrors the full-width Core Subjects hairline ledger while loading. */
 export default function SubjectsLoading() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading subjects">
-      {/* PageHeading: overline, title, description */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-2">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-8 w-52 max-w-full" />
-          <Skeleton className="h-3 w-72 max-w-full" />
+    <div className="w-full pb-20 space-y-8" aria-busy="true" aria-label="Loading subjects">
+      <header className="pt-2 pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-3">
+          <Skeleton className="h-3.5 w-32 rounded" />
+          <Skeleton className="h-11 w-72 max-w-full rounded-lg" />
+          <Skeleton className="h-4 w-full max-w-lg rounded" />
         </div>
-        <Skeleton className="h-3 w-20 shrink-0" />
-      </div>
+        <Skeleton className="h-9 w-full lg:w-72 rounded-md" />
+      </header>
 
-      {/* Subject card grid */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-e2"
-          >
-            <Skeleton className="size-9 shrink-0 rounded-lg" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-3.5 w-32 max-w-full" />
-              <Skeleton className="h-2.5 w-20" />
-            </div>
+          <div key={i} className="p-5 rounded-xl border border-border bg-card space-y-4">
+            <Skeleton className="h-3.5 w-16 rounded" />
+            <Skeleton className="h-6 w-3/4 rounded" />
+            <Skeleton className="h-4 w-full rounded" />
+            <Skeleton className="h-4 w-2/3 rounded" />
           </div>
         ))}
       </div>

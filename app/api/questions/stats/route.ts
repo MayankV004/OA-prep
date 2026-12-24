@@ -9,8 +9,8 @@ export async function GET(req: NextRequest) {
     await dbConnect();
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
-    // 1. Fetch all subject groups
-    const subjectGroups = await Group.find({ kind: 'subject' }).sort({ order: 1 }).lean();
+    // 1. Fetch dedicated interview flashcard topics (kept separate from /subjects)
+    const subjectGroups = await Group.find({ kind: 'interview' }).sort({ order: 1 }).lean();
 
     // 2. Count accessible questions per subject (isSystem: true OR userId)
     const questionCounts = await Question.aggregate([

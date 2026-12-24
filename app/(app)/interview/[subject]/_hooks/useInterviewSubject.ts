@@ -72,7 +72,7 @@ export function useInterviewSubject(slug: string) {
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const [addForm, dispatchAddForm] = useReducer(addFormReducer, INITIAL_ADD_FORM);
 
-  const { data: groups = [] } = useQuery(groupQueries.byKind<SubjectGroup[]>('subject'));
+  const { data: groups = [] } = useQuery(groupQueries.byKind<SubjectGroup[]>('interview'));
   const group = groups.find((g) => g.slug === slug);
 
   const { data: questions = [], isLoading } = useQuery(

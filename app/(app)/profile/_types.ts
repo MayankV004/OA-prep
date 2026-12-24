@@ -46,7 +46,6 @@ export interface ProfileStats {
 export interface ProfileData {
   user: ProfileUser;
   stats: ProfileStats;
-  heatmap: Array<{ date: string; count: number }>;
   recentActivity: ActivityItem[];
 }
 

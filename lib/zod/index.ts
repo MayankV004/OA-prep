@@ -12,9 +12,9 @@ export const taxonomyUpdateSchema = taxonomyWriteSchema.partial().extend({
   archived: z.boolean().optional(),
 });
 
-// --- Groups (Subjects / Advanced) ---
+// --- Groups (Subjects / Advanced / Interview Flashcards) ---
 export const groupWriteSchema = z.object({
-  kind: z.enum(['subject', 'advanced']),
+  kind: z.enum(['subject', 'advanced', 'interview']),
   name: z.string().min(1),
   slug: z.string().optional(),
   body: z.string().optional(),

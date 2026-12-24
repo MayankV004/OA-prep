@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { authClient } from '@/lib/auth-client';
-import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 
+import { authClient } from '@/lib/auth-client';
 import { cheatsheetQueries } from '@/lib/queries/cheatsheets';
 import { CheatsheetFilterBar } from '@/components/cheatsheets/CheatsheetFilterBar';
 import { CheatsheetGrid } from '@/components/cheatsheets/CheatsheetGrid';
@@ -25,21 +24,22 @@ export default function CheatsheetsPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Centralized TanStack Query v5 queryOptions
   const { data: cheatsheets = [], isLoading } = useQuery(cheatsheetQueries.all());
 
-  const allTags = useMemo(() => {
-    return Array.from(new Set(cheatsheets.flatMap((c) => c.tags ?? [])));
-  }, [cheatsheets]);
+  const allTags = useMemo(
+    () => Array.from(new Set(cheatsheets.flatMap((c) => c.tags ?? []))),
+    [cheatsheets]
+  );
 
   const filtered = useMemo(() => {
+    const q = debouncedSearch.toLowerCase();
     return cheatsheets.filter((c) => {
       const matchesTag = !tagFilter || c.tags?.includes(tagFilter);
       const matchesSearch =
-        !debouncedSearch ||
-        c.title.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        c.slug.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        c.tags?.some((t) => t.toLowerCase().includes(debouncedSearch.toLowerCase()));
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        c.tags?.some((t) => t.toLowerCase().includes(q));
       return matchesTag && matchesSearch;
     });
   }, [cheatsheets, tagFilter, debouncedSearch]);
@@ -50,37 +50,33 @@ export default function CheatsheetsPage() {
   };
 
   return (
-    <div className="space-y-8 pb-16 w-full">
-      {/* ── 1. Page Header (Modern Cockpit Header) ── */}
-      <div className="pt-2 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-3">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-foreground leading-[1.08]">
-              Engineering{' '}
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-400 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-200 bg-clip-text text-transparent">
-                Cheat Sheets
-              </span>
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed font-normal">
-              High-yield syntax reference, operational time complexities, formulas, method signatures, and essential templates for technical interviews.
-            </p>
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-2 pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground tabular-nums">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
+            <span>{cheatsheets.length > 0 ? `${cheatsheets.length} reference sheets` : 'Quick reference'}</span>
           </div>
-
-          <div className="flex items-center gap-3 shrink-0 self-start sm:self-center">
-            {isAdmin && (
-              <Button
-                onClick={() => setIsOpen(true)}
-                className="px-4 py-2 rounded-full text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover active:scale-95 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="size-3.5" />
-                <span>New Sheet</span>
-              </Button>
-            )}
-          </div>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+            Cheat sheets.
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-[60ch] leading-relaxed">
+            High-yield syntax references, time complexities, formulas, and interview-ready templates.
+          </p>
         </div>
-      </div>
 
-      {/* ── 2. Search & Tag Filter Bar ── */}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-emerald-500 text-black text-xs font-semibold hover:bg-emerald-400 transition-colors shrink-0 self-start lg:self-end cursor-pointer"
+          >
+            <Plus className="size-3.5" />
+            <span>New sheet</span>
+          </button>
+        )}
+      </header>
+
       <CheatsheetFilterBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -91,7 +87,6 @@ export default function CheatsheetsPage() {
         filteredCount={filtered.length}
       />
 
-      {/* ── 3. Cheatsheet Card Grid ── */}
       <CheatsheetGrid
         cheatsheets={filtered}
         isLoading={isLoading}
@@ -102,10 +97,7 @@ export default function CheatsheetsPage() {
         onResetFilters={handleResetFilters}
       />
 
-      {/* ── 4. Create Sheet Dialog (Admin Only) ── */}
-      {isAdmin && (
-        <CreateCheatsheetDialog open={isOpen} onOpenChange={setIsOpen} />
-      )}
+      {isAdmin && <CreateCheatsheetDialog open={isOpen} onOpenChange={setIsOpen} />}
     </div>
   );
 }

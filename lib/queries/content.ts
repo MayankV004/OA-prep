@@ -3,7 +3,7 @@ import { groupsApi, questionsApi, searchApi, topicsApi } from '@/lib/api/content
 import { queryKeys, STALE_TIMES } from '@/lib/query-keys';
 
 export const groupQueries = {
-  byKind: <T = unknown[]>(kind: 'subject' | 'advanced') =>
+  byKind: <T = unknown[]>(kind: 'subject' | 'advanced' | 'interview') =>
     queryOptions({
       queryKey: queryKeys.groups.byKind(kind),
       queryFn: () => groupsApi.listByKind<T>(kind),
