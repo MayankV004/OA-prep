@@ -111,12 +111,14 @@ export const queryKeys = {
 
   // ── Admin ─────────────────────────────────────────────────────────────────
   admin: {
+    overview: () => ['admin', 'overview'] as const,
+    settings: () => ['admin', 'settings'] as const,
     users: (search?: string) =>
       search !== undefined ? (['admin', 'users', search] as const) : (['admin', 'users'] as const),
     userDetail: (id: string) => ['admin', 'users', id] as const,
     invites: (status?: string) =>
       status !== undefined ? (['admin', 'invites', status] as const) : (['admin', 'invites'] as const),
-    activity: (filters?: { kind?: string; from?: string; to?: string }) =>
+    activity: (filters?: { kind?: string; from?: string; to?: string; q?: string }) =>
       filters !== undefined ? (['admin', 'activity', filters] as const) : (['admin', 'activity'] as const),
     metrics: () => ['admin', 'metrics'] as const,
     billing: (plan?: string) =>

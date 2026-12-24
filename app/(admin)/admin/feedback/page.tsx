@@ -3,22 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import {
-  Bug,
-  MessageSquare,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  Filter,
-  Search,
-  RefreshCw,
-} from 'lucide-react';
-
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { PageHeading, Text, Metric } from '@/components/ui/typography';
+import { ExternalLink, MessageSquare, RefreshCw } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
 import {
   Dialog,
@@ -27,38 +12,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
+import { DataTable, type Column } from '@/components/admin/DataTable';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
-import { Label } from '@/components/ui/label';
-import { FeedbackItemDTO as FeedbackItem } from '@/types/feedback';
-
-function SummaryCard({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: number;
-  sub?: string;
-}) {
-  return (
-    <Card size="sm">
-      <CardContent className="space-y-0.5">
-        <Text size="micro" tone="muted" weight="medium" className="uppercase tracking-[0.08em]">
-          {label}
-        </Text>
-        <Metric className="text-xl sm:text-2xl">{value}</Metric>
-        {sub ? (
-          <Text size="micro" tone="muted">
-            {sub}
-          </Text>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
+import { cn } from '@/lib/utils';
+import type { FeedbackItemDTO as FeedbackItem } from '@/types/feedback';
 
 export default function AdminFeedbackPage() {
   const queryClient = useQueryClient();
@@ -71,7 +30,7 @@ export default function AdminFeedbackPage() {
   const [adminNotes, setAdminNotes] = useState('');
   const [updateStatus, setUpdateStatus] = useState<string>('resolved');
 
-  const { data, isLoading, refetch, isRefetching } = useQuery(
+  const { data, isLoading, error, refetch, isRefetching } = useQuery(
     adminQueries.feedback<{
       items: FeedbackItem[];
       stats: {
@@ -94,25 +53,31 @@ export default function AdminFeedbackPage() {
       adminNotes?: string;
     }) => adminApi.updateFeedback(id, { status, adminNotes }),
     onSuccess: () => {
-      toast.add('Feedback updated!', { type: 'success' });
+      toast.add('Report updated', { type: 'success' });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.feedback() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
       setSelectedItem(null);
     },
     onError: (err: Error) => {
-      toast.add('Update failed', {
-        description: err.message || 'Please try again',
-        type: 'error',
-      });
+      toast.add('Update failed', { description: err.message, type: 'error' });
+    },
+  });
+
+  const bulkMutation = useMutation({
+    mutationFn: (payload: { ids: string[]; status: string }) =>
+      adminApi.bulkUpdateFeedback<{ modifiedCount: number }>(payload),
+    onSuccess: (res) => {
+      toast.add(`Updated ${res.modifiedCount} reports`, { type: 'success' });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.feedback() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
+    },
+    onError: (err: Error) => {
+      toast.add('Bulk update failed', { description: err.message, type: 'error' });
     },
   });
 
   const items = data?.items || [];
-  const stats = data?.stats || {
-    total: 0,
-    pendingCount: 0,
-    bugCount: 0,
-    feedbackCount: 0,
-  };
+  const stats = data?.stats || { total: 0, pendingCount: 0, bugCount: 0, feedbackCount: 0 };
 
   const handleOpenDetail = (item: FeedbackItem) => {
     setSelectedItem(item);
@@ -120,236 +85,267 @@ export default function AdminFeedbackPage() {
     setUpdateStatus(item.status);
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return (
-          <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10 gap-1">
-            <Clock className="size-3" /> Pending
-          </Badge>
-        );
-      case 'in_review':
-        return (
-          <Badge variant="outline" className="border-blue-500/40 text-blue-500 bg-blue-500/10 gap-1">
-            <RefreshCw className="size-3" /> In Review
-          </Badge>
-        );
-      case 'resolved':
-        return (
-          <Badge variant="outline" className="border-emerald-500/40 text-emerald-500 bg-emerald-500/10 gap-1">
-            <CheckCircle2 className="size-3" /> Resolved
-          </Badge>
-        );
-      case 'dismissed':
-        return (
-          <Badge variant="outline" className="border-slate-500/40 text-slate-400 bg-slate-500/10 gap-1">
-            <XCircle className="size-3" /> Dismissed
-          </Badge>
-        );
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
-
-  const getSeverityBadge = (severity?: string) => {
-    if (!severity) return null;
-    switch (severity) {
-      case 'critical':
-        return <Badge variant="destructive">CRITICAL</Badge>;
-      case 'high':
-        return <Badge variant="outline" className="border-red-500/40 text-red-500 bg-red-500/10">High</Badge>;
-      case 'medium':
-        return <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10">Medium</Badge>;
-      case 'low':
-        return <Badge variant="outline" className="border-slate-500/40 text-slate-400">Low</Badge>;
-      default:
-        return null;
-    }
-  };
+  const columns: Column<FeedbackItem>[] = [
+    {
+      id: 'title',
+      header: 'Report',
+      primary: true,
+      sortValue: (row) => row.title,
+      cell: (row) => (
+        <button
+          type="button"
+          onClick={() => handleOpenDetail(row)}
+          className="text-left min-w-0 block max-w-md group cursor-pointer"
+        >
+          <span className="text-xs font-semibold text-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors block truncate">
+            {row.title}
+          </span>
+          <span className="text-[11px] text-muted-foreground block truncate">
+            {row.name ? `${row.name} · ` : ''}
+            {row.email}
+          </span>
+        </button>
+      ),
+    },
+    {
+      id: 'type',
+      header: 'Type',
+      sortValue: (row) => row.type,
+      cell: (row) => (
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.type === 'bug' ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'
+          )}
+        >
+          {row.type}
+        </span>
+      ),
+    },
+    {
+      id: 'severity',
+      header: 'Severity',
+      hideBelow: 'md',
+      sortValue: (row) => row.severity ?? '',
+      cell: (row) =>
+        row.severity ? (
+          <span
+            className={cn(
+              'text-[10px] font-mono uppercase font-semibold',
+              row.severity === 'critical' || row.severity === 'high'
+                ? 'text-rose-500'
+                : row.severity === 'medium'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-muted-foreground'
+            )}
+          >
+            {row.severity}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      sortValue: (row) => row.status,
+      cell: (row) => (
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.status === 'resolved'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : row.status === 'pending'
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-muted-foreground'
+          )}
+        >
+          {row.status.replace('_', ' ')}
+        </span>
+      ),
+    },
+    {
+      id: 'createdAt',
+      header: 'Submitted',
+      hideBelow: 'lg',
+      sortValue: (row) => row.createdAt,
+      cell: (row) => (
+        <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+          {formatDistanceToNow(parseISO(row.createdAt), { addSuffix: true })}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <div className="animate-in-fade space-y-6">
-      <PageHeading
-        overline="Admin"
-        title="Feedback & Bug Reports"
-        description="Review and respond to user bug reports, feature suggestions, and general feedback."
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isRefetching}
-            className="gap-2"
-          >
-            <RefreshCw className={`size-4 ${isRefetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+    <div className="w-full pb-20 space-y-6">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Feedback &amp; Bug Reports
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Triage user bug reports and product suggestions with bulk resolution actions.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isRefetching}
+          className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+        >
+          <RefreshCw className={cn('size-3.5', isRefetching && 'animate-spin')} />
+          <span>Refresh</span>
+        </button>
+      </header>
+
+      {/* Hairline KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        {[
+          { label: 'Total Reports', value: stats.total },
+          { label: 'Pending Action', value: stats.pendingCount, warn: stats.pendingCount > 0 },
+          { label: 'Bugs Reported', value: stats.bugCount },
+          { label: 'Feedback', value: stats.feedbackCount },
+        ].map((kpi) => (
+          <div key={kpi.label} className="bg-card p-5 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              {kpi.label}
+            </span>
+            <span
+              className={cn(
+                'font-mono text-2xl font-bold tabular-nums',
+                kpi.warn ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+              )}
+            >
+              {kpi.value}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      <DataTable
+        data={items}
+        columns={columns}
+        getRowId={(row) => row._id}
+        loading={isLoading}
+        error={error}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search title, description, or email…"
+        exportFilename="admin-feedback"
+        emptyTitle="No reports found"
+        emptyDescription="No bug reports or feedback match the selected filters."
+        emptyIcon={MessageSquare}
+        bulkActions={(selectedIds, clear) => (
+          <>
+            <button
+              type="button"
+              disabled={bulkMutation.isPending}
+              onClick={() =>
+                bulkMutation.mutate(
+                  { ids: selectedIds, status: 'resolved' },
+                  { onSuccess: clear }
+                )
+              }
+              className="h-7 px-3 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              Mark Resolved
+            </button>
+            <button
+              type="button"
+              disabled={bulkMutation.isPending}
+              onClick={() =>
+                bulkMutation.mutate(
+                  { ids: selectedIds, status: 'dismissed' },
+                  { onSuccess: clear }
+                )
+              }
+              className="h-7 px-3 rounded border border-border bg-card hover:bg-surface-sunken text-foreground text-xs font-medium cursor-pointer disabled:opacity-50"
+            >
+              Dismiss
+            </button>
+          </>
+        )}
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-md border border-border overflow-hidden text-xs font-mono">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'bug', label: 'Bugs' },
+                  { id: 'feedback', label: 'Feedback' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTypeFilter(t.id)}
+                  className={cn(
+                    'px-2.5 py-1.5 transition-colors cursor-pointer',
+                    typeFilter === t.id
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 px-3 rounded-md border border-border bg-surface-sunken/40 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70 cursor-pointer"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in_review">In Review</option>
+              <option value="resolved">Resolved</option>
+              <option value="dismissed">Dismissed</option>
+            </select>
+          </div>
         }
+        rowActions={(row) => (
+          <button
+            type="button"
+            onClick={() => handleOpenDetail(row)}
+            className="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+          >
+            Triage
+          </button>
+        )}
+        pageSize={15}
       />
 
-      {/* Summary Metrics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label="Total Reports" value={stats.total} sub="all-time submissions" />
-        <SummaryCard label="Pending Action" value={stats.pendingCount} sub="requires review" />
-        <SummaryCard label="Bugs Reported" value={stats.bugCount} sub="technical issues" />
-        <SummaryCard label="Feedback" value={stats.feedbackCount} sub="suggestions & ideas" />
-      </div>
-
-      {/* Controls & Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-xl bg-card border border-border/60">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search by title, description, or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 rounded-lg bg-background border border-input text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/20"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg border border-border/50 text-xs">
-            <Filter className="size-3.5 text-muted-foreground ml-1.5" />
-            <button
-              onClick={() => setTypeFilter('all')}
-              className={`px-2.5 py-1 rounded-md transition-colors ${typeFilter === 'all' ? 'bg-background font-semibold text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              All Types
-            </button>
-            <button
-              onClick={() => setTypeFilter('bug')}
-              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 ${typeFilter === 'bug' ? 'bg-background font-semibold text-rose-600 dark:text-rose-400 shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Bug className="size-3" /> Bugs
-            </button>
-            <button
-              onClick={() => setTypeFilter('feedback')}
-              className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 ${typeFilter === 'feedback' ? 'bg-background font-semibold text-blue-600 dark:text-blue-400 shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <MessageSquare className="size-3" /> Feedback
-            </button>
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg bg-background border border-input text-xs font-medium text-foreground focus:outline-none"
-          >
-            <option value="all">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="in_review">In Review</option>
-            <option value="resolved">Resolved</option>
-            <option value="dismissed">Dismissed</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Reports List */}
-      {isLoading ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">Loading submissions...</div>
-      ) : items.length === 0 ? (
-        <div className="py-12 text-center space-y-2 rounded-2xl border border-dashed border-border/80 p-8">
-          <MessageSquare className="size-8 text-muted-foreground mx-auto" />
-          <h3 className="text-base font-semibold text-foreground">No reports found</h3>
-          <p className="text-xs text-muted-foreground">No bug reports or feedback match the selected filters.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => {
-            const isBug = item.type === 'bug';
-            return (
-              <div
-                key={item._id}
-                onClick={() => handleOpenDetail(item)}
-                className="p-4 rounded-xl border border-border/60 bg-card hover:border-rose-500/40 transition-all cursor-pointer space-y-2 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {isBug ? (
-                      <Badge variant="outline" className="border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10 gap-1 text-2xs">
-                        <Bug className="size-3" /> BUG
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-blue-500/40 text-blue-600 dark:text-blue-400 bg-blue-500/10 gap-1 text-2xs">
-                        <MessageSquare className="size-3" /> FEEDBACK
-                      </Badge>
-                    )}
-
-                    {getSeverityBadge(item.severity)}
-                    {getStatusBadge(item.status)}
-
-                    {item.category && (
-                      <span className="text-2xs text-muted-foreground uppercase tracking-wider font-mono">
-                        [{item.category}]
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(parseISO(item.createdAt), { addSuffix: true })}
-                  </span>
-                </div>
-
-                <h4 className="text-base font-display font-semibold text-foreground leading-snug">
-                  {item.title}
-                </h4>
-
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {item.description}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40 text-2xs text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground">
-                      {item.name ? `${item.name} (${item.email})` : item.email}
-                    </span>
-                  </div>
-
-                  {item.pageUrl && (
-                    <span className="truncate max-w-xs text-rose-500 dark:text-rose-400 hover:underline">
-                      {item.pageUrl}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Detail & Action Modal */}
+      {/* Detail & Triage Dialog */}
       {selectedItem && (
         <Dialog open={Boolean(selectedItem)} onOpenChange={(open) => !open && setSelectedItem(null)}>
-          <DialogContent className="sm:max-w-xl border-border/60 bg-background p-6 rounded-2xl">
-            <DialogHeader className="space-y-2 text-left">
-              <div className="flex items-center gap-2">
-                {selectedItem.type === 'bug' ? (
-                  <Badge variant="outline" className="border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/10 gap-1">
-                    <Bug className="size-3.5" /> BUG REPORT
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="border-blue-500/40 text-blue-600 dark:text-blue-400 bg-blue-500/10 gap-1">
-                    <MessageSquare className="size-3.5" /> FEEDBACK
-                  </Badge>
+          <DialogContent className="sm:max-w-xl p-0 gap-0 overflow-hidden">
+            <DialogHeader className="px-6 py-4 border-b border-border space-y-1.5 text-left">
+              <div className="flex items-center gap-3 text-[10px] font-mono uppercase tracking-[0.14em]">
+                <span className={selectedItem.type === 'bug' ? 'text-rose-500 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>
+                  {selectedItem.type}
+                </span>
+                {selectedItem.severity && (
+                  <span className="text-muted-foreground">{selectedItem.severity}</span>
                 )}
-                {getSeverityBadge(selectedItem.severity)}
-                {getStatusBadge(selectedItem.status)}
+                {selectedItem.category && (
+                  <span className="text-muted-foreground">{selectedItem.category}</span>
+                )}
               </div>
-
-              <DialogTitle className="text-xl font-display font-bold text-foreground">
+              <DialogTitle className="font-display text-base font-bold text-foreground">
                 {selectedItem.title}
               </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Submitted by {selectedItem.name || 'User'} ({selectedItem.email}) on{' '}
+              <DialogDescription className="text-xs font-mono text-muted-foreground">
+                {selectedItem.name || 'User'} ({selectedItem.email}) ·{' '}
                 {new Date(selectedItem.createdAt).toLocaleString()}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-2 text-xs sm:text-sm">
-              {/* Detailed Description */}
-              <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-1">
-                <span className="text-2xs font-semibold text-muted-foreground uppercase tracking-wider block">
+            <div className="p-6 space-y-4 text-xs">
+              <div className="p-4 rounded-md border border-border bg-surface-sunken/30 space-y-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block">
                   Description
                 </span>
                 <p className="text-foreground whitespace-pre-wrap leading-relaxed">
@@ -357,89 +353,72 @@ export default function AdminFeedbackPage() {
                 </p>
               </div>
 
-              {/* Context Metadata */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                {selectedItem.pageUrl && (
-                  <div className="p-2.5 rounded-lg bg-card border border-border/50">
-                    <span className="text-2xs text-muted-foreground block">Page URL</span>
-                    <a
-                      href={selectedItem.pageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-rose-500 hover:underline flex items-center gap-1 font-mono text-2xs truncate"
-                    >
-                      {selectedItem.pageUrl} <ExternalLink className="size-3 shrink-0" />
-                    </a>
-                  </div>
-                )}
-
-                {selectedItem.category && (
-                  <div className="p-2.5 rounded-lg bg-card border border-border/50">
-                    <span className="text-2xs text-muted-foreground block">Category</span>
-                    <span className="font-semibold text-foreground uppercase">{selectedItem.category}</span>
-                  </div>
-                )}
-              </div>
-
-              {selectedItem.userAgent && (
-                <div className="p-2.5 rounded-lg bg-card border border-border/50 text-2xs text-muted-foreground font-mono truncate">
-                  User-Agent: {selectedItem.userAgent}
-                </div>
+              {selectedItem.pageUrl && (
+                <a
+                  href={selectedItem.pageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline truncate max-w-full"
+                >
+                  <span className="truncate">{selectedItem.pageUrl}</span>
+                  <ExternalLink className="size-3 shrink-0" />
+                </a>
               )}
 
-              {/* Admin Actions */}
-              <div className="pt-3 border-t border-border/60 space-y-3">
-                <h4 className="text-sm font-semibold text-foreground">Update Report Status</h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">Status</Label>
-                    <select
-                      value={updateStatus}
-                      onChange={(e) => setUpdateStatus(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg bg-background border border-input text-xs font-medium text-foreground focus:outline-none"
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="in_review">In Review</option>
-                      <option value="resolved">Resolved</option>
-                      <option value="dismissed">Dismissed</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="text-xs">Admin Resolution Notes</Label>
-                    <Textarea
-                      rows={3}
-                      placeholder="Add notes about actions taken or bug fix commit hashes..."
-                      value={adminNotes}
-                      onChange={(e) => setAdminNotes(e.target.value)}
-                    />
-                  </div>
+              <div className="pt-4 border-t border-border space-y-3">
+                <div className="space-y-1.5 max-w-xs">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground block">
+                    Status
+                  </label>
+                  <select
+                    value={updateStatus}
+                    onChange={(e) => setUpdateStatus(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-border bg-surface-sunken/40 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="in_review">In Review</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="dismissed">Dismissed</option>
+                  </select>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedItem(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    size="sm"
-                    loading={updateMutation.isPending}
-                    onClick={() =>
-                      updateMutation.mutate({
-                        id: selectedItem._id,
-                        status: updateStatus,
-                        adminNotes,
-                      })
-                    }
-                  >
-                    Save Changes
-                  </Button>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground block">
+                    Resolution Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    placeholder="Add triage notes or fix commit hashes…"
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                    className="w-full p-3 rounded-md border border-border bg-surface-sunken/40 text-xs text-foreground placeholder:text-muted-foreground/65 focus:outline-none focus:border-emerald-500/70 resize-none"
+                  />
                 </div>
               </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-border bg-surface-sunken/25 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={updateMutation.isPending}
+                onClick={() =>
+                  updateMutation.mutate({
+                    id: selectedItem._id,
+                    status: updateStatus,
+                    adminNotes,
+                  })
+                }
+                className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </button>
             </div>
           </DialogContent>
         </Dialog>

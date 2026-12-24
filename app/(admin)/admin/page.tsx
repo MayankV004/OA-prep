@@ -1,16 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { adminQueries } from '@/lib/queries/admin';
-import {
-  format,
-  formatDistanceToNow,
-  parseISO,
-  startOfWeek,
-  subWeeks,
-} from 'date-fns';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -20,469 +12,652 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import {
-  Activity,
-  ArrowRight,
-  BookOpen,
-  Database,
-  FileText,
-  LayoutList,
-  Mail,
-  Shield,
-  UserCheck,
-  Users,
-  Timer,
-  CreditCard,
-  Percent,
-  Tags,
-} from 'lucide-react';
-
+import { ArrowUpRight, Mail, RefreshCw } from 'lucide-react';
+import { adminQueries } from '@/lib/queries/admin';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Heading, Metric, PageHeading, Text } from '@/components/ui/typography';
-import { DataTable, type Column } from '@/components/admin/DataTable';
 
-interface UserRow {
-  _id: string;
-  name: string;
-  email: string;
-  role: 'admin' | 'user';
-  disabled: boolean;
-  createdAt: string;
-  lastSeenAt?: string;
+interface AdminOverviewResponse {
+  users: {
+    total: number;
+    active: number;
+    disabled: number;
+    admins: number;
+    unverified: number;
+    newLast7d: number;
+    newLast30d: number;
+    signupSeries: Array<{ label: string; count: number }>;
+  };
+  billing: {
+    activeSubscribers: number;
+    proMonthly: number;
+    proAnnual: number;
+    oaPass: number;
+    canceling: number;
+    totalRevenueUsd: number;
+    totalRevenueInr: number;
+    mrrUsd: number;
+    mrrInr: number;
+    conversionPct: number;
+  };
+  attention: {
+    pendingFeedback: number;
+    highCriticalBugs: number;
+    flaggedSubmissions: number;
+    suspiciousSubmissions: number;
+    pendingInvites: number;
+    cancelingSubscriptions: number;
+    emptyPatternsCount: number;
+    assessmentsMissingHiddenTestsCount: number;
+  };
+  assessments: {
+    total: number;
+    totalSubmissions: number;
+    submissionsToday: number;
+    topAssessments: Array<{
+      id: string;
+      title: string;
+      company: string;
+      slug: string;
+      attempts: number;
+      passRate: number;
+      flaggedCount: number;
+    }>;
+  };
+  contentHealth: {
+    patternsCount: number;
+    emptyPatterns: Array<{ title: string; slug: string }>;
+    assessmentsCount: number;
+    assessmentsMissingHiddenTests: Array<{ id: string; title: string; slug: string; company: string }>;
+    ungroupedQuestions: number;
+    topicsCount: number;
+    cheatsheetsCount: number;
+    nonStandardCount: number;
+  };
+  system: {
+    database: { status: 'connected'; latencyMs: number };
+    piston: { status: 'online' | 'offline'; latencyMs: number };
+    redis: { configured: boolean; status: 'online' | 'standby' };
+  };
+  recentActivity: Array<{
+    _id: string;
+    kind: string;
+    entity?: { title?: string; type?: string };
+    createdAt: string;
+  }>;
+  recentWebhooks: Array<{
+    _id: string;
+    eventId: string;
+    provider: string;
+    eventType: string;
+    receivedAt: string;
+  }>;
 }
 
-/* ── Stat card ──────────────────────────────────────────────────────── */
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone,
-  href,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number | string;
-  sub?: string;
-  tone: 'accent' | 'success' | 'info' | 'warning';
-  href: string;
-}) {
-  const toneClass = {
-    accent: 'bg-accent text-accent-foreground',
-    success: 'bg-success-muted text-success',
-    info: 'bg-info-muted text-info',
-    warning: 'bg-warning-muted text-warning',
-  }[tone];
-
-  return (
-    <Link href={href} className="group block rounded-xl outline-none">
-      <Card interactive className="h-full">
-        <CardContent className="space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <span
-              aria-hidden
-              className={cn('grid size-9 place-items-center rounded-lg', toneClass)}
-            >
-              <Icon className="size-4" />
-            </span>
-            <ArrowRight
-              aria-hidden
-              className="size-4 text-text-muted opacity-0 transition-opacity group-hover:opacity-100"
-            />
-          </div>
-
-          <div className="space-y-0.5">
-            <Metric>{value}</Metric>
-            <Text size="caption" tone="secondary" weight="medium">
-              {label}
-            </Text>
-            {sub ? (
-              <Text size="micro" tone="muted" numeric>
-                {sub}
-              </Text>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
-  );
+function relativeTime(iso?: string): string {
+  if (!iso) return '—';
+  try {
+    return formatDistanceToNow(parseISO(iso), { addSuffix: true });
+  } catch {
+    return '—';
+  }
 }
-
-/* ── Chart tooltip ──────────────────────────────────────────────────── */
-
-function ChartTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: { value?: number }[];
-  label?: string;
-}) {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="rounded-lg bg-popover px-3 py-2 shadow-e3">
-      <Text size="micro" tone="muted">
-        Week of {label}
-      </Text>
-      <Text size="caption" tone="primary" weight="semibold" numeric>
-        {payload[0]?.value ?? 0} new
-      </Text>
-    </div>
-  );
-}
-
-/* ── Content quick links ────────────────────────────────────────────── */
-
-const CONTENT_LINKS = [
-  { icon: Timer, label: 'Company OAs', href: '/admin/content/assessments', desc: 'Manage OA simulations' },
-  { icon: CreditCard, label: 'Subscriptions', href: '/admin/billing', desc: 'Monitor paid subscribers' },
-  { icon: Tags, label: 'Pricing & Plans', href: '/admin/billing/pricing', desc: 'Configure plan rates' },
-  { icon: Percent, label: 'Promo Codes', href: '/admin/billing/promos', desc: 'Discount vouchers & campaigns' },
-  { icon: LayoutList, label: 'Patterns', href: '/admin/content/patterns', desc: 'Manage DSA patterns' },
-  { icon: Database, label: 'Problems', href: '/admin/content/problems', desc: 'User-tracked problems' },
-  { icon: BookOpen, label: 'Topics', href: '/admin/content/topics', desc: 'Core subject topics' },
-  { icon: FileText, label: 'Cheat Sheets', href: '/admin/content/cheatsheets', desc: 'Quick reference sheets' },
-];
-
-const SIGNUP_WEEKS = 8;
 
 export default function AdminDashboard() {
-  const [search, setSearch] = useState('');
+  const { data, isLoading, isRefetching, error, refetch } = useQuery({
+    ...adminQueries.overview<AdminOverviewResponse>(),
+    refetchInterval: 60000,
+  });
 
-  const { data, isLoading, error } = useQuery(
-    adminQueries.users<{ data: UserRow[] }>(search, 50)
-  );
-
-  const users = data?.data ?? [];
-  const totalUsers = users.length;
-  const adminCount = users.filter((u) => u.role === 'admin').length;
-  const activeCount = users.filter((u) => !u.disabled).length;
-
-  /**
-   * Signup trend is derived entirely from the `createdAt` values already on the
-   * loaded page of users — no extra request. It therefore describes the fetched
-   * page, not the whole platform.
-   * TODO: backend — an aggregate signups-per-week endpoint would make this exact.
-   */
-  const signupSeries = useMemo(() => {
-    const rows = data?.data ?? [];
-    const now = new Date();
-
-    const buckets = Array.from({ length: SIGNUP_WEEKS }, (_, i) => {
-      const start = startOfWeek(subWeeks(now, SIGNUP_WEEKS - 1 - i), {
-        weekStartsOn: 1,
-      });
-      return { key: start.getTime(), label: format(start, 'MMM d'), count: 0 };
-    });
-
-    for (const user of rows) {
-      if (!user.createdAt) continue;
-      const created = parseISO(user.createdAt);
-      if (Number.isNaN(created.getTime())) continue;
-
-      const key = startOfWeek(created, { weekStartsOn: 1 }).getTime();
-      const bucket = buckets.find((b) => b.key === key);
-      if (bucket) bucket.count += 1;
-    }
-
-    return buckets.map(({ label, count }) => ({ label, count }));
-  }, [data]);
-
-  const hasSignupData = signupSeries.some((point) => point.count > 0);
-
-  const columns: Column<UserRow>[] = [
-    {
-      id: 'user',
-      header: 'User',
-      primary: true,
-      sortValue: (row) => row.name,
-      cell: (row) => (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden
-            className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-2xs font-semibold text-accent-foreground"
-          >
-            {row.name?.[0]?.toUpperCase() ?? '?'}
-          </span>
-          <span className="min-w-0">
-            <Text
-              as="span"
-              size="caption"
-              tone="primary"
-              weight="medium"
-              className="block truncate"
-            >
-              {row.name}
-            </Text>
-            <Text as="span" size="micro" tone="muted" className="block truncate">
-              {row.email}
-            </Text>
-          </span>
+  if (isLoading) {
+    return (
+      <div className="w-full pb-20 space-y-8">
+        <div className="pt-2 pb-6 border-b border-border flex justify-between items-end gap-4">
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-56 rounded" />
+            <Skeleton className="h-4 w-80 rounded" />
+          </div>
+          <Skeleton className="h-9 w-36 rounded-md" />
         </div>
-      ),
+        <Skeleton className="h-28 w-full rounded-lg" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-8 space-y-6">
+            <Skeleton className="h-64 w-full rounded-lg" />
+            <Skeleton className="h-56 w-full rounded-lg" />
+          </div>
+          <div className="lg:col-span-4 space-y-6">
+            <Skeleton className="h-72 w-full rounded-lg" />
+            <Skeleton className="h-48 w-full rounded-lg" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="w-full border border-border rounded-lg bg-card p-12 text-center space-y-3">
+        <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-destructive block">
+          Telemetry Error
+        </span>
+        <h2 className="font-display text-xl font-bold text-foreground">
+          Failed to load admin overview
+        </h2>
+        <p className="text-xs font-mono text-muted-foreground">
+          {error instanceof Error ? error.message : 'Unable to aggregate platform metrics.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const attentionCount =
+    data.attention.flaggedSubmissions +
+    data.attention.pendingFeedback +
+    data.attention.cancelingSubscriptions +
+    data.attention.emptyPatternsCount +
+    data.attention.assessmentsMissingHiddenTestsCount;
+
+  const kpis = [
+    {
+      label: 'Total Users',
+      value: data.users.total.toLocaleString(),
+      meta: `+${data.users.newLast7d} (7d) · ${data.users.active} active`,
+      href: '/admin/users',
     },
     {
-      id: 'role',
-      header: 'Role',
-      sortValue: (row) => row.role,
-      cell: (row) =>
-        row.role === 'admin' ? (
-          <Badge variant="secondary" className="bg-accent text-accent-foreground">
-            <Shield aria-hidden />
-            Admin
-          </Badge>
-        ) : (
-          <Badge variant="secondary">User</Badge>
-        ),
+      label: 'Active Pro',
+      value: data.billing.activeSubscribers.toLocaleString(),
+      meta: `${data.billing.conversionPct}% conv · ${data.billing.proMonthly}M / ${data.billing.proAnnual}Y / ${data.billing.oaPass}OA`,
+      href: '/admin/billing',
     },
     {
-      id: 'status',
-      header: 'Status',
-      sortValue: (row) => (row.disabled ? 1 : 0),
-      cell: (row) =>
-        row.disabled ? (
-          <Badge variant="destructive">Disabled</Badge>
-        ) : (
-          <Badge variant="secondary" className="bg-success-muted text-success">
-            Active
-          </Badge>
-        ),
+      label: 'Estimated MRR',
+      value: data.billing.mrrUsd > 0 ? `$${data.billing.mrrUsd.toLocaleString()}` : `₹${data.billing.mrrInr.toLocaleString()}`,
+      meta: `Rev: $${data.billing.totalRevenueUsd.toLocaleString()} · ₹${data.billing.totalRevenueInr.toLocaleString()}`,
+      href: '/admin/billing',
     },
     {
-      id: 'createdAt',
-      header: 'Joined',
-      hideBelow: 'lg',
-      sortValue: (row) => row.createdAt ?? null,
-      cell: (row) => (
-        <Text size="caption" tone="muted" as="span" numeric>
-          {row.createdAt
-            ? formatDistanceToNow(parseISO(row.createdAt), { addSuffix: true })
-            : '—'}
-        </Text>
-      ),
+      label: 'OA Submissions',
+      value: data.assessments.totalSubmissions.toLocaleString(),
+      meta: `${data.assessments.submissionsToday} today · ${data.assessments.total} OAs`,
+      href: '/admin/content/assessments',
     },
     {
-      id: 'lastSeenAt',
-      header: 'Last seen',
-      hideBelow: 'lg',
-      sortValue: (row) => row.lastSeenAt ?? null,
-      cell: (row) => (
-        <Text size="caption" tone="muted" as="span" numeric>
-          {row.lastSeenAt
-            ? formatDistanceToNow(parseISO(row.lastSeenAt), { addSuffix: true })
-            : '—'}
-        </Text>
-      ),
+      label: 'Needs Attention',
+      value: attentionCount.toLocaleString(),
+      meta: `${data.attention.flaggedSubmissions} flagged · ${data.attention.pendingFeedback} feedback`,
+      href: data.attention.flaggedSubmissions > 0 ? '/admin/proctoring' : '/admin/feedback',
+      warn: attentionCount > 0,
     },
   ];
 
+  const attentionQueue = [
+    {
+      label: 'Flagged OA Sessions',
+      count: data.attention.flaggedSubmissions,
+      sub: `${data.attention.suspiciousSubmissions} suspicious`,
+      href: '/admin/proctoring',
+      tone: 'danger' as const,
+    },
+    {
+      label: 'High / Critical Bugs',
+      count: data.attention.highCriticalBugs,
+      sub: 'Pending triage',
+      href: '/admin/feedback',
+      tone: 'danger' as const,
+    },
+    {
+      label: 'Pending Feedback',
+      count: data.attention.pendingFeedback,
+      sub: 'Awaiting review',
+      href: '/admin/feedback',
+      tone: 'warn' as const,
+    },
+    {
+      label: 'Pending Invites',
+      count: data.attention.pendingInvites,
+      sub: 'Active unaccepted links',
+      href: '/admin/invites',
+      tone: 'neutral' as const,
+    },
+    {
+      label: 'Canceling Subscriptions',
+      count: data.attention.cancelingSubscriptions,
+      sub: 'End-of-period churn',
+      href: '/admin/billing',
+      tone: 'warn' as const,
+    },
+    {
+      label: 'Empty DSA Patterns',
+      count: data.attention.emptyPatternsCount,
+      sub: 'Zero problems attached',
+      href: '/admin/content/patterns',
+      tone: 'warn' as const,
+    },
+    {
+      label: 'OAs Missing Hidden Tests',
+      count: data.attention.assessmentsMissingHiddenTestsCount,
+      sub: 'Needs grading suites',
+      href: '/admin/content/assessments',
+      tone: 'warn' as const,
+    },
+  ];
+
+  const hasSignups = data.users.signupSeries.some((p) => p.count > 0);
+
   return (
-    <div className="animate-in-fade space-y-8">
-      <PageHeading
-        overline="Admin"
-        title="Dashboard"
-        description="Platform overview, content shortcuts and the most recent accounts."
-        actions={
-          <Button
-            size="lg"
-            className="h-11 sm:h-9"
-            render={<Link href="/admin/invites" />}
+    <div className="w-full pb-20 space-y-8">
+      {/* Header + Live Infra Strip */}
+      <header className="pt-1 pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              MongoDB {data.system.database.latencyMs}ms
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={cn(
+                  'size-1.5 rounded-full',
+                  data.system.piston.status === 'online' ? 'bg-emerald-500' : 'bg-rose-500'
+                )}
+              />
+              Piston {data.system.piston.status.toUpperCase()} ({data.system.piston.latencyMs}ms)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={cn(
+                  'size-1.5 rounded-full',
+                  data.system.redis.status === 'online' ? 'bg-emerald-500' : 'bg-amber-500'
+                )}
+              />
+              Redis {data.system.redis.status.toUpperCase()}
+            </span>
+          </div>
+
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.05] text-foreground">
+            Command <span className="text-emerald-600 dark:text-emerald-400">Overview</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Real-time platform aggregations, review queues, content health, and webhook telemetry.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="h-9 px-3 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Mail aria-hidden />
-            Invite user
-          </Button>
-        }
-      />
+            <RefreshCw className={cn('size-3.5', isRefetching && 'animate-spin')} />
+            <span>Refresh</span>
+          </button>
 
-      {/* ── Stats ─────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          icon={Users}
-          label="Total users"
-          value={totalUsers}
-          sub={`${activeCount} active`}
-          tone="info"
-          href="/admin/users"
-        />
-        <StatCard
-          icon={Shield}
-          label="Admins"
-          value={adminCount}
-          sub="with full access"
-          tone="accent"
-          href="/admin/users"
-        />
-        <StatCard
-          icon={UserCheck}
-          label="Active users"
-          value={activeCount}
-          sub={`${totalUsers - activeCount} disabled`}
-          tone="success"
-          href="/admin/users"
-        />
-        <StatCard
-          icon={Activity}
-          label="Activity log"
-          value="View"
-          sub="Recent platform events"
-          tone="warning"
-          href="/admin/activity"
-        />
-      </div>
+          <Link
+            href="/admin/system/runner"
+            className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Infra Console</span>
+            <ArrowUpRight className="size-3.5 text-muted-foreground" />
+          </Link>
 
-      {/* ── Signup trend ──────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>New accounts</CardTitle>
-          <Text size="caption" tone="muted">
-            Weekly signups across the {totalUsers} loaded accounts, last{' '}
-            {SIGNUP_WEEKS} weeks.
-          </Text>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="h-48 animate-shimmer rounded-lg bg-muted" aria-hidden />
-          ) : hasSignupData ? (
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={signupSeries}
-                  margin={{ top: 8, right: 4, bottom: 0, left: -20 }}
-                >
-                  <CartesianGrid
-                    vertical={false}
-                    stroke="var(--divider)"
-                    strokeDasharray="3 3"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    width={40}
-                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'var(--muted)' }}
-                    content={<ChartTooltip />}
-                  />
-                  <Bar
-                    dataKey="count"
-                    name="New accounts"
-                    fill="var(--chart-1)"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={40}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+          <Link
+            href="/admin/invites"
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Mail className="size-3.5" />
+            <span>Invite User</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* 5-Column Hairline KPI Ledger */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        {kpis.map((kpi) => (
+          <Link
+            key={kpi.label}
+            href={kpi.href}
+            className="group bg-card p-5 flex flex-col justify-between gap-2.5 hover:bg-surface-sunken/35 transition-colors"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                {kpi.label}
+              </span>
+              <ArrowUpRight className="size-3.5 text-muted-foreground/50 group-hover:text-emerald-500 transition-colors" />
             </div>
-          ) : (
-            <EmptyState
-              compact
-              icon={Activity}
-              title="No recent signups"
-              description="Nobody in the loaded set joined in the last eight weeks."
-            />
-          )}
-        </CardContent>
-      </Card>
+            <span
+              className={cn(
+                'font-mono text-2xl font-bold tabular-nums tracking-tight',
+                kpi.warn ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+              )}
+            >
+              {kpi.value}
+            </span>
+            <span className="text-[11px] font-mono text-muted-foreground leading-snug">
+              {kpi.meta}
+            </span>
+          </Link>
+        ))}
+      </section>
 
-      {/* ── Content quick links ───────────────────────────────────── */}
-      <section className="space-y-3">
-        <Heading level="overline">Content management</Heading>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {CONTENT_LINKS.map((item) => (
-            <Link key={item.href} href={item.href} className="group block rounded-xl outline-none">
-              <div className="lift flex min-h-11 items-center gap-3 rounded-xl bg-card p-4 shadow-e1">
-                <span
-                  aria-hidden
-                  className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-text-muted transition-colors group-hover:bg-accent group-hover:text-accent-foreground"
-                >
-                  <item.icon className="size-4" />
-                </span>
-
-                <span className="min-w-0">
-                  <Text as="span" size="caption" tone="primary" weight="medium" className="block">
-                    {item.label}
-                  </Text>
-                  <Text as="span" size="micro" tone="muted" className="block truncate">
-                    {item.desc}
-                  </Text>
-                </span>
-
-                <ArrowRight
-                  aria-hidden
-                  className="ml-auto size-4 shrink-0 text-text-muted opacity-0 transition-opacity group-hover:opacity-100"
-                />
+      {/* Main Split Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left (8 cols): Signup Chart + Top OAs + Recent Activity */}
+        <div className="lg:col-span-8 space-y-8 min-w-0">
+          {/* 8-Week Signup Velocity */}
+          <section className="border border-border rounded-lg bg-card p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-border">
+              <div>
+                <h2 className="font-display text-base font-bold tracking-tight text-foreground">
+                  New Accounts
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Exact weekly signups across all {data.users.total.toLocaleString()} accounts (last 8 weeks).
+                </p>
               </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+              <span className="text-xs font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                +{data.users.newLast30d} last 30d
+              </span>
+            </div>
 
-      {/* ── Recent users ──────────────────────────────────────────── */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <Heading level="section">All users</Heading>
-          <Text size="caption" tone="muted" numeric>
-            {totalUsers} loaded
-          </Text>
+            {hasSignups ? (
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={data.users.signupSeries}
+                    margin={{ top: 8, right: 4, bottom: 0, left: -24 }}
+                  >
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      width={40}
+                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload?.length) return null;
+                        return (
+                          <div className="rounded-md border border-border bg-card px-3 py-2 shadow-e3 font-mono text-xs">
+                            <div className="text-[10px] text-muted-foreground">Week of {label}</div>
+                            <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                              {payload[0]?.value ?? 0} signups
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={36} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="py-12 text-center text-xs font-mono text-muted-foreground">
+                No signups recorded in the last 8 weeks.
+              </p>
+            )}
+          </section>
+
+          {/* Top Company Assessments */}
+          <section className="border border-border rounded-lg bg-card overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold text-foreground">
+                Top Attempted Assessments
+              </h2>
+              <Link
+                href="/admin/content/assessments"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Manage OAs ↗
+              </Link>
+            </div>
+
+            {data.assessments.topAssessments.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {data.assessments.topAssessments.map((oa) => (
+                  <li key={oa.id}>
+                    <Link
+                      href={`/admin/content/assessments/${oa.id}`}
+                      className="px-5 py-3.5 grid grid-cols-12 items-center gap-3 hover:bg-surface-sunken/35 transition-colors"
+                    >
+                      <div className="col-span-6 sm:col-span-5 min-w-0">
+                        <span className="text-xs font-semibold text-foreground block truncate">
+                          {oa.title}
+                        </span>
+                        <span className="text-[10px] font-mono text-muted-foreground uppercase">
+                          {oa.company}
+                        </span>
+                      </div>
+                      <div className="col-span-3 hidden sm:block">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mb-1">
+                          <span>Pass rate</span>
+                          <span className="tabular-nums">{oa.passRate}%</span>
+                        </div>
+                        <div className="h-[3px] w-full rounded-full bg-surface-sunken overflow-hidden">
+                          <div
+                            style={{ width: `${oa.passRate}%` }}
+                            className="h-full bg-emerald-500 rounded-full"
+                          />
+                        </div>
+                      </div>
+                      <span className="col-span-3 sm:col-span-2 text-right font-mono text-xs tabular-nums text-foreground">
+                        {oa.attempts} runs
+                      </span>
+                      <span
+                        className={cn(
+                          'col-span-3 sm:col-span-2 text-right font-mono text-[11px] tabular-nums',
+                          oa.flaggedCount > 0 ? 'text-rose-500 font-semibold' : 'text-muted-foreground'
+                        )}
+                      >
+                        {oa.flaggedCount} flagged
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 py-10 text-center text-xs font-mono text-muted-foreground">
+                No completed OA submissions yet.
+              </p>
+            )}
+          </section>
+
+          {/* Recent Platform Activity */}
+          <section className="border border-border rounded-lg bg-card overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold text-foreground">
+                Recent Platform Activity
+              </h2>
+              <Link
+                href="/admin/activity"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Full log ↗
+              </Link>
+            </div>
+
+            {data.recentActivity.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {data.recentActivity.slice(0, 8).map((act) => (
+                  <li
+                    key={act._id}
+                    className="px-5 py-2.5 flex items-center justify-between gap-4 text-xs hover:bg-surface-sunken/30 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="text-foreground truncate">
+                        {act.entity?.title || act.kind}
+                      </span>
+                      <span className="hidden sm:inline text-[10px] font-mono text-muted-foreground shrink-0">
+                        {act.kind}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
+                      {relativeTime(act.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 py-8 text-center text-xs font-mono text-muted-foreground">
+                No activity events logged yet.
+              </p>
+            )}
+          </section>
         </div>
 
-        <DataTable
-          data={users}
-          columns={columns}
-          getRowId={(row) => row._id}
-          loading={isLoading}
-          error={error}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search users…"
-          emptyTitle="No users yet"
-          emptyDescription="Invite someone to get the platform started."
-          emptyIcon={Users}
-          emptyAction={
-            <Button render={<Link href="/admin/invites" />}>
-              <Mail aria-hidden />
-              Invite user
-            </Button>
-          }
-          actions={
-            <Button
-              variant="soft"
-              size="sm"
-              className="h-11 sm:h-7"
-              render={<Link href="/admin/users" />}
-            >
-              Manage users
-            </Button>
-          }
-          rowActions={(row) => (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-11 sm:h-7"
-              render={<Link href={`/admin/users/${row._id}`} />}
-            >
-              View
-            </Button>
-          )}
-          pageSize={10}
-        />
-      </section>
+        {/* Right Rail (4 cols): Needs Attention + Content Health + Webhooks */}
+        <aside className="lg:col-span-4 lg:border-l lg:border-border lg:pl-8 space-y-8 min-w-0">
+          {/* Needs Attention Queue */}
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground font-semibold">
+                Needs Attention
+              </h2>
+              <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                {attentionCount} open
+              </span>
+            </div>
+
+            <ul className="divide-y divide-border border-y border-border">
+              {attentionQueue.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="group py-3 flex items-center justify-between gap-3 hover:bg-surface-sunken/35 px-2 -mx-2 rounded transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-foreground block truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        {item.label}
+                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground block">
+                        {item.sub}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        'font-mono text-sm font-bold tabular-nums shrink-0',
+                        item.count > 0 && item.tone === 'danger'
+                          ? 'text-rose-500'
+                          : item.count > 0 && item.tone === 'warn'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-muted-foreground'
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Content Health Summary */}
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground font-semibold">
+                Content Inventory
+              </h2>
+              <Link
+                href="/admin/content"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Hub ↗
+              </Link>
+            </div>
+
+            <dl className="divide-y divide-border/70 border-y border-border/70 text-xs">
+              {[
+                { label: 'DSA Patterns', value: data.contentHealth.patternsCount, href: '/admin/content/patterns' },
+                { label: 'Company OAs', value: data.contentHealth.assessmentsCount, href: '/admin/content/assessments' },
+                { label: 'Non-Standard Problems', value: data.contentHealth.nonStandardCount, href: '/admin/content/non-standard' },
+                { label: 'Subject Topics', value: data.contentHealth.topicsCount, href: '/admin/content/topics' },
+                { label: 'Cheat Sheets', value: data.contentHealth.cheatsheetsCount, href: '/admin/content/cheatsheets' },
+                {
+                  label: 'Ungrouped Q&A Cards',
+                  value: data.contentHealth.ungroupedQuestions,
+                  href: '/admin/content/questions',
+                  warn: data.contentHealth.ungroupedQuestions > 0,
+                },
+              ].map((row) => (
+                <div key={row.label} className="py-2.5 flex items-center justify-between gap-2">
+                  <dt>
+                    <Link
+                      href={row.href}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {row.label}
+                    </Link>
+                  </dt>
+                  <dd
+                    className={cn(
+                      'font-mono font-semibold tabular-nums',
+                      row.warn ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                    )}
+                  >
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {/* Recent Payment Webhooks */}
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground font-semibold">
+                Payment Webhooks
+              </h2>
+              <Link
+                href="/admin/billing"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                Billing ↗
+              </Link>
+            </div>
+
+            {data.recentWebhooks.length > 0 ? (
+              <ul className="divide-y divide-border/70 border-y border-border/70">
+                {data.recentWebhooks.slice(0, 6).map((wh) => (
+                  <li key={wh._id} className="py-2.5 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono font-medium text-foreground truncate">
+                        {wh.eventType}
+                      </span>
+                      <span className="text-[10px] font-mono uppercase text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {wh.provider}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono text-muted-foreground block">
+                      {relativeTime(wh.receivedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-4 text-xs font-mono text-muted-foreground border-y border-dashed border-border">
+                No webhook deliveries recorded yet.
+              </p>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

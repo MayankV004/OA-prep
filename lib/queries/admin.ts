@@ -3,6 +3,18 @@ import { adminApi } from '@/lib/api/admin';
 import { queryKeys } from '@/lib/query-keys';
 
 export const adminQueries = {
+  overview: <T = unknown>() =>
+    queryOptions({
+      queryKey: queryKeys.admin.overview(),
+      queryFn: () => adminApi.getOverview<T>(),
+    }),
+
+  settings: <T = unknown>() =>
+    queryOptions({
+      queryKey: queryKeys.admin.settings(),
+      queryFn: () => adminApi.getSettings<T>(),
+    }),
+
   users: <T = unknown>(search: string = '', limit: number = 100) =>
     queryOptions({
       queryKey: queryKeys.admin.users(search),
@@ -22,7 +34,7 @@ export const adminQueries = {
       queryFn: () => adminApi.listInvites<T>(status),
     }),
 
-  activity: <T = unknown>(filters: { kind?: string; from?: string; to?: string }) =>
+  activity: <T = unknown>(filters: { kind?: string; from?: string; to?: string; q?: string }) =>
     queryOptions({
       queryKey: queryKeys.admin.activity(filters),
       queryFn: () => adminApi.listActivity<T>(filters),

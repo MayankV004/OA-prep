@@ -5,11 +5,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { Heading, Text } from '@/components/ui/typography';
 
 /**
- * Right-hand panel for create and edit forms, so quick edits never cost a full
- * page navigation. Escape and backdrop both dismiss.
+ * Hairline right-hand drawer for create/edit forms across admin views.
  */
 function SlideOver({
   open,
@@ -59,9 +57,9 @@ function SlideOver({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             onClick={() => onOpenChange(false)}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/65 backdrop-blur-xs"
             aria-hidden
           />
 
@@ -72,21 +70,19 @@ function SlideOver({
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 400, damping: 38 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 40 }}
             className={cn(
-              'absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-e4',
+              'absolute inset-y-0 right-0 flex w-full flex-col bg-card border-l border-border shadow-e4',
               widthClass
             )}
           >
-            <div className="flex items-start gap-3 p-5 pb-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                <Heading level="section" as="h2">
+            <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-border">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <h2 className="font-display text-base font-bold tracking-tight text-foreground">
                   {title}
-                </Heading>
+                </h2>
                 {description ? (
-                  <Text size="caption" tone="muted">
-                    {description}
-                  </Text>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
                 ) : null}
               </div>
 
@@ -94,23 +90,18 @@ function SlideOver({
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Close panel"
-                className="press grid size-9 shrink-0 place-items-center rounded-lg text-text-muted outline-none hover:bg-muted hover:text-foreground"
+                className="size-8 shrink-0 rounded-md border border-border hover:bg-surface-sunken text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <div className="h-px bg-divider" />
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
             {footer ? (
-              <>
-                <div className="h-px bg-divider" />
-                <div className="flex items-center justify-end gap-2 bg-surface-sunken p-4">
-                  {footer}
-                </div>
-              </>
+              <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-sunken/25 px-6 py-4">
+                {footer}
+              </div>
             ) : null}
           </motion.div>
         </div>

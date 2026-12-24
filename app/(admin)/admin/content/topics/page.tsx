@@ -2,19 +2,13 @@
 
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Edit, Image as ImageIcon, FileText, Upload, BookOpen } from 'lucide-react';
+import { BookOpen, Edit, FileText, Image as ImageIcon, Plus, Trash2, Upload } from 'lucide-react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { MarkdownView } from '@/components/markdown/View';
-
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
-import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
-import { PageHeading, Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
@@ -50,6 +44,12 @@ function relative(value?: string) {
   }
 }
 
+const fieldClassName =
+  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
+
+const labelClassName =
+  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
+
 export default function AdminTopicsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -58,12 +58,10 @@ export default function AdminTopicsPage() {
   const [activeTab, setActiveTab] = useState<'topics' | 'subjects'>('topics');
   const [search, setSearch] = useState('');
 
-  // Topic SlideOver state
   const [topicSlideOverOpen, setTopicSlideOverOpen] = useState(false);
   const [editingTopic, setEditingTopic] = useState<TopicNote | null>(null);
   const [confirmingDeleteTopic, setConfirmingDeleteTopic] = useState<TopicNote | null>(null);
 
-  // Subject SlideOver state
   const [subjectSlideOverOpen, setSubjectSlideOverOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<SubjectGroup | null>(null);
   const [confirmingDeleteSubject, setConfirmingDeleteSubject] = useState<SubjectGroup | null>(null);
@@ -84,26 +82,22 @@ export default function AdminTopicsPage() {
     description: '',
   });
 
-  // 1. Fetch Groups (Subjects and Advanced Tracks) with cache: 'no-store' to guarantee fresh data
-  const { data: subjects = [] } = useQuery(
-    adminQueries.groups<SubjectGroup[]>()
-  );
+  const { data: subjects = [] } = useQuery(adminQueries.groups<SubjectGroup[]>());
 
-  // 2. Fetch Topics
-  const { data: topicsResponse, isLoading: topicsLoading, error: topicsError } = useQuery(
-    adminQueries.topics<{ data: TopicNote[] }>(search)
-  );
+  const {
+    data: topicsResponse,
+    isLoading: topicsLoading,
+    error: topicsError,
+  } = useQuery(adminQueries.topics<{ data: TopicNote[] }>(search));
 
   const topics = topicsResponse?.data || [];
 
-  // Filter subjects by search
   const filteredSubjects = subjects.filter((s) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return s.name.toLowerCase().includes(q) || s.slug.toLowerCase().includes(q);
   });
 
-  // Topic Save Mutation (Create / Update)
   const saveTopicMutation = useMutation({
     mutationFn: (payload: { id?: string; title: string; groupId: string; body: string }) =>
       adminApi.saveTopic(payload),
@@ -119,7 +113,6 @@ export default function AdminTopicsPage() {
     },
   });
 
-  // Topic Delete Mutation
   const deleteTopicMutation = useMutation({
     mutationFn: (id: string) => adminApi.deleteTopic(id),
     onSuccess: () => {
@@ -133,28 +126,33 @@ export default function AdminTopicsPage() {
     },
   });
 
-  // Subject / Track Save Mutation
   const saveSubjectMutation = useMutation({
-    mutationFn: (payload: { id?: string; name: string; slug?: string; kind?: string; description?: string }) =>
-      adminApi.saveGroup(payload),
+    mutationFn: (payload: {
+      id?: string;
+      name: string;
+      slug?: string;
+      kind?: string;
+      description?: string;
+    }) => adminApi.saveGroup(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.groups() });
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
-      toast.add(editingSubject ? 'Subject updated' : 'Subject created', {
-        description: editingSubject ? 'Subject details updated successfully.' : 'Subject created. You can now add topic notes to this subject.',
+      toast.add(editingSubject ? 'Track updated' : 'Track created', {
+        description: editingSubject
+          ? 'Details saved.'
+          : 'You can now add topic notes under this track.',
         type: 'success',
       });
       setSubjectSlideOverOpen(false);
       resetSubjectForm();
     },
     onError: (err: Error) => {
-      toast.add('Failed to save subject', { description: err.message, type: 'error' });
+      toast.add('Failed to save track', { description: err.message, type: 'error' });
     },
   });
 
-  // Subject Delete Mutation
   const deleteSubjectMutation = useMutation({
     mutationFn: (id: string) => adminApi.deleteGroup(id),
     onSuccess: () => {
@@ -162,11 +160,11 @@ export default function AdminTopicsPage() {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
-      toast.add('Subject deleted', { type: 'success' });
+      toast.add('Track deleted', { type: 'success' });
       setConfirmingDeleteSubject(null);
     },
     onError: (err: Error) => {
-      toast.add("Couldn't delete subject", { description: err.message, type: 'error' });
+      toast.add("Couldn't delete track", { description: err.message, type: 'error' });
     },
   });
 
@@ -183,8 +181,7 @@ export default function AdminTopicsPage() {
 
   const handleOpenCreateTopic = (preselectedGroupId?: string) => {
     resetTopicForm();
-    const defaultGroup = preselectedGroupId || subjects[0]?._id || '';
-    setTopicFormData({ title: '', groupId: defaultGroup, body: '' });
+    setTopicFormData({ title: '', groupId: preselectedGroupId || subjects[0]?._id || '', body: '' });
     setTopicSlideOverOpen(true);
   };
 
@@ -215,7 +212,6 @@ export default function AdminTopicsPage() {
     setSubjectSlideOverOpen(true);
   };
 
-  // Image Upload Handler
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -224,7 +220,6 @@ export default function AdminTopicsPage() {
     try {
       const { url } = await adminApi.uploadFile(file);
       const imageMarkdown = `\n![${file.name.replace(/\.[^/.]+$/, '')}](${url})\n`;
-
       setTopicFormData((prev) => ({ ...prev, body: prev.body + imageMarkdown }));
       toast.add('Image attached', { type: 'success' });
     } catch (err: unknown) {
@@ -238,22 +233,23 @@ export default function AdminTopicsPage() {
     }
   };
 
-  // Topic Columns
   const topicColumns: Column<TopicNote>[] = [
     {
       id: 'title',
-      header: 'Topic Note Title',
+      header: 'Topic Note',
       primary: true,
       sortValue: (row) => row.title,
       cell: (row) => {
-        const parentSubject = subjects.find((s) => s._id === row.groupId || s.slug === row.groupId);
+        const parentSubject = subjects.find(
+          (s) => s._id === row.groupId || s.slug === row.groupId
+        );
         return (
           <div className="min-w-0">
-            <span className="block truncate font-bold text-foreground text-sm" title={row.title}>
+            <span className="block truncate font-semibold text-foreground text-xs" title={row.title}>
               {row.title}
             </span>
-            <span className="block truncate text-xs text-rose-500 font-mono">
-              Subject: {parentSubject ? parentSubject.name : row.groupId}
+            <span className="block truncate text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+              {parentSubject ? parentSubject.name : row.groupId}
             </span>
           </div>
         );
@@ -261,141 +257,145 @@ export default function AdminTopicsPage() {
     },
     {
       id: 'contentLength',
-      header: 'Markdown Size',
+      header: 'Size',
+      sortValue: (row) => row.body?.length ?? 0,
       cell: (row) => (
-        <span className="px-2.5 py-1 rounded-xl bg-rose-500/10 text-rose-500 font-mono text-xs font-bold">
-          {row.body ? `${row.body.length} chars` : 'Empty note'}
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {row.body ? `${row.body.length.toLocaleString()} chars` : 'Empty'}
         </span>
       ),
     },
     {
       id: 'updatedAt',
-      header: 'Last Updated',
+      header: 'Updated',
       hideBelow: 'md',
       sortValue: (row) => row.updatedAt ?? null,
       cell: (row) => (
-        <Text as="span" size="caption" tone="muted" numeric>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {relative(row.updatedAt)}
-        </Text>
+        </span>
       ),
     },
   ];
 
-  // Subject Columns
   const subjectColumns: Column<SubjectGroup>[] = [
     {
       id: 'name',
-      header: 'Subject Name',
+      header: 'Subject / Track',
       primary: true,
       sortValue: (row) => row.name,
       cell: (row) => (
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate font-bold text-foreground text-sm">
-              {row.name}
-            </span>
+            <span className="truncate font-semibold text-foreground text-xs">{row.name}</span>
             <span
               className={cn(
-                'px-2 py-0.5 rounded-full text-3xs font-mono font-bold uppercase tracking-wider border',
+                'text-[10px] font-mono uppercase tracking-wider font-semibold',
                 row.kind === 'advanced'
-                  ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20'
-                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
               )}
             >
-              {row.kind === 'advanced' ? 'Advanced Track' : 'Core Subject'}
+              {row.kind === 'advanced' ? 'Advanced' : 'Subject'}
             </span>
           </div>
-          <span className="block truncate text-xs text-muted-foreground font-mono mt-0.5">
+          <span className="block truncate text-[11px] font-mono text-muted-foreground mt-0.5">
             {row.kind === 'advanced' ? `/advanced/${row.slug}` : `/subjects/${row.slug}`}
           </span>
-          {row.description && (
-            <span className="block truncate text-xs text-muted-foreground mt-0.5 max-w-md">
-              {row.description}
-            </span>
-          )}
         </div>
       ),
     },
     {
       id: 'topicCount',
-      header: 'Topics Count',
+      header: 'Topics',
       cell: (row) => {
         const count = topics.filter((t) => t.groupId === row._id || t.groupId === row.slug).length;
         return (
-          <span className="px-2.5 py-1 rounded-xl bg-muted/60 text-foreground font-mono text-xs font-semibold">
-            {count} {count === 1 ? 'topic' : 'topics'}
+          <span className="font-mono text-xs tabular-nums text-foreground">
+            {count} {count === 1 ? 'note' : 'notes'}
           </span>
         );
       },
     },
     {
       id: 'updatedAt',
-      header: 'Last Updated',
+      header: 'Updated',
       hideBelow: 'md',
       sortValue: (row) => row.updatedAt ?? null,
       cell: (row) => (
-        <Text as="span" size="caption" tone="muted" numeric>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {relative(row.updatedAt)}
-        </Text>
+        </span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      <PageHeading
-        overline="Admin Control Panel"
-        title="Subjects & Topics Content Manager"
-        description="Create and edit Markdown concept notes for each CS Subject."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleOpenCreateSubject}
-              className="rounded-xl border-border/40 font-semibold gap-1.5"
-            >
-              <Plus className="size-4" />
-              <span>New Subject</span>
-            </Button>
-            <Button
-              onClick={() => handleOpenCreateTopic()}
-              className="rounded-xl font-semibold gap-1.5"
-            >
-              <Plus className="size-4" />
-              <span>New Topic Note</span>
-            </Button>
-          </div>
-        }
-      />
+    <div className="w-full pb-20 space-y-6">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Topics &amp; Tracks
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Create Core CS subjects, Advanced topic tracks, and Markdown concept notes.
+          </p>
+        </div>
 
-      {/* Navigation Tab Switcher */}
-      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-muted/40 border border-border/30 w-fit">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleOpenCreateSubject}
+            className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus className="size-3.5" />
+            <span>New Track</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenCreateTopic()}
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus className="size-3.5" />
+            <span>New Topic Note</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Hairline Underline Tabs */}
+      <nav className="flex items-center gap-6 border-b border-border">
         <button
+          type="button"
           onClick={() => setActiveTab('topics')}
           className={cn(
-            'px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2',
+            'relative pb-3 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
             activeTab === 'topics'
-              ? 'bg-primary text-primary-foreground shadow-xs'
+              ? 'text-foreground font-semibold'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
-          <FileText className="size-3.5" />
           <span>All Topic Notes ({topics.length})</span>
+          {activeTab === 'topics' && (
+            <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />
+          )}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('subjects')}
           className={cn(
-            'px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2',
+            'relative pb-3 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
             activeTab === 'subjects'
-              ? 'bg-primary text-primary-foreground shadow-xs'
+              ? 'text-foreground font-semibold'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >
-          <BookOpen className="size-3.5" />
-          <span>Manage Subjects ({subjects.length})</span>
+          <span>Subjects &amp; Tracks ({subjects.length})</span>
+          {activeTab === 'subjects' && (
+            <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />
+          )}
         </button>
-      </div>
+      </nav>
 
       {activeTab === 'topics' ? (
         <DataTable
@@ -406,34 +406,29 @@ export default function AdminTopicsPage() {
           error={topicsError}
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search topic notes by title or content…"
-          emptyTitle="No topic notes created yet"
-          emptyDescription="Click 'New Topic Note' to add concept notes under any subject."
+          searchPlaceholder="Search topic notes…"
+          exportFilename="admin-topics"
+          emptyTitle="No topic notes yet"
+          emptyDescription="Create a topic note under any subject or advanced track."
           emptyIcon={FileText}
-          emptyAction={
-            <Button onClick={() => handleOpenCreateTopic()} className="rounded-xl font-semibold">
-              <Plus className="size-4" />
-              New Topic Note
-            </Button>
-          }
           rowActions={(row) => (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={`Edit ${row.title}`}
                 onClick={() => handleOpenEditTopic(row)}
+                className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Edit className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-rose-500"
+                <Edit className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${row.title}`}
                 onClick={() => setConfirmingDeleteTopic(row)}
+                className="size-8 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Trash2 className="size-4" />
-              </Button>
+                <Trash2 className="size-3.5" />
+              </button>
             </div>
           )}
           pageSize={15}
@@ -445,65 +440,60 @@ export default function AdminTopicsPage() {
           getRowId={(row) => row._id}
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search subjects by name or slug…"
-          emptyTitle="No subjects created yet"
-          emptyDescription="Click 'New Subject' to create your first CS Subject."
+          searchPlaceholder="Search subjects or tracks…"
+          exportFilename="admin-tracks"
+          emptyTitle="No subjects or tracks yet"
+          emptyDescription="Create your first CS subject or advanced track."
           emptyIcon={BookOpen}
-          emptyAction={
-            <Button onClick={handleOpenCreateSubject} className="rounded-xl font-semibold">
-              <Plus className="size-4" />
-              New Subject
-            </Button>
-          }
           rowActions={(row) => (
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 px-2.5 text-xs font-semibold rounded-lg gap-1 border-border/40 hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30"
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
                 onClick={() => handleOpenCreateTopic(row._id)}
-                title="Add Topic Note under this subject"
+                className="h-7 px-2.5 rounded border border-border bg-card hover:border-emerald-500/50 text-[11px] font-mono text-emerald-600 dark:text-emerald-400 cursor-pointer"
               >
-                <Plus className="size-3.5" />
-                <span>Add Topic</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-foreground"
+                + Note
+              </button>
+              <button
+                type="button"
+                aria-label={`Edit ${row.name}`}
                 onClick={() => handleOpenEditSubject(row)}
-                title="Edit Subject"
+                className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Edit className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-rose-500"
+                <Edit className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${row.name}`}
                 onClick={() => setConfirmingDeleteSubject(row)}
-                title="Delete Subject"
+                className="size-8 rounded-md text-muted-foreground hover:text-rose-500 hover:bg-surface-sunken inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Trash2 className="size-4" />
-              </Button>
+                <Trash2 className="size-3.5" />
+              </button>
             </div>
           )}
           pageSize={15}
         />
       )}
 
-      {/* 1. Topic Note SlideOver */}
+      {/* Topic Note SlideOver */}
       <SlideOver
         open={topicSlideOverOpen}
         onOpenChange={setTopicSlideOverOpen}
-        title={editingTopic ? `Edit Note: ${editingTopic.title}` : 'Create New Topic Note'}
-        description="Write concept notes in Markdown format."
-        width="lg"
+        title={editingTopic ? `Edit: ${editingTopic.title}` : 'New Topic Note'}
+        description="Write concept notes in Markdown with live preview and image uploads."
+        width="xl"
         footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <Button variant="ghost" onClick={() => setTopicSlideOverOpen(false)}>
+          <>
+            <button
+              type="button"
+              onClick={() => setTopicSlideOverOpen(false)}
+              className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+            >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               disabled={saveTopicMutation.isPending || !topicFormData.title || !topicFormData.groupId}
               onClick={() =>
                 saveTopicMutation.mutate({
@@ -511,93 +501,96 @@ export default function AdminTopicsPage() {
                   ...topicFormData,
                 })
               }
-              className="rounded-xl font-semibold"
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
-              {saveTopicMutation.isPending ? 'Saving...' : editingTopic ? 'Update Topic Note' : 'Create Topic Note'}
-            </Button>
-          </div>
+              {saveTopicMutation.isPending
+                ? 'Saving...'
+                : editingTopic
+                  ? 'Update Note'
+                  : 'Create Note'}
+            </button>
+          </>
         }
       >
-        <div className="space-y-6">
-          {/* Target Subject Select */}
-          <div className="space-y-2">
+        <div className="space-y-5">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label htmlFor="topic-group" className="font-semibold text-foreground">
-                Target Subject *
-              </Label>
+              <label htmlFor="topic-group" className={labelClassName}>
+                Target Subject / Track *
+              </label>
               <button
                 type="button"
                 onClick={() => {
                   setTopicSlideOverOpen(false);
                   handleOpenCreateSubject();
                 }}
-                className="text-xs font-semibold text-emerald-500 hover:text-emerald-400 hover:underline"
+                className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                + New Subject
+                + New track
               </button>
             </div>
             {subjects.length === 0 ? (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs">
-                No subjects created yet. Please create a subject first before adding topics.
+              <div className="p-3 rounded-md border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300 text-xs">
+                Create a subject or track before adding topic notes.
               </div>
             ) : (
               <select
                 id="topic-group"
                 value={topicFormData.groupId}
                 onChange={(e) => setTopicFormData({ ...topicFormData, groupId: e.target.value })}
-                className="w-full h-11 px-3.5 rounded-xl bg-background border border-border/40 text-sm font-medium focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                className={`${fieldClassName} cursor-pointer`}
               >
-                <option value="" disabled>Select a subject...</option>
+                <option value="" disabled>
+                  Select a subject...
+                </option>
                 {subjects.map((g) => (
                   <option key={g._id} value={g._id}>
-                    {g.name} ({g.slug})
+                    {g.name} ({g.kind})
                   </option>
                 ))}
               </select>
             )}
           </div>
 
-          {/* Topic Title */}
-          <div className="space-y-2">
-            <Label htmlFor="topic-title" className="font-semibold text-foreground">
-              Topic Title
-            </Label>
-            <Input
+          <div className="space-y-1.5">
+            <label htmlFor="topic-title" className={labelClassName}>
+              Topic Title *
+            </label>
+            <input
               id="topic-title"
               placeholder="e.g. Process vs Thread & Multithreading"
               value={topicFormData.title}
               onChange={(e) => setTopicFormData({ ...topicFormData, title: e.target.value })}
-              className="h-11 rounded-xl"
+              className={fieldClassName}
             />
           </div>
 
-          {/* Markdown Content & Image Attach */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 border border-border/20">
+            <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+              <div className="flex items-center gap-4 text-xs">
                 <button
                   type="button"
                   onClick={() => setEditorTab('edit')}
                   className={cn(
-                    'px-3 py-1 rounded-lg text-xs font-semibold transition-all',
+                    'pb-1 font-medium cursor-pointer border-b-2 transition-colors',
                     editorTab === 'edit'
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'border-emerald-500 text-foreground font-semibold'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  Markdown Edit
+                  Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditorTab('preview')}
                   className={cn(
-                    'px-3 py-1 rounded-lg text-xs font-semibold transition-all',
+                    'pb-1 font-medium cursor-pointer border-b-2 transition-colors',
                     editorTab === 'preview'
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'border-emerald-500 text-foreground font-semibold'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  Live Preview
+                  Preview
                 </button>
               </div>
 
@@ -609,30 +602,32 @@ export default function AdminTopicsPage() {
                   accept="image/*"
                   className="hidden"
                 />
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   disabled={uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-xl text-xs font-semibold gap-1.5 border-border/40"
+                  className="h-7 px-2.5 rounded border border-border bg-card hover:bg-surface-sunken text-[11px] font-mono text-foreground inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {uploadingImage ? <Upload className="size-3.5 animate-spin" /> : <ImageIcon className="size-3.5 text-rose-500" />}
+                  {uploadingImage ? (
+                    <Upload className="size-3 animate-spin" />
+                  ) : (
+                    <ImageIcon className="size-3 text-emerald-500" />
+                  )}
                   <span>{uploadingImage ? 'Uploading...' : 'Attach Image'}</span>
-                </Button>
+                </button>
               </div>
             </div>
 
             {editorTab === 'edit' ? (
-              <Textarea
+              <textarea
                 rows={16}
                 placeholder="Write Markdown concept note content..."
                 value={topicFormData.body}
                 onChange={(e) => setTopicFormData({ ...topicFormData, body: e.target.value })}
-                className="font-mono text-sm leading-relaxed rounded-2xl border-border/40"
+                className="w-full p-3.5 rounded-md border border-border bg-surface-sunken/40 font-mono text-xs leading-relaxed text-foreground focus:outline-none focus:border-emerald-500/70 resize-y"
               />
             ) : (
-              <div className="p-6 rounded-2xl bg-background/80 border border-border/30 min-h-[300px] max-h-[500px] overflow-y-auto">
+              <div className="p-5 rounded-md border border-border bg-background min-h-[300px] max-h-[500px] overflow-y-auto">
                 <MarkdownView content={topicFormData.body || 'No content written yet.'} />
               </div>
             )}
@@ -640,19 +635,24 @@ export default function AdminTopicsPage() {
         </div>
       </SlideOver>
 
-      {/* 2. Subject SlideOver */}
+      {/* Subject / Track SlideOver */}
       <SlideOver
         open={subjectSlideOverOpen}
         onOpenChange={setSubjectSlideOverOpen}
-        title={editingSubject ? `Edit ${editingSubject.name}` : 'Create New Subject'}
-        description="Configure subject or advanced track details. All concept notes are created as Topic Notes inside this subject."
+        title={editingSubject ? `Edit ${editingSubject.name}` : 'New Subject / Track'}
+        description="Configure a Core Subject (/subjects) or Advanced Topic Track (/advanced)."
         width="md"
         footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <Button variant="ghost" onClick={() => setSubjectSlideOverOpen(false)}>
+          <>
+            <button
+              type="button"
+              onClick={() => setSubjectSlideOverOpen(false)}
+              className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+            >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               disabled={saveSubjectMutation.isPending || !subjectFormData.name.trim()}
               onClick={() =>
                 saveSubjectMutation.mutate({
@@ -660,91 +660,97 @@ export default function AdminTopicsPage() {
                   ...subjectFormData,
                 })
               }
-              className="rounded-xl font-semibold"
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
-              {saveSubjectMutation.isPending ? 'Saving...' : editingSubject ? 'Update Subject' : 'Create Subject'}
-            </Button>
-          </div>
+              {saveSubjectMutation.isPending
+                ? 'Saving...'
+                : editingSubject
+                  ? 'Update Track'
+                  : 'Create Track'}
+            </button>
+          </>
         }
       >
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="s-kind" className="font-semibold text-foreground">
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="s-kind" className={labelClassName}>
               Category Type
-            </Label>
+            </label>
             <select
               id="s-kind"
               value={subjectFormData.kind}
               onChange={(e) => setSubjectFormData({ ...subjectFormData, kind: e.target.value })}
-              className="w-full h-11 rounded-xl bg-background border border-border/40 px-3 text-sm font-semibold text-foreground outline-none focus:border-primary"
+              className={`${fieldClassName} cursor-pointer`}
             >
               <option value="subject">Core Subject (/subjects)</option>
               <option value="advanced">Advanced Topic Track (/advanced)</option>
             </select>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="s-name" className="font-semibold text-foreground">
-              Subject Name *
-            </Label>
-            <Input
+          <div className="space-y-1.5">
+            <label htmlFor="s-name" className={labelClassName}>
+              Name *
+            </label>
+            <input
               id="s-name"
               placeholder="e.g. Operating Systems"
               value={subjectFormData.name}
               onChange={(e) => setSubjectFormData({ ...subjectFormData, name: e.target.value })}
-              className="h-11 rounded-xl"
+              className={fieldClassName}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="s-slug" className="font-semibold text-foreground">
+          <div className="space-y-1.5">
+            <label htmlFor="s-slug" className={labelClassName}>
               URL Slug (Optional)
-            </Label>
-            <Input
+            </label>
+            <input
               id="s-slug"
-              placeholder="e.g. operating-systems (auto-generated if empty)"
+              placeholder="auto-generated if empty"
               value={subjectFormData.slug}
               onChange={(e) => setSubjectFormData({ ...subjectFormData, slug: e.target.value })}
-              className="h-11 rounded-xl font-mono text-sm"
+              className={`${fieldClassName} font-mono`}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="s-desc" className="font-semibold text-foreground">
-              Description / Overview (Optional)
-            </Label>
-            <Textarea
+          <div className="space-y-1.5">
+            <label htmlFor="s-desc" className={labelClassName}>
+              Description (Optional)
+            </label>
+            <textarea
               id="s-desc"
               rows={4}
-              placeholder="Brief summary of this subject (e.g. Processes, threads, memory management, virtual memory, and I/O scheduling)..."
+              placeholder="Brief summary shown on the syllabus page…"
               value={subjectFormData.description}
-              onChange={(e) => setSubjectFormData({ ...subjectFormData, description: e.target.value })}
-              className="rounded-xl text-sm leading-relaxed"
+              onChange={(e) =>
+                setSubjectFormData({ ...subjectFormData, description: e.target.value })
+              }
+              className="w-full p-3 rounded-md border border-border bg-surface-sunken/40 text-xs text-foreground placeholder:text-muted-foreground/65 focus:outline-none focus:border-emerald-500/70 resize-y"
             />
-            <p className="text-xs text-muted-foreground">
-              Shown on the subject syllabus page. High-yield notes and concepts are added as individual Topic Notes.
-            </p>
           </div>
         </div>
       </SlideOver>
 
-      {/* Confirm Delete Dialogs */}
       <ConfirmDialog
         open={Boolean(confirmingDeleteTopic)}
         onOpenChange={(open) => !open && setConfirmingDeleteTopic(null)}
         itemName={confirmingDeleteTopic?.title ?? 'this topic note'}
         action="delete"
         pending={deleteTopicMutation.isPending}
-        onConfirm={() => confirmingDeleteTopic && deleteTopicMutation.mutate(confirmingDeleteTopic._id)}
+        onConfirm={() =>
+          confirmingDeleteTopic && deleteTopicMutation.mutate(confirmingDeleteTopic._id)
+        }
       />
 
       <ConfirmDialog
         open={Boolean(confirmingDeleteSubject)}
         onOpenChange={(open) => !open && setConfirmingDeleteSubject(null)}
-        itemName={confirmingDeleteSubject?.name ?? 'this subject'}
+        itemName={confirmingDeleteSubject?.name ?? 'this track'}
         action="delete"
         pending={deleteSubjectMutation.isPending}
-        onConfirm={() => confirmingDeleteSubject && deleteSubjectMutation.mutate(confirmingDeleteSubject._id)}
+        onConfirm={() =>
+          confirmingDeleteSubject && deleteSubjectMutation.mutate(confirmingDeleteSubject._id)
+        }
       />
     </div>
   );

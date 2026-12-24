@@ -4,19 +4,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import {
-  AlertTriangle,
-  Eye,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react';
-
+import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import { DataTable, type Column } from '@/components/admin/DataTable';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { PageHeading, Text, Metric } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { adminQueries } from '@/lib/queries/admin';
 
@@ -61,66 +50,6 @@ function relative(value?: string) {
   }
 }
 
-function RiskBadge({ percentage }: { percentage: number }) {
-  if (percentage >= 65) {
-    return (
-      <Badge variant="secondary" className="bg-destructive/15 text-destructive font-mono font-bold text-xs gap-1">
-        <ShieldAlert className="size-3" />
-        {percentage}% High Risk
-      </Badge>
-    );
-  }
-  if (percentage >= 35) {
-    return (
-      <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono font-bold text-xs gap-1">
-        <AlertTriangle className="size-3" />
-        {percentage}% Suspicious
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono font-bold text-xs gap-1">
-      <ShieldCheck className="size-3" />
-      {percentage}% Clean
-    </Badge>
-  );
-}
-
-function MetricSummaryCard({
-  label,
-  value,
-  sub,
-  tone = 'default',
-}: {
-  label: string;
-  value: number;
-  sub: string;
-  tone?: 'default' | 'danger' | 'warning' | 'success';
-}) {
-  const toneClasses = {
-    default: 'border-border/60 bg-card',
-    danger: 'border-destructive/30 bg-destructive/5',
-    warning: 'border-amber-500/30 bg-amber-500/5',
-    success: 'border-emerald-500/30 bg-emerald-500/5',
-  }[tone];
-
-  return (
-    <Card className={cn('rounded-2xl shadow-xs', toneClasses)}>
-      <CardContent className="p-4 space-y-1">
-        <Text size="micro" tone="muted" weight="semibold" className="uppercase tracking-wider">
-          {label}
-        </Text>
-        <Metric className="font-bold">
-          {value}
-        </Metric>
-        <Text size="caption" tone="muted">
-          {sub}
-        </Text>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function AdminProctoringPage() {
   const [search, setSearch] = useState('');
   const [verdictFilter, setVerdictFilter] = useState<string>('all');
@@ -152,76 +81,89 @@ export default function AdminProctoringPage() {
       primary: true,
       sortValue: (row) => row.userId?.name || row.userId?.email || '',
       cell: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="size-9 rounded-full bg-surface-sunken border border-border/70 flex items-center justify-center font-bold text-xs text-foreground uppercase shrink-0">
-            {row.userId?.name ? row.userId.name.slice(0, 2) : 'CA'}
+        <div className="min-w-0">
+          <div className="font-semibold text-foreground text-xs truncate">
+            {row.userId?.name || 'Anonymous Candidate'}
           </div>
-          <div className="min-w-0">
-            <div className="font-semibold text-foreground text-sm truncate">
-              {row.userId?.name || 'Anonymous Candidate'}
-            </div>
-            <div className="font-mono text-2xs text-muted-foreground truncate">
-              {row.userId?.email || 'No email attached'}
-            </div>
+          <div className="font-mono text-[11px] text-muted-foreground truncate">
+            {row.userId?.email || 'No email'}
           </div>
         </div>
       ),
     },
     {
       id: 'assessment',
-      header: 'Assessment & Company',
+      header: 'Assessment',
       sortValue: (row) => row.assessmentId?.title || '',
       cell: (row) => (
         <div className="min-w-0">
           <div className="font-medium text-foreground text-xs truncate">
             {row.assessmentId?.title || 'Custom OA'}
           </div>
-          <div className="flex items-center gap-1.5 pt-0.5">
-            <span className="font-bold text-2xs uppercase tracking-wider text-muted-foreground">
-              {row.assessmentId?.company || 'General'}
-            </span>
-            <span className="text-muted-foreground/40">•</span>
-            <span className="text-2xs text-muted-foreground font-mono">
-              {row.assessmentId?.difficulty || 'Medium'}
-            </span>
+          <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+            {row.assessmentId?.company || 'General'} · {row.assessmentId?.difficulty || 'Medium'}
           </div>
         </div>
       ),
     },
     {
       id: 'risk',
-      header: 'Risk Level',
+      header: 'Risk',
       sortValue: (row) => row.cheatingRiskPercentage,
-      cell: (row) => <RiskBadge percentage={row.cheatingRiskPercentage} />,
+      cell: (row) => {
+        const pct = row.cheatingRiskPercentage;
+        return (
+          <div className="space-y-1 min-w-[96px]">
+            <div className="flex items-baseline justify-between gap-2 font-mono text-xs">
+              <span
+                className={cn(
+                  'font-bold tabular-nums',
+                  pct >= 65
+                    ? 'text-rose-500'
+                    : pct >= 35
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                )}
+              >
+                {pct}%
+              </span>
+              <span className="text-[10px] uppercase text-muted-foreground">
+                {row.integrityVerdict}
+              </span>
+            </div>
+            <div className="h-[3px] w-full rounded-full bg-surface-sunken overflow-hidden">
+              <div
+                style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                className={cn(
+                  'h-full rounded-full',
+                  pct >= 65 ? 'bg-rose-500' : pct >= 35 ? 'bg-amber-500' : 'bg-emerald-500'
+                )}
+              />
+            </div>
+          </div>
+        );
+      },
     },
     {
       id: 'infractions',
-      header: 'Infraction Triggers',
+      header: 'Triggers',
       hideBelow: 'lg',
       cell: (row) => {
-        const triggers = [];
-        if (row.multipleFacesCount > 0) triggers.push(`${row.multipleFacesCount} Multi-Face`);
-        if (row.prohibitedObjectCount > 0) triggers.push(`${row.prohibitedObjectCount} Device/Phone`);
-        if (row.tabSwitchCount > 0) triggers.push(`${row.tabSwitchCount} Tab Blur`);
-        if (row.faceAbsenceCount > 0) triggers.push(`${row.faceAbsenceCount} Face Loss`);
+        const triggers: string[] = [];
+        if (row.multipleFacesCount > 0) triggers.push(`${row.multipleFacesCount} multi-face`);
+        if (row.prohibitedObjectCount > 0) triggers.push(`${row.prohibitedObjectCount} object`);
+        if (row.tabSwitchCount > 0) triggers.push(`${row.tabSwitchCount} tab-blur`);
+        if (row.faceAbsenceCount > 0) triggers.push(`${row.faceAbsenceCount} no-face`);
 
         if (triggers.length === 0) {
-          return <span className="text-xs text-muted-foreground/60 italic">None logged</span>;
+          return <span className="text-[11px] font-mono text-muted-foreground">Clean</span>;
         }
 
         return (
-          <div className="flex flex-wrap gap-1 max-w-[220px]">
-            {triggers.slice(0, 2).map((t, i) => (
-              <span key={i} className="px-2 py-0.5 rounded-md bg-surface-sunken text-2xs font-mono font-medium border border-border/40">
-                {t}
-              </span>
-            ))}
-            {triggers.length > 2 && (
-              <span className="px-1.5 py-0.5 rounded-md text-2xs text-muted-foreground">
-                +{triggers.length - 2} more
-              </span>
-            )}
-          </div>
+          <span className="font-mono text-[11px] text-foreground/80">
+            {triggers.slice(0, 2).join(' · ')}
+            {triggers.length > 2 ? ` +${triggers.length - 2}` : ''}
+          </span>
         );
       },
     },
@@ -231,15 +173,18 @@ export default function AdminProctoringPage() {
       hideBelow: 'md',
       sortValue: (row) => row.totalScore,
       cell: (row) => (
-        <div className="font-mono text-xs">
-          <span className="font-bold text-foreground">{row.totalScore}</span>
+        <span className="font-mono text-xs tabular-nums">
+          <strong className="text-foreground">{row.totalScore}</strong>
           <span className="text-muted-foreground">/{row.maxScore || 100}</span>
-          {row.passed ? (
-            <span className="ml-1 text-2xs text-emerald-500 font-bold">(Passed)</span>
-          ) : (
-            <span className="ml-1 text-2xs text-destructive font-bold">(Failed)</span>
-          )}
-        </div>
+          <span
+            className={cn(
+              'ml-1.5 text-[10px] uppercase',
+              row.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+            )}
+          >
+            {row.passed ? 'Pass' : 'Fail'}
+          </span>
+        </span>
       ),
     },
     {
@@ -248,7 +193,7 @@ export default function AdminProctoringPage() {
       hideBelow: 'md',
       sortValue: (row) => row.createdAt,
       cell: (row) => (
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
           {relative(row.submittedAt || row.createdAt)}
         </span>
       ),
@@ -256,51 +201,54 @@ export default function AdminProctoringPage() {
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      <PageHeading
-        overline="Command & Control"
-        title="Proctoring Incident Desk"
-        description="Forensic investigation suite for AI-monitored candidate assessments, dual-engine biometric alerts, and integrity dispute adjudication."
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isRefetching}
-            className="gap-2 text-xs font-semibold"
-          >
-            <RefreshCw className={cn('size-3.5', isRefetching && 'animate-spin')} />
-            Refresh Queue
-          </Button>
-        }
-      />
+    <div className="w-full pb-20 space-y-6">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Proctoring Incident Desk
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Server-side searchable audit queue for biometric alerts, integrity verdicts, and dispute review.
+          </p>
+        </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MetricSummaryCard
-          label="Total Monitored"
-          value={stats.total}
-          sub="Evaluated submissions"
-        />
-        <MetricSummaryCard
-          label="Flagged Incidents"
-          value={stats.flaggedCount}
-          sub="Severe risk anomalies"
-          tone="danger"
-        />
-        <MetricSummaryCard
-          label="Suspicious Sessions"
-          value={stats.suspiciousCount}
-          sub="Requires human review"
-          tone="warning"
-        />
-        <MetricSummaryCard
-          label="Clean Sessions"
-          value={stats.cleanCount}
-          sub="Integrity validated"
-          tone="success"
-        />
-      </div>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isRefetching}
+          className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+        >
+          <RefreshCw className={cn('size-3.5', isRefetching && 'animate-spin')} />
+          <span>Refresh</span>
+        </button>
+      </header>
+
+      {/* Hairline KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        {[
+          { label: 'Monitored', value: stats.total, tone: 'text-foreground' },
+          {
+            label: 'Flagged',
+            value: stats.flaggedCount,
+            tone: stats.flaggedCount > 0 ? 'text-rose-500' : 'text-foreground',
+          },
+          {
+            label: 'Suspicious',
+            value: stats.suspiciousCount,
+            tone: stats.suspiciousCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground',
+          },
+          { label: 'Clean', value: stats.cleanCount, tone: 'text-emerald-600 dark:text-emerald-400' },
+        ].map((kpi) => (
+          <div key={kpi.label} className="bg-card p-5 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+              {kpi.label}
+            </span>
+            <span className={cn('font-mono text-2xl font-bold tabular-nums', kpi.tone)}>
+              {kpi.value}
+            </span>
+          </div>
+        ))}
+      </section>
 
       <DataTable
         data={submissions}
@@ -310,22 +258,23 @@ export default function AdminProctoringPage() {
         error={error}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search candidate, email, or company…"
-        emptyTitle="No proctoring incidents found"
-        emptyDescription="Assessment submissions with dual-engine biometric telemetry will be listed here."
+        searchPlaceholder="Search candidate, email, OA, or company…"
+        emptyTitle="No proctoring incidents"
+        emptyDescription="Assessment submissions with biometric telemetry appear here."
         emptyIcon={ShieldCheck}
         exportable
         exportFilename="proctoring-incidents"
         filters={
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-sunken border border-border/50">
+          <div className="inline-flex items-center rounded-md border border-border overflow-hidden text-xs font-mono">
             {['all', 'flagged', 'suspicious', 'clean'].map((v) => (
               <button
                 key={v}
+                type="button"
                 onClick={() => setVerdictFilter(v)}
                 className={cn(
-                  'px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all',
+                  'px-2.5 py-1.5 capitalize transition-colors cursor-pointer',
                   verdictFilter === v
-                    ? 'bg-card text-foreground shadow-xs'
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -335,15 +284,13 @@ export default function AdminProctoringPage() {
           </div>
         }
         rowActions={(row) => (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 px-2.5 text-xs font-semibold gap-1.5"
-            render={<Link href={`/admin/proctoring/${row._id}`} />}
+          <Link
+            href={`/admin/proctoring/${row._id}`}
+            className="inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
           >
-            <Eye className="size-3.5 text-muted-foreground" />
-            Audit Evidence
-          </Button>
+            <span>Audit</span>
+            <ArrowUpRight className="size-3" />
+          </Link>
         )}
         pageSize={15}
       />

@@ -1,29 +1,30 @@
 'use client';
 
 import { useState } from 'react';
-import { Info, Megaphone, Palette, ToggleLeft } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Loader2 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { Heading, PageHeading, Text } from '@/components/ui/typography';
+import { adminApi } from '@/lib/api/admin';
+import { adminQueries } from '@/lib/queries/admin';
+import { queryKeys } from '@/lib/query-keys';
+import { cn } from '@/lib/utils';
 
-/**
- * Site-wide settings.
- *
- * TODO: backend — there is no settings endpoint or model. Every control here is
- * local state only; nothing persists across a reload. Wiring needed:
- *   GET  /api/admin/settings        → load the values below
- *   PATCH /api/admin/settings       → save a partial update
- * The shapes in DEFAULTS mirror what the UI expects.
- */
+interface SiteSettingsData {
+  siteName: string;
+  tagline: string;
+  supportEmail: string;
+  announcementEnabled: boolean;
+  announcementTone: 'info' | 'warning' | 'success';
+  announcementMessage: string;
+  signupsOpen: boolean;
+  inviteOnly: boolean;
+  exportEnabled: boolean;
+  updatedAt?: string;
+}
 
-const DEFAULTS = {
+const DEFAULTS: SiteSettingsData = {
   siteName: 'BigO',
   tagline: 'Master DSA Patterns & Core CS',
   supportEmail: '',
@@ -31,238 +32,307 @@ const DEFAULTS = {
   announcementTone: 'info',
   announcementMessage: '',
   signupsOpen: true,
-  inviteOnly: true,
+  inviteOnly: false,
   exportEnabled: true,
 };
 
-function SettingsSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-xl bg-card p-5 shadow-e2">
-      <div className="space-y-1">
-        <Heading level="card" as="h3">
-          {title}
-        </Heading>
-        {description ? (
-          <Text size="caption" tone="muted">
-            {description}
-          </Text>
-        ) : null}
-      </div>
-      <Separator className="my-4" />
-      <div className="space-y-4">{children}</div>
-    </section>
-  );
-}
+const fieldClassName =
+  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
 
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onCheckedChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}) {
-  const id = label.toLowerCase().replace(/\s+/g, '-');
+const labelClassName =
+  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={id}>{label}</Label>
-        <Text size="caption" tone="muted">
-          {description}
-        </Text>
-      </div>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-    </div>
-  );
-}
+type SettingsTab = 'branding' | 'access' | 'announcement';
 
 export default function AdminSettingsPage() {
   const toast = useToast();
-  const [values, setValues] = useState(DEFAULTS);
-  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('branding');
+  const [draft, setDraft] = useState<SiteSettingsData | null>(null);
 
-  const set = <K extends keyof typeof DEFAULTS>(
-    key: K,
-    value: (typeof DEFAULTS)[K]
-  ) => setValues((prev) => ({ ...prev, [key]: value }));
+  const { data, isLoading } = useQuery(
+    adminQueries.settings<{ data: SiteSettingsData }>()
+  );
 
-  const handleSave = async () => {
-    setSaving(true);
-    // TODO: backend — replace with PATCH /api/admin/settings
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setSaving(false);
-    toast.add('Settings are not persisted yet', {
-      description: 'The save endpoint still needs to be built.',
-      type: 'error',
-    });
+  const serverValues: SiteSettingsData = { ...DEFAULTS, ...(data?.data ?? {}) };
+  const values = draft ?? serverValues;
+  const isDirty = draft !== null;
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: SiteSettingsData) =>
+      adminApi.saveSettings<{ success: boolean; data: SiteSettingsData }>({
+        siteName: payload.siteName,
+        tagline: payload.tagline,
+        supportEmail: payload.supportEmail,
+        announcementEnabled: payload.announcementEnabled,
+        announcementTone: payload.announcementTone,
+        announcementMessage: payload.announcementMessage,
+        signupsOpen: payload.signupsOpen,
+        inviteOnly: payload.inviteOnly,
+        exportEnabled: payload.exportEnabled,
+      }),
+    onSuccess: (res) => {
+      if (res?.data) {
+        queryClient.setQueryData(queryKeys.admin.settings(), { data: res.data });
+      }
+      setDraft(null);
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.settings() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
+      toast.add('Settings saved', {
+        description: 'Global configuration persisted to MongoDB.',
+        type: 'success',
+      });
+    },
+    onError: (err: Error) => {
+      toast.add('Failed to save settings', {
+        description: err.message,
+        type: 'error',
+      });
+    },
+  });
+
+  const set = <K extends keyof SiteSettingsData>(key: K, value: SiteSettingsData[K]) => {
+    setDraft((prev) => ({ ...(prev ?? serverValues), [key]: value }));
   };
 
-  return (
-    <>
-      <PageHeading
-        overline="System"
-        title="Settings"
-        description="Site-wide configuration for branding, access and announcements."
-        actions={
-          <Button loading={saving} onClick={handleSave}>
-            Save changes
-          </Button>
-        }
-      />
-
-      <div className="flex items-start gap-2.5 rounded-lg bg-info-muted px-3.5 py-3">
-        <Info className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
-        <Text size="caption" className="text-info">
-          These controls are interface only — no settings endpoint exists yet, so
-          changes are lost on reload. The backend TODO is documented at the top of
-          this file.
-        </Text>
+  if (isLoading) {
+    return (
+      <div className="w-full space-y-6 pb-20">
+        <Skeleton className="h-12 w-64 rounded" />
+        <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
       </div>
+    );
+  }
 
-      <Tabs defaultValue={0}>
-        <TabsList>
-          <TabsTab value={0}>
-            <Palette />
-            Branding
-          </TabsTab>
-          <TabsTab value={1}>
-            <ToggleLeft />
-            Features
-          </TabsTab>
-          <TabsTab value={2}>
-            <Megaphone />
-            Announcement
-          </TabsTab>
-        </TabsList>
+  return (
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Platform Settings
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Global branding, signup gating, feature toggles, and announcement banner persisted in MongoDB.
+          </p>
+        </div>
 
-        <TabsPanel value={0}>
-          <SettingsSection
-            title="Identity"
-            description="How the product names itself across the app and in emails."
+        <div className="flex items-center gap-3 shrink-0">
+          {isDirty && (
+            <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400">
+              Unsaved changes
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={saveMutation.isPending || !isDirty}
+            onClick={() => saveMutation.mutate(values)}
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <div className="space-y-1.5">
-              <Label htmlFor="siteName">Site name</Label>
-              <Input
-                id="siteName"
-                value={values.siteName}
-                onChange={(e) => set('siteName', e.target.value)}
+            {saveMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Check className="size-3.5" />
+            )}
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Hairline Tabs */}
+      <nav className="flex items-center gap-6 border-b border-border overflow-x-auto">
+        {(
+          [
+            { id: 'branding', label: 'Branding' },
+            { id: 'access', label: 'Access & Flags' },
+            { id: 'announcement', label: 'Announcement Banner' },
+          ] as const
+        ).map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'relative pb-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                isActive
+                  ? 'text-foreground font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {tab.label}
+              {isActive && (
+                <span className="absolute inset-x-0 -bottom-px h-[2px] bg-emerald-500" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="max-w-3xl">
+        {activeTab === 'branding' && (
+          <section className="border border-border rounded-lg bg-card divide-y divide-border">
+            <div className="p-6 space-y-4">
+              <div className="space-y-1">
+                <h2 className="font-display text-sm font-bold text-foreground">Identity</h2>
+                <p className="text-xs text-muted-foreground">
+                  How the product names itself across the interface and system emails.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="siteName" className={labelClassName}>
+                    Site Name
+                  </label>
+                  <input
+                    id="siteName"
+                    value={values.siteName}
+                    onChange={(e) => set('siteName', e.target.value)}
+                    className={fieldClassName}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="supportEmail" className={labelClassName}>
+                    Support Email
+                  </label>
+                  <input
+                    id="supportEmail"
+                    type="email"
+                    placeholder="support@example.com"
+                    value={values.supportEmail}
+                    onChange={(e) => set('supportEmail', e.target.value)}
+                    className={fieldClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="tagline" className={labelClassName}>
+                  Tagline
+                </label>
+                <input
+                  id="tagline"
+                  value={values.tagline}
+                  onChange={(e) => set('tagline', e.target.value)}
+                  className={fieldClassName}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'access' && (
+          <section className="border border-border rounded-lg bg-card divide-y divide-border">
+            {[
+              {
+                key: 'signupsOpen' as const,
+                title: 'Signups Open',
+                desc: 'Allow new users to register directly from the sign-up page.',
+              },
+              {
+                key: 'inviteOnly' as const,
+                title: 'Invite Only Mode',
+                desc: 'Restrict registration strictly to holders of valid invite tokens.',
+              },
+              {
+                key: 'exportEnabled' as const,
+                title: 'Candidate Data Export',
+                desc: 'Allow users to download their JSON activity/progress report from Profile.',
+              },
+            ].map((row) => (
+              <div key={row.key} className="p-5 sm:p-6 flex items-center justify-between gap-6">
+                <div className="space-y-0.5 min-w-0">
+                  <span className="text-sm font-semibold text-foreground block">{row.title}</span>
+                  <span className="text-xs text-muted-foreground block">{row.desc}</span>
+                </div>
+                <Switch
+                  checked={values[row.key]}
+                  onCheckedChange={(v) => set(row.key, v)}
+                />
+              </div>
+            ))}
+          </section>
+        )}
+
+        {activeTab === 'announcement' && (
+          <section className="border border-border rounded-lg bg-card divide-y divide-border">
+            <div className="p-5 sm:p-6 flex items-center justify-between gap-6">
+              <div className="space-y-0.5">
+                <span className="text-sm font-semibold text-foreground block">
+                  Display Announcement Banner
+                </span>
+                <span className="text-xs text-muted-foreground block">
+                  Show a concise status strip across authenticated screens.
+                </span>
+              </div>
+              <Switch
+                checked={values.announcementEnabled}
+                onCheckedChange={(v) => set('announcementEnabled', v)}
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="tagline">Tagline</Label>
-              <Input
-                id="tagline"
-                value={values.tagline}
-                onChange={(e) => set('tagline', e.target.value)}
-              />
+            <div className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="announcementMessage" className={labelClassName}>
+                    Message
+                  </label>
+                  <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                    {values.announcementMessage.length}/280
+                  </span>
+                </div>
+                <textarea
+                  id="announcementMessage"
+                  rows={3}
+                  maxLength={280}
+                  placeholder="Scheduled maintenance this Sunday at 02:00 IST."
+                  value={values.announcementMessage}
+                  onChange={(e) => set('announcementMessage', e.target.value)}
+                  className="w-full p-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 resize-none transition-colors"
+                />
+              </div>
+
+              <div className="space-y-1.5 max-w-xs">
+                <label htmlFor="announcementTone" className={labelClassName}>
+                  Tone
+                </label>
+                <select
+                  id="announcementTone"
+                  value={values.announcementTone}
+                  onChange={(e) =>
+                    set('announcementTone', e.target.value as SiteSettingsData['announcementTone'])
+                  }
+                  className={cn(fieldClassName, 'cursor-pointer')}
+                >
+                  <option value="info">Info</option>
+                  <option value="warning">Warning</option>
+                  <option value="success">Success</option>
+                </select>
+              </div>
+
+              {values.announcementMessage.trim() && (
+                <div className="pt-2 space-y-1.5">
+                  <span className={labelClassName}>Live Preview</span>
+                  <div
+                    className={cn(
+                      'px-4 py-2.5 rounded-md border text-xs font-medium',
+                      values.announcementTone === 'warning'
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300'
+                        : values.announcementTone === 'success'
+                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                          : 'border-border bg-surface-sunken/60 text-foreground'
+                    )}
+                  >
+                    {values.announcementMessage}
+                  </div>
+                </div>
+              )}
             </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="supportEmail">Support email</Label>
-              <Input
-                id="supportEmail"
-                type="email"
-                placeholder="support@example.com"
-                value={values.supportEmail}
-                onChange={(e) => set('supportEmail', e.target.value)}
-              />
-              <Text size="caption" tone="muted">
-                Shown to users when something goes wrong.
-              </Text>
-            </div>
-          </SettingsSection>
-        </TabsPanel>
-
-        <TabsPanel value={1}>
-          <SettingsSection
-            title="Access"
-            description="Who can create an account and how."
-          >
-            <ToggleRow
-              label="Signups open"
-              description="Allow anyone to create an account from the sign-up page."
-              checked={values.signupsOpen}
-              onCheckedChange={(v) => set('signupsOpen', v)}
-            />
-            <Separator />
-            <ToggleRow
-              label="Invite only"
-              description="Restrict new accounts to people holding an invite token."
-              checked={values.inviteOnly}
-              onCheckedChange={(v) => set('inviteOnly', v)}
-            />
-          </SettingsSection>
-
-          <SettingsSection
-            title="Feature flags"
-            description="Turn parts of the product on or off without a deploy."
-          >
-            <ToggleRow
-              label="Data export"
-              description="Let users download their progress from the account menu."
-              checked={values.exportEnabled}
-              onCheckedChange={(v) => set('exportEnabled', v)}
-            />
-          </SettingsSection>
-        </TabsPanel>
-
-        <TabsPanel value={2}>
-          <SettingsSection
-            title="Announcement banner"
-            description="A short message shown at the top of every page."
-          >
-            <ToggleRow
-              label="Show banner"
-              description="Display the announcement to all signed-in users."
-              checked={values.announcementEnabled}
-              onCheckedChange={(v) => set('announcementEnabled', v)}
-            />
-
-            <Separator />
-
-            <div className="space-y-1.5">
-              <Label htmlFor="announcementMessage">Message</Label>
-              <Textarea
-                id="announcementMessage"
-                rows={3}
-                placeholder="Scheduled maintenance this Sunday from 2am."
-                value={values.announcementMessage}
-                onChange={(e) => set('announcementMessage', e.target.value)}
-              />
-              <Text size="caption" tone="muted">
-                Keep it to one sentence — the banner is a single line on mobile.
-              </Text>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="announcementTone">Tone</Label>
-              <select
-                id="announcementTone"
-                value={values.announcementTone}
-                onChange={(e) => set('announcementTone', e.target.value)}
-                className="h-9 w-full rounded-lg bg-input-background px-3 text-sm text-foreground outline-none transition-shadow focus-visible:bg-surface focus-visible:shadow-glow"
-              >
-                <option value="info">Info</option>
-                <option value="warning">Warning</option>
-                <option value="success">Success</option>
-              </select>
-            </div>
-          </SettingsSection>
-        </TabsPanel>
-      </Tabs>
-    </>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }

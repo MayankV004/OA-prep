@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
 import { withRole } from '@/lib/auth';
 import dbConnect from '@/lib/db';
 import { Feedback } from '@/models/feedback';
@@ -65,5 +66,24 @@ export async function GET(req: NextRequest) {
         feedbackCount,
       },
     };
+  });
+}
+
+const bulkFeedbackSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(100),
+  status: z.enum(['pending', 'in_review', 'resolved', 'dismissed']),
+  adminNotes: z.string().max(1000).optional(),
+});
+
+export async function PATCH(req: NextRequest) {
+  return withRole(req, 'admin', async () => {
+    await dbConnect();
+    const { ids, status, adminNotes } = bulkFeedbackSchema.parse(await req.json());
+
+    const update: Record<string, unknown> = { status };
+    if (adminNotes !== undefined) update.adminNotes = adminNotes;
+
+    const result = await Feedback.updateMany({ _id: { $in: ids } }, { $set: update });
+    return { success: true, modifiedCount: result.modifiedCount };
   });
 }

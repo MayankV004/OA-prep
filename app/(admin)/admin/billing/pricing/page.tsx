@@ -3,21 +3,8 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  DollarSign,
-  Plus,
-  Save,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
-import { PageHeading } from '@/components/ui/typography';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import type { CheckoutPlanKey } from '@/lib/payments/types';
 import { adminApi } from '@/lib/api/admin';
@@ -39,63 +26,69 @@ interface PricingPlanData {
 }
 
 const DEFAULT_PLANS: Record<CheckoutPlanKey, PricingPlanData> = {
-    pro_monthly: {
-      planKey: 'pro_monthly',
-      name: 'BigO Pro (Monthly)',
-      badge: '',
-      priceInr: 1199,
-      priceUsd: 14,
-      period: 'month',
-      mode: 'subscription',
-      description: 'Billed monthly. Cancel anytime with 1 click.',
-      features: [
-        'Unlimited Company Mock OA Simulators',
-        'Recent 60-day company question bank',
-        'AI Edge-Case & Failing Input Debugger',
-        'Full System Design & Advanced CS deep dives',
-        'In-browser Monaco code execution',
-      ],
-      aiCredits: 100,
-      isActive: true,
-    },
-    pro_annual: {
-      planKey: 'pro_annual',
-      name: 'BigO Pro (Annual)',
-      badge: 'Save 47% — Best Value',
-      priceInr: 7499,
-      priceUsd: 89,
-      period: 'year',
-      mode: 'subscription',
-      description: 'Equivalent to $7.40/mo. Perfect for full year recruitment cycles.',
-      features: [
-        'Everything in Pro Monthly',
-        'Save 47% over monthly billing',
-        'Priority access to new company OA packs',
-        'Full season interview revision & flashcards',
-        'Exclusive placement prep webinars & community',
-      ],
-      aiCredits: 1500,
-      isActive: true,
-    },
-    oa_pass: {
-      planKey: 'oa_pass',
-      name: 'OA Season Pass',
-      badge: 'One-Time Purchase',
-      priceInr: 3299,
-      priceUsd: 39,
-      period: '75_days',
-      mode: 'payment',
-      description: '75 days of full Pro access for your campus placement drive. No recurring auto-charge.',
-      features: [
-        'Full Pro access for 75 days',
-        'No subscription or recurring charges',
-        'Target company crash course packs',
-        'Timed OA simulator & leaderboard analytics',
-      ],
-      aiCredits: 250,
-      isActive: true,
-    },
+  pro_monthly: {
+    planKey: 'pro_monthly',
+    name: 'BigO Pro (Monthly)',
+    badge: '',
+    priceInr: 1199,
+    priceUsd: 14,
+    period: 'month',
+    mode: 'subscription',
+    description: 'Billed monthly. Cancel anytime with 1 click.',
+    features: [
+      'Unlimited Company Mock OA Simulators',
+      'Recent 60-day company question bank',
+      'AI Edge-Case & Failing Input Debugger',
+      'Full System Design & Advanced CS deep dives',
+      'In-browser Monaco code execution',
+    ],
+    aiCredits: 100,
+    isActive: true,
+  },
+  pro_annual: {
+    planKey: 'pro_annual',
+    name: 'BigO Pro (Annual)',
+    badge: 'Save 47% — Best Value',
+    priceInr: 7499,
+    priceUsd: 89,
+    period: 'year',
+    mode: 'subscription',
+    description: 'Equivalent to $7.40/mo. Perfect for full year recruitment cycles.',
+    features: [
+      'Everything in Pro Monthly',
+      'Save 47% over monthly billing',
+      'Priority access to new company OA packs',
+      'Full season interview revision & flashcards',
+      'Exclusive placement prep webinars & community',
+    ],
+    aiCredits: 1500,
+    isActive: true,
+  },
+  oa_pass: {
+    planKey: 'oa_pass',
+    name: 'OA Season Pass',
+    badge: 'One-Time Purchase',
+    priceInr: 3299,
+    priceUsd: 39,
+    period: '75_days',
+    mode: 'payment',
+    description: '75 days of full Pro access for your campus placement drive. No recurring auto-charge.',
+    features: [
+      'Full Pro access for 75 days',
+      'No subscription or recurring charges',
+      'Target company crash course packs',
+      'Timed OA simulator & leaderboard analytics',
+    ],
+    aiCredits: 250,
+    isActive: true,
+  },
 };
+
+const fieldClassName =
+  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
+
+const labelClassName =
+  'text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block';
 
 export default function AdminPricingPage() {
   const queryClient = useQueryClient();
@@ -136,7 +129,7 @@ export default function AdminPricingPage() {
   const savePlanMutation = useMutation({
     mutationFn: (plan: PricingPlanData) => adminApi.savePricingPlan(plan),
     onSuccess: (_, plan) => {
-      toast.success(`Updated ${plan.name} pricing successfully`);
+      toast.success(`Updated ${plan.name} pricing`);
       setDrafts((prev) => {
         const next = { ...prev };
         delete next[plan.planKey];
@@ -191,169 +184,192 @@ export default function AdminPricingPage() {
   };
 
   const planKeys: CheckoutPlanKey[] = ['pro_monthly', 'pro_annual', 'oa_pass'];
+  const dirtyCount = Object.keys(drafts).length;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-2">
           <Link
             href="/admin/billing"
-            className="inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
           >
-            <ArrowLeft className="size-3.5 mr-1" />
-            Back to Billing & Subscriptions
+            <ArrowLeft className="size-3.5" />
+            <span>Subscriptions &amp; Revenue</span>
           </Link>
-          <PageHeading
-            title="Pricing & Plan Configuration"
-            description="Control candidate-facing plan pricing, feature bullet lists, AI credit allocations, and seasonal badges."
-          />
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Pricing &amp; Plans
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Configure INR/USD base rates, plan badges, AI credit allocations, and checkout feature lists.
+          </p>
         </div>
 
-        <Button
-          onClick={() => {
-            planKeys.forEach((k) => savePlanMutation.mutate(plans[k]));
-          }}
-          disabled={savePlanMutation.isPending}
-          className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold h-10 px-6 rounded-xl shadow-xs"
-        >
-          <Save className="size-4 mr-2" />
-          {savePlanMutation.isPending ? 'Saving All...' : 'Save All Plans'}
-        </Button>
-      </div>
+        <div className="flex items-center gap-3 shrink-0">
+          {dirtyCount > 0 && (
+            <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400">
+              {dirtyCount} unsaved {dirtyCount === 1 ? 'plan' : 'plans'}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => planKeys.forEach((k) => savePlanMutation.mutate(plans[k]))}
+            disabled={savePlanMutation.isPending}
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            {savePlanMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Save className="size-3.5" />
+            )}
+            <span>Save All Plans</span>
+          </button>
+        </div>
+      </header>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading pricing plan configurations...</div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-border border border-border rounded-lg overflow-hidden">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-card p-6 space-y-4">
+              <Skeleton className="h-6 w-36 rounded" />
+              <Skeleton className="h-10 w-full rounded" />
+              <Skeleton className="h-10 w-full rounded" />
+              <Skeleton className="h-32 w-full rounded" />
+            </div>
+          ))}
+        </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-px bg-border border border-border rounded-lg overflow-hidden items-stretch">
           {planKeys.map((key) => {
             const plan = plans[key];
+            const isDirty = Boolean(drafts[key]);
+
             return (
-              <Card key={key} className="rounded-2xl border-border/80 shadow-xs flex flex-col justify-between">
-                <CardHeader className="pb-3 border-b border-border/50">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                      {key}
-                    </span>
-                    <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-2xs">
-                      {plan.mode}
-                    </Badge>
+              <section key={key} className="bg-card p-6 flex flex-col justify-between gap-6">
+                <div className="space-y-5">
+                  <div className="pb-4 border-b border-border space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                        {key}
+                      </span>
+                      <span className="text-[10px] font-mono uppercase tracking-wider font-semibold text-emerald-600 dark:text-emerald-400">
+                        {plan.mode}
+                        {isDirty ? ' · edited' : ''}
+                      </span>
+                    </div>
+                    <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+                      {plan.name}
+                    </h2>
                   </div>
-                  <CardTitle className="text-lg font-bold pt-1">{plan.name}</CardTitle>
-                </CardHeader>
 
-                <CardContent className="space-y-4 pt-4">
-                  {/* Price Setting */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold flex items-center gap-1">
-                      <span className="text-emerald-500 font-mono">₹</span>
-                      Base Price (INR) *
-                    </Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-sm text-muted-foreground font-mono">₹</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        step={1}
-                        className="pl-7 font-mono font-bold text-base"
-                        value={plan.priceInr}
-                        onChange={(e) => handleUpdateField(key, 'priceInr', Number(e.target.value))}
-                        required
-                      />
+                  {/* Dual Currency Rates */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className={labelClassName}>INR Rate *</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
+                          ₹
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={plan.priceInr}
+                          onChange={(e) => handleUpdateField(key, 'priceInr', Number(e.target.value))}
+                          className={`${fieldClassName} pl-7 font-mono font-bold tabular-nums`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className={labelClassName}>USD Rate *</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
+                          $
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={plan.priceUsd}
+                          onChange={(e) => handleUpdateField(key, 'priceUsd', Number(e.target.value))}
+                          className={`${fieldClassName} pl-7 font-mono font-bold tabular-nums`}
+                        />
+                      </div>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold flex items-center gap-1">
-                      <DollarSign className="size-3 text-emerald-500" />
-                      Base Price (USD) *
-                    </Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-sm text-muted-foreground font-mono">$</span>
-                      <Input
-                        type="number"
-                        min={0}
-                        step={1}
-                        className="pl-7 font-mono font-bold text-base"
-                        value={plan.priceUsd}
-                        onChange={(e) => handleUpdateField(key, 'priceUsd', Number(e.target.value))}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* Display Name */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Display Title</Label>
-                    <Input
+                    <label className={labelClassName}>Display Title</label>
+                    <input
                       value={plan.name}
                       onChange={(e) => handleUpdateField(key, 'name', e.target.value)}
-                      required
+                      className={fieldClassName}
                     />
                   </div>
 
-                  {/* Badge Text */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Callout Badge (Optional)</Label>
-                    <Input
-                      placeholder="e.g. Save 47% — Best Value"
-                      value={plan.badge || ''}
-                      onChange={(e) => handleUpdateField(key, 'badge', e.target.value)}
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className={labelClassName}>Callout Badge</label>
+                      <input
+                        placeholder="e.g. Best Value"
+                        value={plan.badge || ''}
+                        onChange={(e) => handleUpdateField(key, 'badge', e.target.value)}
+                        className={fieldClassName}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className={labelClassName}>AI Credits</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={plan.aiCredits}
+                        onChange={(e) => handleUpdateField(key, 'aiCredits', Number(e.target.value))}
+                        className={`${fieldClassName} font-mono tabular-nums`}
+                      />
+                    </div>
                   </div>
 
-                  {/* Description */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Subtitle Description</Label>
-                    <Textarea
+                    <label className={labelClassName}>Subtitle Description</label>
+                    <textarea
                       rows={2}
                       value={plan.description}
                       onChange={(e) => handleUpdateField(key, 'description', e.target.value)}
-                    />
-                  </div>
-
-                  {/* AI Credits */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold flex items-center gap-1">
-                      <Sparkles className="size-3 text-amber-500" />
-                      AI Debugging Credits Allocation
-                    </Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={plan.aiCredits}
-                      onChange={(e) => handleUpdateField(key, 'aiCredits', Number(e.target.value))}
+                      className="w-full p-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 resize-none transition-colors"
                     />
                   </div>
 
                   {/* Feature Bullets */}
-                  <div className="space-y-2 pt-2 border-t border-border/50">
+                  <div className="space-y-2.5 pt-4 border-t border-border">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold">Feature Bullets ({plan.features.length})</Label>
+                      <span className={labelClassName}>Features ({plan.features.length})</span>
                       <button
                         type="button"
                         onClick={() => handleAddFeature(key)}
-                        className="text-2xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                        className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="size-3" /> Add Item
+                        <Plus className="size-3" /> Add
                       </button>
                     </div>
 
                     <div className="space-y-2">
                       {plan.features.map((feat, fIdx) => (
                         <div key={fIdx} className="flex items-center gap-1.5">
-                          <Input
+                          <input
                             value={feat}
                             onChange={(e) => {
                               const nextFeats = [...plan.features];
                               nextFeats[fIdx] = e.target.value;
                               handleUpdateField(key, 'features', nextFeats);
                             }}
-                            className="text-xs h-8"
+                            className="flex-1 min-w-0 h-8 px-2.5 rounded-md border border-border bg-surface-sunken/30 text-xs text-foreground outline-none focus:border-emerald-500/70"
                           />
                           <button
                             type="button"
                             onClick={() => handleRemoveFeature(key, fIdx)}
-                            className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                            aria-label="Remove feature"
+                            className="size-8 shrink-0 rounded-md border border-transparent hover:border-border text-muted-foreground hover:text-destructive inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Trash2 className="size-3.5" />
                           </button>
@@ -361,20 +377,17 @@ export default function AdminPricingPage() {
                       ))}
                     </div>
                   </div>
+                </div>
 
-                  <div className="pt-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => savePlanMutation.mutate(plan)}
-                      disabled={savePlanMutation.isPending}
-                      className="w-full text-xs font-semibold"
-                    >
-                      Save {plan.name}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                <button
+                  type="button"
+                  onClick={() => savePlanMutation.mutate(plan)}
+                  disabled={savePlanMutation.isPending}
+                  className="w-full h-9 rounded-md border border-border bg-card hover:bg-surface-sunken/60 hover:border-emerald-500/50 text-xs font-semibold text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Save {key}
+                </button>
+              </section>
             );
           })}
         </div>

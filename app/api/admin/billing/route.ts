@@ -83,53 +83,81 @@ export async function GET(req: NextRequest) {
 
     const totalRedemptions = promoAgg[0]?.totalRedemptions || 0;
 
-    // Calculate total revenue and MRR in dollars
+    // Calculate total revenue and MRR separated by currency (never mix INR & USD)
     let totalRevenueUsd = 0;
+    let totalRevenueInr = 0;
     const days = 30;
-    const revenueByDay: Record<string, number> = {};
+    const revenueUsdByDay: Record<string, number> = {};
+    const revenueInrByDay: Record<string, number> = {};
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - (days - 1));
 
-    let preWindowTotal = 0;
+    let preWindowUsd = 0;
+    let preWindowInr = 0;
 
     for (const sub of allPaidSubs) {
       const planKey = sub.plan as CheckoutPlanKey;
-      const defaultPrice = dynamicPlans[planKey]?.priceUsd ?? (sub.plan === 'pro_annual' ? 119 : sub.plan === 'oa_pass' ? 39 : 19);
+      const defaultUsd = dynamicPlans[planKey]?.priceUsd ?? (sub.plan === 'pro_annual' ? 119 : sub.plan === 'oa_pass' ? 39 : 19);
+      const defaultInr = dynamicPlans[planKey]?.priceInr ?? (sub.plan === 'pro_annual' ? 999 : sub.plan === 'oa_pass' ? 299 : 199);
       const currency = sub.metadata?.currency === 'INR' ? 'INR' : 'USD';
-      const paidPrice = typeof sub.metadata?.paidAmount === 'number'
-        ? sub.metadata.paidAmount
-        : typeof sub.metadata?.paidPriceUsd === 'number' ? sub.metadata.paidPriceUsd : defaultPrice;
-
-      if (currency === 'USD') totalRevenueUsd += paidPrice;
+      const paidPrice =
+        currency === 'INR'
+          ? typeof sub.metadata?.paidAmount === 'number'
+            ? sub.metadata.paidAmount
+            : defaultInr
+          : typeof sub.metadata?.paidAmount === 'number'
+            ? sub.metadata.paidAmount
+            : typeof sub.metadata?.paidPriceUsd === 'number'
+              ? sub.metadata.paidPriceUsd
+              : defaultUsd;
 
       const subDate = new Date(sub.createdAt || now);
-      if (subDate < startDate) {
-        preWindowTotal += paidPrice;
+      const dateKey = format(subDate, 'yyyy-MM-dd');
+
+      if (currency === 'INR') {
+        totalRevenueInr += paidPrice;
+        if (subDate < startDate) {
+          preWindowInr += paidPrice;
+        } else {
+          revenueInrByDay[dateKey] = (revenueInrByDay[dateKey] || 0) + paidPrice;
+        }
       } else {
-        const dateKey = format(subDate, 'yyyy-MM-dd');
-        revenueByDay[dateKey] = (revenueByDay[dateKey] || 0) + paidPrice;
+        totalRevenueUsd += paidPrice;
+        if (subDate < startDate) {
+          preWindowUsd += paidPrice;
+        } else {
+          revenueUsdByDay[dateKey] = (revenueUsdByDay[dateKey] || 0) + paidPrice;
+        }
       }
     }
 
-    const proMonthlyPrice = dynamicPlans.pro_monthly?.priceUsd ?? 19;
-    const proAnnualPrice = dynamicPlans.pro_annual?.priceUsd ?? 119;
-    const mrrUsd = Math.round((proMonthlyCount * proMonthlyPrice) + (proAnnualCount * (proAnnualPrice / 12)));
+    const proMonthlyUsd = dynamicPlans.pro_monthly?.priceUsd ?? 19;
+    const proAnnualUsd = dynamicPlans.pro_annual?.priceUsd ?? 119;
+    const proMonthlyInr = dynamicPlans.pro_monthly?.priceInr ?? 199;
+    const proAnnualInr = dynamicPlans.pro_annual?.priceInr ?? 999;
+    const mrrUsd = Math.round(proMonthlyCount * proMonthlyUsd + proAnnualCount * (proAnnualUsd / 12));
+    const mrrInr = Math.round(proMonthlyCount * proMonthlyInr + proAnnualCount * (proAnnualInr / 12));
 
-    // Generate 30-day cumulative and daily revenue progression
-    let runningCumulative = preWindowTotal;
+    // Generate 30-day cumulative and daily revenue progression per currency
+    let runningUsd = preWindowUsd;
+    let runningInr = preWindowInr;
     const revenueTrend = [];
 
     for (let i = 0; i < days; i++) {
       const d = new Date(startDate);
       d.setDate(startDate.getDate() + i);
       const key = format(d, 'yyyy-MM-dd');
-      const dayRev = revenueByDay[key] || 0;
-      runningCumulative += dayRev;
+      const dayUsd = revenueUsdByDay[key] || 0;
+      const dayInr = revenueInrByDay[key] || 0;
+      runningUsd += dayUsd;
+      runningInr += dayInr;
 
       revenueTrend.push({
         date: key,
-        revenue: dayRev,
-        cumulativeRevenue: runningCumulative,
+        revenue: dayUsd,
+        cumulativeRevenue: runningUsd,
+        revenueInr: dayInr,
+        cumulativeRevenueInr: runningInr,
       });
     }
 
@@ -180,7 +208,9 @@ export async function GET(req: NextRequest) {
         totalPromos,
         totalRedemptions,
         totalRevenueUsd,
+        totalRevenueInr,
         mrrUsd,
+        mrrInr,
         revenueTrend,
       },
       data: rows,

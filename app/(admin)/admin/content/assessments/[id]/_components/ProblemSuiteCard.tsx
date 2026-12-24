@@ -228,7 +228,7 @@ export function ProblemSuiteCard({
 
               <Textarea
                 rows={8}
-                className="font-mono text-xs leading-relaxed bg-[#090D12] text-emerald-300 border-border/80"
+                className="font-mono text-xs leading-relaxed bg-[#0a1410] text-emerald-100 border-border"
                 value={currentProblem.starterCode[activeLangTab]}
                 onChange={(e) =>
                   onUpdateProblem({

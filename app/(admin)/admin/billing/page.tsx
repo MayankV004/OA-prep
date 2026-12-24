@@ -4,22 +4,10 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import {
-  CreditCard,
-  Plus,
-  Shield,
-  Percent,
-  TrendingUp,
-  DollarSign,
-} from 'lucide-react';
+import { CreditCard, Plus } from 'lucide-react';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
-
 import { DataTable, type Column } from '@/components/admin/DataTable';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { SkeletonRows } from '@/components/ui/skeleton';
-import { Metric, PageHeading, Text } from '@/components/ui/typography';
+import { Skeleton } from '@/components/ui/skeleton';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
@@ -29,17 +17,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-// Lazy-loaded line graph component to ensure smooth SSR and client canvas rendering
 const RevenueTrendChart = dynamic(
   () => import('@/components/admin/RevenueTrendChart').then((m) => m.RevenueTrendChart),
   {
-    loading: () => <div className="h-[250px] w-full rounded-2xl bg-muted/20 animate-pulse" />,
+    loading: () => <Skeleton className="h-[260px] w-full rounded-lg" />,
     ssr: false,
   }
 );
@@ -73,22 +58,33 @@ interface BillingApiResponse {
     totalPromos: number;
     totalRedemptions: number;
     totalRevenueUsd: number;
+    totalRevenueInr: number;
     mrrUsd: number;
+    mrrInr: number;
     revenueTrend: {
       date: string;
       revenue: number;
       cumulativeRevenue: number;
+      revenueInr?: number;
+      cumulativeRevenueInr?: number;
     }[];
   };
   data: SubscriptionRow[];
 }
+
+const PLAN_LABELS: Record<string, string> = {
+  pro_monthly: 'Pro Monthly',
+  pro_annual: 'Pro Annual',
+  oa_pass: 'OA Pass',
+  free: 'Free Core',
+  campus: 'Campus',
+};
 
 export default function AdminBillingPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState('all');
 
-  // Grant Pro Modal state
   const [isGrantOpen, setIsGrantOpen] = useState(false);
   const [grantUserId, setGrantUserId] = useState('');
   const [grantPlan, setGrantPlan] = useState<'pro_monthly' | 'pro_annual' | 'oa_pass'>('pro_monthly');
@@ -110,6 +106,7 @@ export default function AdminBillingPage() {
       setIsGrantOpen(false);
       setGrantUserId('');
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.billing() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.overview() });
     },
     onError: (err: Error) => {
       toast.error('Action failed', { description: err.message });
@@ -124,7 +121,9 @@ export default function AdminBillingPage() {
     totalPromos: 0,
     totalRedemptions: 0,
     totalRevenueUsd: 0,
+    totalRevenueInr: 0,
     mrrUsd: 0,
+    mrrInr: 0,
     revenueTrend: [],
   };
 
@@ -146,11 +145,11 @@ export default function AdminBillingPage() {
       primary: true,
       sortValue: (row) => row.userName,
       cell: (row) => (
-        <div className="flex min-w-0 flex-col">
-          <span className="font-semibold text-foreground truncate text-sm">
+        <div className="min-w-0">
+          <span className="text-xs font-semibold text-foreground block truncate">
             {row.userName}
           </span>
-          <span className="text-2xs text-muted-foreground truncate font-mono">
+          <span className="text-[11px] font-mono text-muted-foreground block truncate">
             {row.userEmail}
           </span>
         </div>
@@ -160,70 +159,59 @@ export default function AdminBillingPage() {
       id: 'plan',
       header: 'Plan',
       sortValue: (row) => row.plan,
-      cell: (row) => {
-        const planColors: Record<string, string> = {
-          pro_monthly: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-          pro_annual: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-          oa_pass: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
-          free: 'bg-muted text-muted-foreground',
-          campus: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-        };
-
-        const planNames: Record<string, string> = {
-          pro_monthly: 'Pro Monthly',
-          pro_annual: 'Pro Annual',
-          oa_pass: 'OA Pass',
-          free: 'Free Core',
-          campus: 'Campus',
-        };
-
-        return (
-          <div className="flex items-center gap-1.5">
-            <Badge variant="secondary" className={`font-mono text-2xs uppercase ${planColors[row.plan] || ''}`}>
-              {planNames[row.plan] || row.plan}
-            </Badge>
-            {row.grantedByAdmin && (
-              <span className="text-2xs text-muted-foreground font-mono" title="Granted manually by Admin">
-                [Admin]
-              </span>
+      cell: (row) => (
+        <div className="flex items-center gap-2 font-mono text-xs">
+          <span
+            className={cn(
+              'font-semibold',
+              row.plan === 'free' ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
             )}
-          </div>
-        );
-      },
+          >
+            {PLAN_LABELS[row.plan] || row.plan}
+          </span>
+          {row.grantedByAdmin && (
+            <span className="text-[10px] text-muted-foreground">[Admin]</span>
+          )}
+        </div>
+      ),
     },
     {
       id: 'status',
       header: 'Status',
       sortValue: (row) => row.status,
       cell: (row) => (
-        <Badge
-          variant="secondary"
-          className={
-            row.status === 'active'
-              ? 'bg-emerald-500/15 text-emerald-500'
-              : 'bg-red-500/15 text-destructive'
-          }
+        <span
+          className={cn(
+            'text-[10px] font-mono uppercase tracking-wider font-semibold',
+            row.status === 'active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+          )}
         >
           {row.status}
-        </Badge>
+        </span>
       ),
     },
     {
       id: 'promo',
-      header: 'Promo Applied',
+      header: 'Promo / Paid',
       hideBelow: 'md',
       sortValue: (row) => row.promoCode || '',
       cell: (row) =>
-        row.promoCode ? (
-          <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
-            <Percent className="size-3" />
-            {row.promoCode}
-             {row.paidAmount !== null && (
-               <span className="text-2xs text-muted-foreground font-normal">({row.currency === 'INR' ? '₹' : '$'}{row.paidAmount})</span>
+        row.promoCode || row.paidAmount !== null ? (
+          <span className="font-mono text-xs text-foreground">
+            {row.promoCode ? (
+              <span className="text-amber-600 dark:text-amber-400 font-semibold mr-1.5">
+                {row.promoCode}
+              </span>
+            ) : null}
+            {row.paidAmount !== null && (
+              <span className="text-muted-foreground tabular-nums">
+                {row.currency === 'INR' ? '₹' : '$'}
+                {row.paidAmount}
+              </span>
             )}
           </span>
         ) : (
-          <span className="text-muted-foreground text-xs">—</span>
+          <span className="text-xs text-muted-foreground">—</span>
         ),
     },
     {
@@ -232,12 +220,14 @@ export default function AdminBillingPage() {
       hideBelow: 'lg',
       sortValue: (row) => row.currentPeriodEnd,
       cell: (row) => (
-        <div className="flex flex-col text-xs">
-          <span className="font-mono text-foreground/90">
+        <div className="font-mono text-xs">
+          <span className="text-foreground block">
             {row.currentPeriodEnd ? format(parseISO(row.currentPeriodEnd), 'MMM dd, yyyy') : '—'}
           </span>
-          <span className="text-2xs text-muted-foreground">
-            {row.currentPeriodEnd ? formatDistanceToNow(parseISO(row.currentPeriodEnd), { addSuffix: true }) : ''}
+          <span className="text-[10px] text-muted-foreground">
+            {row.currentPeriodEnd
+              ? formatDistanceToNow(parseISO(row.currentPeriodEnd), { addSuffix: true })
+              : ''}
           </span>
         </div>
       ),
@@ -248,7 +238,7 @@ export default function AdminBillingPage() {
       hideBelow: 'lg',
       sortValue: (row) => row.provider,
       cell: (row) => (
-        <span className="font-mono text-2xs uppercase text-muted-foreground">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
           {row.provider}
         </span>
       ),
@@ -256,223 +246,202 @@ export default function AdminBillingPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Billing & Growth"
-        title="Subscriptions & Revenue"
-        description="Monitor active paid subscribers, manage candidate entitlements, and review promo code performance."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-10 text-xs font-semibold rounded-xl"
-              render={<Link href="/admin/billing/pricing" />}
-            >
-              Configure Pricing
-            </Button>
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Subscriptions &amp; Revenue
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Active subscribers, currency-separated revenue trajectories, and manual Pro access grants.
+          </p>
+        </div>
 
-            <Button
-              size="lg"
-              onClick={() => setIsGrantOpen(true)}
-              className="h-10 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl shadow-xs"
-            >
-              <Plus className="size-4 mr-1.5" />
-              Grant Pro Access
-            </Button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/admin/billing/pricing"
+            className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center transition-colors"
+          >
+            Pricing &amp; Plans
+          </Link>
+          <Link
+            href="/admin/billing/promos"
+            className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center transition-colors"
+          >
+            Promo Codes
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsGrantOpen(true)}
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus className="size-3.5" />
+            <span>Grant Pro</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Hairline KPI Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        <div className="bg-card p-5 space-y-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+            Gross Revenue (USD)
+          </span>
+          <span className="font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 block">
+            ${(stats.totalRevenueUsd || 0).toLocaleString()}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground block">
+            MRR ${(stats.mrrUsd || 0).toLocaleString()}/mo
+          </span>
+        </div>
+
+        <div className="bg-card p-5 space-y-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+            Gross Revenue (INR)
+          </span>
+          <span className="font-mono text-2xl font-bold tabular-nums text-foreground block">
+            ₹{(stats.totalRevenueInr || 0).toLocaleString()}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground block">
+            MRR ₹{(stats.mrrInr || 0).toLocaleString()}/mo
+          </span>
+        </div>
+
+        <div className="bg-card p-5 space-y-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+            Active Subscribers
+          </span>
+          <span className="font-mono text-2xl font-bold tabular-nums text-foreground block">
+            {stats.totalActiveSubscribers}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground block">
+            {stats.proMonthlyCount} Monthly · {stats.proAnnualCount} Annual
+          </span>
+        </div>
+
+        <div className="bg-card p-5 space-y-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+            OA Passes &amp; Promos
+          </span>
+          <span className="font-mono text-2xl font-bold tabular-nums text-foreground block">
+            {stats.oaPassCount}
+          </span>
+          <span className="text-[11px] font-mono text-muted-foreground block">
+            {stats.totalRedemptions} redemptions · {stats.totalPromos} codes
+          </span>
+        </div>
+      </section>
+
+      {/* Revenue Progression */}
+      <section className="border border-border rounded-lg bg-card p-5 sm:p-6">
+        {isLoading ? (
+          <Skeleton className="h-[260px] w-full rounded-lg" />
+        ) : (
+          <RevenueTrendChart
+            data={stats.revenueTrend || []}
+            totalRevenue={stats.totalRevenueUsd || 0}
+            totalRevenueInr={stats.totalRevenueInr || 0}
+            mrr={stats.mrrUsd || 0}
+            mrrInr={stats.mrrInr || 0}
+          />
+        )}
+      </section>
+
+      <DataTable
+        data={rows}
+        columns={columns}
+        getRowId={(row) => row._id}
+        loading={isLoading}
+        error={error}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search subscriber, email, or promo code…"
+        exportFilename="admin-subscriptions"
+        emptyTitle="No subscriptions found"
+        emptyDescription="Paid subscribers and admin access grants will appear here."
+        emptyIcon={CreditCard}
+        filters={
+          <select
+            aria-label="Filter by plan"
+            value={planFilter}
+            onChange={(e) => setPlanFilter(e.target.value)}
+            className="h-9 rounded-md border border-border bg-surface-sunken/40 px-3 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70 cursor-pointer"
+          >
+            <option value="all">All Plans</option>
+            <option value="pro_monthly">Pro Monthly</option>
+            <option value="pro_annual">Pro Annual</option>
+            <option value="oa_pass">OA Season Pass</option>
+            <option value="free">Free Core Tier</option>
+          </select>
         }
+        rowActions={(row) =>
+          row.plan !== 'free' && row.status === 'active' ? (
+            <button
+              type="button"
+              className="text-xs font-mono text-rose-500 hover:underline cursor-pointer"
+              onClick={() => {
+                if (row.userId && confirm(`Revoke Pro access for ${row.userName}?`)) {
+                  grantMutation.mutate({ userId: row.userId, action: 'revoke' });
+                }
+              }}
+            >
+              Revoke
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="text-xs font-mono text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              onClick={() => {
+                if (row.userId) {
+                  setGrantUserId(row.userId);
+                  setIsGrantOpen(true);
+                }
+              }}
+            >
+              Grant Pro
+            </button>
+          )
+        }
+        pageSize={15}
       />
 
-      {/* ── Metric Stat Cards ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="rounded-xl">
-          <CardContent className="p-4 space-y-1">
-            <Text size="caption" tone="muted" weight="medium" className="flex items-center gap-1">
-              <DollarSign className="size-3.5 text-emerald-500" /> Gross Revenue
-            </Text>
-            <Metric className="text-emerald-500">
-              ${(stats.totalRevenueUsd || 0).toLocaleString()}
-            </Metric>
-            <Text size="micro" tone="muted">
-              All-time paid memberships & passes
-            </Text>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardContent className="p-4 space-y-1">
-            <Text size="caption" tone="muted" weight="medium" className="flex items-center gap-1">
-              <TrendingUp className="size-3.5 text-emerald-500" /> Projected MRR
-            </Text>
-            <Metric>
-              ${(stats.mrrUsd || 0).toLocaleString()}
-              <span className="text-xs font-normal text-muted-foreground font-mono">/mo</span>
-            </Metric>
-            <Text size="micro" tone="muted">
-              Active monthly + amortized annual
-            </Text>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardContent className="p-4 space-y-1">
-            <Text size="caption" tone="muted" weight="medium">
-              Active Paid Members
-            </Text>
-            <Metric>{stats.totalActiveSubscribers}</Metric>
-            <Text size="micro" tone="muted">
-              {stats.proMonthlyCount} Monthly • {stats.proAnnualCount} Annual
-            </Text>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-xl">
-          <CardContent className="p-4 space-y-1">
-            <Text size="caption" tone="muted" weight="medium">
-              OA Passes & Promos
-            </Text>
-            <Metric>{stats.oaPassCount}</Metric>
-            <Text size="micro" tone="muted">
-              {stats.totalRedemptions} redemptions ({stats.totalPromos} codes)
-            </Text>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Revenue Progression Line Graph ── */}
-      <Card className="rounded-2xl border-border/80 bg-card/60 backdrop-blur-xs shadow-xs overflow-hidden">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <TrendingUp className="size-4 text-emerald-500" />
-                Revenue Progression & Trajectory
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Historical 30-day cumulative gross revenue and daily cash inflow in USD ($).
-              </CardDescription>
-            </div>
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-2xs font-mono font-medium border border-emerald-500/20">
-              <DollarSign className="size-3" />
-              <span>USD Currency</span>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-2">
-          {isLoading ? (
-            <div className="h-[250px] w-full rounded-xl bg-muted/20 animate-pulse flex items-center justify-center">
-              <span className="text-xs font-mono text-muted-foreground">Loading revenue trajectory...</span>
-            </div>
-          ) : (
-            <RevenueTrendChart
-              data={stats.revenueTrend || []}
-              totalRevenue={stats.totalRevenueUsd || 0}
-              mrr={stats.mrrUsd || 0}
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Subscriptions Data Table ── */}
-      {isLoading ? (
-        <div className="rounded-xl bg-card p-4 shadow-xs">
-          <SkeletonRows rows={5} />
-        </div>
-      ) : (
-        <DataTable
-          data={rows}
-          columns={columns}
-          getRowId={(row) => row._id}
-          loading={isLoading}
-          error={error}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search subscriber name, email, or promo code…"
-          emptyTitle="No subscriptions found"
-          emptyDescription="Paid subscribers and access grants will appear here."
-          emptyIcon={CreditCard}
-          filters={
-            <select
-              aria-label="Filter by plan"
-              value={planFilter}
-              onChange={(e) => setPlanFilter(e.target.value)}
-              className="h-9 rounded-lg bg-surface-sunken px-3 text-xs sm:text-sm text-foreground outline-none border border-border/60"
-            >
-              <option value="all">All Plans</option>
-              <option value="pro_monthly">Pro Monthly</option>
-              <option value="pro_annual">Pro Annual</option>
-              <option value="oa_pass">OA Season Pass</option>
-              <option value="free">Free Core Tier</option>
-            </select>
-          }
-          rowActions={(row) => (
-            <div className="flex items-center gap-1">
-              {row.plan !== 'free' && row.status === 'active' ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-2xs text-destructive hover:bg-destructive/10"
-                  onClick={() => {
-                    if (row.userId && confirm(`Revoke Pro access for ${row.userName}?`)) {
-                      grantMutation.mutate({ userId: row.userId, action: 'revoke' });
-                    }
-                  }}
-                >
-                  Revoke
-                </Button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-2xs text-emerald-500 hover:bg-emerald-500/10"
-                  onClick={() => {
-                    if (row.userId) {
-                      setGrantUserId(row.userId);
-                      setIsGrantOpen(true);
-                    }
-                  }}
-                >
-                  Grant Pro
-                </Button>
-              )}
-            </div>
-          )}
-          pageSize={15}
-        />
-      )}
-
-      {/* ── Grant Pro Access Dialog ── */}
+      {/* Grant Pro Dialog */}
       <Dialog open={isGrantOpen} onOpenChange={setIsGrantOpen}>
-        <DialogContent className="sm:max-w-[460px] p-6">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Shield className="size-5 text-emerald-500" />
+        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b border-border space-y-1">
+            <DialogTitle className="font-display text-base font-bold">
               Grant Manual Pro Access
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Manually upgrade a candidate or university student account without requiring credit card checkout.
+              Upgrade a candidate account directly without checkout.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-3">
+          <div className="p-6 space-y-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">User ID or Mongo ID *</Label>
-              <Input
-                placeholder="User ID or search target"
+              <label className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground block">
+                User ID *
+              </label>
+              <input
+                placeholder="Mongo ObjectId"
                 value={grantUserId}
                 onChange={(e) => setGrantUserId(e.target.value)}
                 required
+                className="w-full h-9 px-3 rounded-md border border-border bg-surface-sunken/40 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Plan Level</Label>
+                <label className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground block">
+                  Plan
+                </label>
                 <select
                   value={grantPlan}
-                  onChange={(e) => setGrantPlan(e.target.value as 'pro_monthly' | 'pro_annual' | 'oa_pass')}
-                  className="w-full h-10 rounded-lg bg-surface-sunken px-3 text-xs text-foreground outline-none border border-border"
+                  onChange={(e) =>
+                    setGrantPlan(e.target.value as 'pro_monthly' | 'pro_annual' | 'oa_pass')
+                  }
+                  className="w-full h-9 rounded-md border border-border bg-surface-sunken/40 px-3 text-xs text-foreground focus:outline-none focus:border-emerald-500/70"
                 >
                   <option value="pro_monthly">Pro Monthly</option>
                   <option value="pro_annual">Pro Annual</option>
@@ -481,37 +450,45 @@ export default function AdminBillingPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Duration (Days)</Label>
-                <Input
+                <label className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground block">
+                  Duration (Days)
+                </label>
+                <input
                   type="number"
                   min={1}
                   max={3650}
                   value={grantDurationDays}
                   onChange={(e) => setGrantDurationDays(Number(e.target.value))}
+                  className="w-full h-9 px-3 rounded-md border border-border bg-surface-sunken/40 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500/70"
                 />
               </div>
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsGrantOpen(false)}>
+          <div className="px-6 py-4 border-t border-border bg-surface-sunken/25 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsGrantOpen(false)}
+              className="h-9 px-4 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+            >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               disabled={!grantUserId || grantMutation.isPending}
-              onClick={() => {
+              onClick={() =>
                 grantMutation.mutate({
                   userId: grantUserId,
                   action: 'grant',
                   plan: grantPlan,
                   durationDays: grantDurationDays,
-                });
-              }}
-              className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold"
+                })
+              }
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
               {grantMutation.isPending ? 'Granting...' : 'Grant Access'}
-            </Button>
-          </DialogFooter>
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

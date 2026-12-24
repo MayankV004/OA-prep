@@ -23,7 +23,15 @@ import { type NavSection } from './nav';
 const EXPANDED = 248;
 const COLLAPSED = 64;
 
-function Brand({ collapsed, href }: { collapsed: boolean; href: string }) {
+function Brand({
+  collapsed,
+  href,
+  isAdminConsole,
+}: {
+  collapsed: boolean;
+  href: string;
+  isAdminConsole: boolean;
+}) {
   return (
     <Link
       href={href}
@@ -32,17 +40,23 @@ function Brand({ collapsed, href }: { collapsed: boolean; href: string }) {
         'focus-visible:ring-2 focus-visible:ring-emerald-500/50',
         collapsed && 'justify-center'
       )}
-      aria-label="BigO home"
+      aria-label={isAdminConsole ? 'BigO Admin Dashboard' : 'BigO home'}
     >
       <BigOIcon className="size-7.5 shrink-0 rounded-lg shadow-none" />
       <span
         className={cn(
-          'truncate font-display text-[17px] font-black tracking-tight text-foreground',
-          'transition-opacity duration-200 ease-out-quart',
-          collapsed && 'w-0 opacity-0'
+          'flex min-w-0 flex-col transition-opacity duration-200 ease-out-quart',
+          collapsed && 'w-0 opacity-0 overflow-hidden'
         )}
       >
-        Big<span className="text-emerald-600 dark:text-emerald-400">O</span>
+        <span className="truncate font-display text-[17px] leading-none font-black tracking-tight text-foreground">
+          Big<span className="text-emerald-600 dark:text-emerald-400">O</span>
+        </span>
+        {isAdminConsole && (
+          <span className="mt-0.5 truncate font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400">
+            Admin Dashboard
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -129,9 +143,9 @@ function SearchTrigger({
   );
 }
 
-function UpgradeLink({ collapsed }: { collapsed: boolean }) {
+function UpgradeLink({ collapsed, isAdminConsole }: { collapsed: boolean; isAdminConsole: boolean }) {
   const { isPro } = useSubscription();
-  if (isPro || collapsed) return null;
+  if (isPro || collapsed || isAdminConsole) return null;
 
   return (
     <Link
@@ -165,6 +179,8 @@ function SidebarBody({
   onCloseMobile?: () => void;
   idPrefix: string;
 }) {
+  const isAdminConsole = homeHref === '/admin' || idPrefix.startsWith('admin');
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Header row aligned with Topbar h-14 hairline */}
@@ -174,7 +190,7 @@ function SidebarBody({
           collapsed ? 'justify-center' : 'justify-between gap-2'
         )}
       >
-        <Brand collapsed={collapsed} href={homeHref} />
+        <Brand collapsed={collapsed} href={homeHref} isAdminConsole={isAdminConsole} />
 
         {!collapsed && onToggleCollapse ? (
           <CollapseButton collapsed={false} onToggle={onToggleCollapse} />
@@ -214,7 +230,7 @@ function SidebarBody({
 
       {/* Footer: quiet Pro link + User menu */}
       <div className="shrink-0 px-2 pb-2">
-        <UpgradeLink collapsed={collapsed} />
+        <UpgradeLink collapsed={collapsed} isAdminConsole={isAdminConsole} />
         <div
           className={cn(
             'pt-2 border-t border-border/70',

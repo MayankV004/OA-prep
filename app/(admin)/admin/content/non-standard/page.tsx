@@ -306,7 +306,7 @@ export default function AdminNonStandardPage() {
                   </Button>
                 }
               />
-              <DialogContent className="sm:max-w-2xl md:max-w-3xl p-6 sm:p-8 rounded-2xl border border-border/80 bg-background/95 backdrop-blur-xl shadow-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="sm:max-w-2xl md:max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
                 <DialogHeader className="space-y-1.5 pb-3 border-b border-border/40">
                   <div className="flex items-center gap-2.5">
                     <span className="p-2 rounded-xl bg-primary/10 text-primary">

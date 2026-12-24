@@ -12,21 +12,14 @@ import {
   Shield,
   ShieldOff,
   Trash2,
-  UserX,
 } from 'lucide-react';
-
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Progress } from '@/components/ui/progress';
-import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { Heading, Metric, PageHeading, Text } from '@/components/ui/typography';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
+import { cn } from '@/lib/utils';
 
 interface UserDetail {
   _id: string;
@@ -41,23 +34,6 @@ interface UserDetail {
 }
 
 type PendingAction = 'demote' | 'disable' | 'delete';
-
-function DetailField({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1">
-      <Text size="micro" tone="muted" weight="medium" className="uppercase tracking-[0.08em]">
-        {label}
-      </Text>
-      {children}
-    </div>
-  );
-}
 
 export default function AdminUserDetailPage({
   params,
@@ -121,9 +97,8 @@ export default function AdminUserDetailPage({
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      // Confirmation is handled by ConfirmDialog before this runs.
       await adminApi.deleteUser(id, true);
-      router.push('/admin');
+      router.push('/admin/users');
     },
     onSuccess: () => {
       setConfirming(null);
@@ -139,42 +114,39 @@ export default function AdminUserDetailPage({
       }),
   });
 
-  /* ── Loading ─────────────────────────────────────────────────── */
-
   if (isLoading) {
     return (
-      <div className="max-w-3xl space-y-6">
-        <div className="space-y-2">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-8 w-56" />
+      <div className="w-full pb-20 space-y-6">
+        <Skeleton className="h-4 w-28 rounded" />
+        <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-8 border-t border-border pt-6">
+          <div className="space-y-4">
+            <Skeleton className="size-16 rounded-full" />
+            <Skeleton className="h-7 w-48 rounded" />
+            <Skeleton className="h-4 w-56 rounded" />
+          </div>
+          <div className="space-y-6">
+            <Skeleton className="h-28 w-full rounded-lg" />
+            <Skeleton className="h-52 w-full rounded-lg" />
+          </div>
         </div>
-        <Skeleton className="h-40 w-full rounded-xl" />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-        <Skeleton className="h-32 w-full rounded-xl" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="max-w-3xl">
-        <div className="rounded-xl bg-card shadow-e2">
-          <EmptyState
-            icon={UserX}
-            title="User not found"
-            description="This account may have been deleted, or the link is out of date."
-            action={
-              <Button variant="soft" render={<Link href="/admin/users" />}>
-                <ArrowLeft aria-hidden />
-                Back to users
-              </Button>
-            }
-          />
-        </div>
+      <div className="w-full border border-border rounded-lg bg-card p-12 text-center space-y-3">
+        <h2 className="font-display text-lg font-bold text-foreground">Candidate not found</h2>
+        <p className="text-xs font-mono text-muted-foreground">
+          This account may have been deleted or the ID is invalid.
+        </p>
+        <Link
+          href="/admin/users"
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-border text-xs font-medium text-foreground hover:bg-surface-sunken/50 transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Back to candidates</span>
+        </Link>
       </div>
     );
   }
@@ -187,220 +159,223 @@ export default function AdminUserDetailPage({
     roleMutation.isPending || disableMutation.isPending || deleteMutation.isPending;
 
   return (
-    <div className="animate-in-fade max-w-3xl space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 h-11 sm:h-7"
-        render={<Link href="/admin/users" />}
+    <div className="w-full pb-20 space-y-6">
+      <Link
+        href="/admin/users"
+        className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
       >
-        <ArrowLeft aria-hidden />
-        All users
-      </Button>
+        <ArrowLeft className="size-3.5" />
+        <span>All candidates</span>
+      </Link>
 
-      {/* ── Identity ───────────────────────────────────────────── */}
-      <PageHeading
-        overline="User"
-        title={user.name}
-        description={user.email}
-        actions={
-          <div className="flex items-center gap-2">
-            {user.role === 'admin' ? (
-              <Badge variant="secondary" className="bg-accent text-accent-foreground">
-                <Shield aria-hidden />
-                Admin
-              </Badge>
-            ) : (
-              <Badge variant="secondary">User</Badge>
-            )}
-            {user.disabled ? (
-              <Badge variant="destructive">Disabled</Badge>
-            ) : (
-              <Badge variant="secondary" className="bg-success-muted text-success">
-                Active
-              </Badge>
-            )}
+      <div className="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)] items-start border-t border-border">
+        {/* Left Identity Spine */}
+        <aside className="py-6 lg:py-8 lg:pr-8 lg:border-r border-b lg:border-b-0 border-border space-y-6">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-[0.14em]">
+            <span className={user.role === 'admin' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'}>
+              {user.role}
+            </span>
+            <span className={user.disabled ? 'text-rose-500 font-semibold' : 'text-emerald-600 dark:text-emerald-400 font-semibold'}>
+              {user.disabled ? 'Disabled' : 'Active'}
+            </span>
           </div>
-        }
-      />
 
-      <Card>
-        <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <span
-            aria-hidden
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-lg font-semibold text-accent-foreground"
-          >
-            {user.name?.[0]?.toUpperCase() ?? '?'}
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="grid size-16 shrink-0 place-items-center rounded-full bg-emerald-600 text-xl font-mono font-bold text-white ring-1 ring-emerald-500/40">
+              {user.name?.[0]?.toUpperCase() ?? '?'}
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground truncate">
+                {user.name}
+              </h1>
+              <p className="text-[11px] font-mono text-muted-foreground break-all">{user.email}</p>
+            </div>
+          </div>
 
-          <div className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-3">
-            <DetailField label="Email">
-              <Text size="caption" tone="primary" className="break-all">
-                {user.email}
-              </Text>
-            </DetailField>
-            <DetailField label="Joined">
-              <Text size="caption" tone="primary" numeric>
+          <dl className="divide-y divide-border/70 border-y border-border/70 text-xs">
+            <div className="py-3 flex items-center justify-between gap-2">
+              <dt className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                Account ID
+              </dt>
+              <dd className="font-mono text-[11px] text-foreground truncate max-w-[160px]">
+                {user._id}
+              </dd>
+            </div>
+            <div className="py-3 flex items-center justify-between gap-2">
+              <dt className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                Joined
+              </dt>
+              <dd className="font-mono text-[11px] text-foreground">
                 {user.createdAt
                   ? formatDistanceToNow(parseISO(user.createdAt), { addSuffix: true })
                   : '—'}
-              </Text>
-            </DetailField>
-            <DetailField label="Last seen">
-              <Text size="caption" tone="primary" numeric>
+              </dd>
+            </div>
+            <div className="py-3 flex items-center justify-between gap-2">
+              <dt className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                Last Seen
+              </dt>
+              <dd className="font-mono text-[11px] text-foreground">
                 {user.lastSeenAt
                   ? formatDistanceToNow(parseISO(user.lastSeenAt), { addSuffix: true })
                   : 'Never'}
-              </Text>
-            </DetailField>
-          </div>
-        </CardContent>
-      </Card>
+              </dd>
+            </div>
+          </dl>
 
-      {/* ── Stats ──────────────────────────────────────────────── */}
-      <section className="space-y-3">
-        <Heading level="overline">Platform activity</Heading>
+          <Link
+            href="/admin/billing"
+            className="w-full h-9 px-3 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center justify-center transition-colors"
+          >
+            Manage Subscription
+          </Link>
+        </aside>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Card size="sm">
-            <CardContent className="space-y-0.5">
-              <Text size="micro" tone="muted" weight="medium" className="uppercase tracking-[0.08em]">
+        {/* Right Telemetry & Controls */}
+        <main className="py-6 lg:py-8 lg:pl-9 xl:pl-12 space-y-8 min-w-0">
+          {/* Progress KPI Strip */}
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-border border border-border rounded-lg overflow-hidden">
+            <div className="bg-card p-5 space-y-1">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
                 Completed
-              </Text>
-              <Metric className="text-xl sm:text-2xl">{user.completedProblems}</Metric>
-            </CardContent>
-          </Card>
+              </span>
+              <span className="font-mono text-2xl font-bold tabular-nums text-foreground">
+                {user.completedProblems}
+              </span>
+            </div>
 
-          <Card size="sm">
-            <CardContent className="space-y-0.5">
-              <Text size="micro" tone="muted" weight="medium" className="uppercase tracking-[0.08em]">
-                Tracked problems
-              </Text>
-              <Metric className="text-xl sm:text-2xl">{user.totalProblems}</Metric>
-            </CardContent>
-          </Card>
+            <div className="bg-card p-5 space-y-1">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
+                Tracked Problems
+              </span>
+              <span className="font-mono text-2xl font-bold tabular-nums text-foreground">
+                {user.totalProblems}
+              </span>
+            </div>
 
-          <Card size="sm">
-            <CardContent className="space-y-2">
-              <Text size="micro" tone="muted" weight="medium" className="uppercase tracking-[0.08em]">
-                Completion
-              </Text>
-              <Metric className="text-xl sm:text-2xl">{completionPct}%</Metric>
-              <Progress value={completionPct} aria-label="Problem completion" />
-              <Text size="micro" tone="muted" numeric>
-                {user.completedProblems} of {user.totalProblems} problems
-              </Text>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
+            <div className="bg-card p-5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                  Completion
+                </span>
+                <span className="font-mono text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {completionPct}%
+                </span>
+              </div>
+              <div className="h-[3px] w-full rounded-full bg-surface-sunken overflow-hidden">
+                <div
+                  style={{ width: `${completionPct}%` }}
+                  className="h-full bg-emerald-500 rounded-full transition-[width] duration-500"
+                />
+              </div>
+              <span className="text-[11px] font-mono text-muted-foreground block tabular-nums">
+                {user.completedProblems} of {user.totalProblems}
+              </span>
+            </div>
+          </section>
 
-      {/* ── Administrative actions ─────────────────────────────── */}
-      <section className="space-y-3">
-        <Heading level="overline">Administrative actions</Heading>
+          {/* Governance Actions */}
+          <section className="border border-border rounded-lg bg-card overflow-hidden divide-y divide-border">
+            <div className="px-6 py-4 bg-surface-sunken/25">
+              <h2 className="font-display text-sm font-bold text-foreground">
+                Administrative Actions
+              </h2>
+            </div>
 
-        <div className="overflow-hidden rounded-xl bg-surface-sunken shadow-e1">
-          <div className="space-y-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Text size="caption" tone="primary" weight="medium">
-                  {user.role === 'admin' ? 'Demote to user' : 'Promote to admin'}
-                </Text>
-                <Text size="micro" tone="muted">
+            <div className="p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <span className="text-sm font-semibold text-foreground block">
+                  {user.role === 'admin' ? 'Demote to User' : 'Promote to Admin'}
+                </span>
+                <span className="text-xs text-muted-foreground block">
                   {user.role === 'admin'
-                    ? 'Removes access to every admin screen.'
-                    : 'Grants full access to every admin screen.'}
-                </Text>
+                    ? 'Revoke access to every admin screen immediately.'
+                    : 'Grant full administrative privileges across the platform.'}
+                </span>
               </div>
 
               {user.role === 'admin' ? (
-                <Button
-                  variant="soft"
-                  className="h-11 sm:h-8"
+                <button
+                  type="button"
                   disabled={isPending}
                   onClick={() => setConfirming('demote')}
+                  className="h-9 px-4 rounded-md border border-border bg-card hover:bg-surface-sunken/60 text-xs font-medium text-foreground inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <ShieldOff aria-hidden />
-                  Demote to user
-                </Button>
+                  <ShieldOff className="size-3.5" />
+                  <span>Demote</span>
+                </button>
               ) : (
-                <Button
-                  variant="soft"
-                  className="h-11 sm:h-8"
-                  loading={roleMutation.isPending}
+                <button
+                  type="button"
                   disabled={isPending}
                   onClick={() => roleMutation.mutate('admin')}
+                  className="h-9 px-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15 text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Shield aria-hidden />
-                  Promote to admin
-                </Button>
+                  <Shield className="size-3.5" />
+                  <span>Promote to Admin</span>
+                </button>
               )}
             </div>
 
-            <div className="h-px bg-divider" />
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Text size="caption" tone="primary" weight="medium">
-                  {user.disabled ? 'Enable account' : 'Disable account'}
-                </Text>
-                <Text size="micro" tone="muted">
+            <div className="p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <span className="text-sm font-semibold text-foreground block">
+                  {user.disabled ? 'Enable Account' : 'Disable Account'}
+                </span>
+                <span className="text-xs text-muted-foreground block">
                   {user.disabled
-                    ? 'Restores sign-in for this account.'
-                    : 'Blocks sign-in without deleting any data.'}
-                </Text>
+                    ? 'Restore sign-in access for this candidate.'
+                    : 'Block sign-in without deleting any stored progress.'}
+                </span>
               </div>
 
               {user.disabled ? (
-                <Button
-                  variant="soft"
-                  className="h-11 sm:h-8"
-                  loading={disableMutation.isPending}
+                <button
+                  type="button"
                   disabled={isPending}
                   onClick={() => disableMutation.mutate(false)}
+                  className="h-9 px-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15 text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <CheckCircle aria-hidden />
-                  Enable account
-                </Button>
+                  <CheckCircle className="size-3.5" />
+                  <span>Enable Account</span>
+                </button>
               ) : (
-                <Button
-                  variant="soft"
-                  className="h-11 sm:h-8"
+                <button
+                  type="button"
                   disabled={isPending}
                   onClick={() => setConfirming('disable')}
+                  className="h-9 px-4 rounded-md border border-border bg-card hover:bg-surface-sunken/60 text-xs font-medium text-foreground inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Ban aria-hidden />
-                  Disable account
-                </Button>
+                  <Ban className="size-3.5" />
+                  <span>Disable Account</span>
+                </button>
               )}
             </div>
-          </div>
 
-          {/* Irreversible action, held apart from the reversible ones. */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-danger-muted p-5">
-            <div className="min-w-0">
-              <Text size="caption" tone="danger" weight="semibold">
-                Delete this user
-              </Text>
-              <Text size="micro" tone="muted">
-                Permanently wipes the account and all of its tracked data.
-              </Text>
+            <div className={cn('p-6 flex flex-wrap items-center justify-between gap-4 bg-rose-500/[0.04]')}>
+              <div className="space-y-0.5 min-w-0">
+                <span className="text-sm font-semibold text-rose-500 block">
+                  Delete Account Permanently
+                </span>
+                <span className="text-xs text-muted-foreground block">
+                  Wipes the user document and all tracked problem/progress data. Irreversible.
+                </span>
+              </div>
+
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setConfirming('delete')}
+                className="h-9 px-4 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="size-3.5" />
+                <span>Delete User</span>
+              </button>
             </div>
+          </section>
+        </main>
+      </div>
 
-            <Button
-              variant="destructive-solid"
-              className="h-11 sm:h-8"
-              disabled={isPending}
-              onClick={() => setConfirming('delete')}
-            >
-              <Trash2 aria-hidden />
-              Delete user
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Confirmations ──────────────────────────────────────── */}
       <ConfirmDialog
         open={confirming === 'demote'}
         onOpenChange={(open) => {
@@ -409,12 +384,6 @@ export default function AdminUserDetailPage({
         itemName={user.name}
         action="demote"
         confirmLabel="Yes, demote"
-        description={
-          <>
-            <span className="font-medium text-foreground">{user.name}</span> will
-            immediately lose access to every admin screen.
-          </>
-        }
         pending={roleMutation.isPending}
         onConfirm={() => roleMutation.mutate('user')}
       />
@@ -427,13 +396,6 @@ export default function AdminUserDetailPage({
         itemName={user.name}
         action="disable"
         confirmLabel="Yes, disable"
-        description={
-          <>
-            <span className="font-medium text-foreground">{user.name}</span> will
-            no longer be able to sign in. No data is deleted and this can be
-            reversed.
-          </>
-        }
         pending={disableMutation.isPending}
         onConfirm={() => disableMutation.mutate(true)}
       />
@@ -446,14 +408,6 @@ export default function AdminUserDetailPage({
         itemName={user.name}
         action="delete"
         confirmLabel="Yes, delete permanently"
-        description={
-          <>
-            This permanently deletes{' '}
-            <span className="font-medium text-foreground">{user.name}</span> (
-            {user.email}) and every problem they have tracked. This cannot be
-            undone.
-          </>
-        }
         pending={deleteMutation.isPending}
         onConfirm={() => deleteMutation.mutate()}
       />

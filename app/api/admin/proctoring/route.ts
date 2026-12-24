@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { withRole } from '@/lib/auth';
 import { AssessmentSubmission } from '@/models/assessmentSubmission';
-// Ensure models are registered for populate
-import '@/models/user';
-import '@/models/assessment';
+import { User } from '@/models/user';
+import { Assessment } from '@/models/assessment';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +34,35 @@ export async function GET(req: NextRequest) {
       filter.cheatingRiskPercentage = { $gte: minRisk };
     }
 
+    // Server-side search before pagination so older flagged sessions remain discoverable
+    if (search) {
+      const safeQ = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const [matchedUsers, matchedAssessments] = await Promise.all([
+        User.find({
+          $or: [
+            { name: { $regex: safeQ, $options: 'i' } },
+            { email: { $regex: safeQ, $options: 'i' } },
+          ],
+        })
+          .select('_id')
+          .lean<Array<{ _id: unknown }>>(),
+        Assessment.find({
+          $or: [
+            { title: { $regex: safeQ, $options: 'i' } },
+            { company: { $regex: safeQ, $options: 'i' } },
+            { slug: { $regex: safeQ, $options: 'i' } },
+          ],
+        })
+          .select('_id')
+          .lean<Array<{ _id: unknown }>>(),
+      ]);
+
+      filter.$or = [
+        { userId: { $in: matchedUsers.map((u) => u._id) } },
+        { assessmentId: { $in: matchedAssessments.map((a) => a._id) } },
+      ];
+    }
+
     const [submissions, total, flaggedCount, suspiciousCount, cleanCount] = await Promise.all([
       AssessmentSubmission.find(filter)
         .populate('userId', 'name email image')
@@ -49,26 +77,8 @@ export async function GET(req: NextRequest) {
       AssessmentSubmission.countDocuments({ integrityVerdict: 'clean' }),
     ]);
 
-    // Client-side text search fallback if search parameter is provided
-    let filteredSubmissions = submissions;
-    if (search) {
-      const q = search.toLowerCase();
-      filteredSubmissions = submissions.filter((sub) => {
-        const userName = sub.userId?.name?.toLowerCase() || '';
-        const userEmail = sub.userId?.email?.toLowerCase() || '';
-        const oaTitle = sub.assessmentId?.title?.toLowerCase() || '';
-        const company = sub.assessmentId?.company?.toLowerCase() || '';
-        return (
-          userName.includes(q) ||
-          userEmail.includes(q) ||
-          oaTitle.includes(q) ||
-          company.includes(q)
-        );
-      });
-    }
-
     return NextResponse.json({
-      data: filteredSubmissions,
+      data: submissions,
       stats: {
         total,
         flaggedCount,

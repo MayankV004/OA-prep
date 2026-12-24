@@ -2,20 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Activity,
-  Cpu,
-  Database,
-  Zap,
-  Play,
-  RefreshCw,
-  CheckCircle2,
-  XCircle,
-  Terminal,
-  Code2,
-  BarChart3,
-  Layers,
-} from 'lucide-react';
+import { Play, RefreshCw } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -32,12 +19,7 @@ import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
 import { toast } from 'sonner';
-
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { PageHeading, Text } from '@/components/ui/typography';
 
 interface RunnerTelemetryResponse {
   runner: {
@@ -63,6 +45,14 @@ interface RunnerTelemetryResponse {
     languageDistribution: Array<{ language: string; count: number }>;
   };
 }
+
+const AUTOMATION_JOBS = [
+  { name: 'Contest Sync', path: '/api/cron/contests-sync', schedule: 'Daily · external catalog' },
+  { name: 'Contest Alerts', path: '/api/cron/contest-alerts', schedule: 'Scheduled · 24h / 2h / 30m emails' },
+  { name: 'Revision Alerts', path: '/api/cron/revision-alerts', schedule: 'Daily · spaced repetition digest' },
+  { name: 'User Contests Sync', path: '/api/cron/user-contests-sync', schedule: 'Periodic · linked handles refresh' },
+  { name: 'Email Worker', path: '/api/workers/email', schedule: 'Queue · outbound transactional mail' },
+];
 
 export default function RunnerOperationsPage() {
   const queryClient = useQueryClient();
@@ -92,9 +82,9 @@ export default function RunnerOperationsPage() {
         exitCode: number;
         success: boolean;
       }>(payload),
-    onSuccess: (data) => {
-      setBenchmarkResult(data);
-      toast.success(`Benchmark finished in ${data.latencyMs}ms`);
+    onSuccess: (res) => {
+      setBenchmarkResult(res);
+      toast.success(`Benchmark finished in ${res.latencyMs}ms`);
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.runner() });
     },
     onError: (err: Error) => {
@@ -105,11 +95,17 @@ export default function RunnerOperationsPage() {
   const handleLanguageChange = (lang: 'python' | 'cpp' | 'java') => {
     setSelectedLanguage(lang);
     if (lang === 'python') {
-      setTestCode('import sys\nprint("BigO Runner Container Diagnostic OK")\nprint(f"Python: {sys.version.split()[0]}")');
+      setTestCode(
+        'import sys\nprint("BigO Runner Container Diagnostic OK")\nprint(f"Python: {sys.version.split()[0]}")'
+      );
     } else if (lang === 'cpp') {
-      setTestCode('#include <iostream>\nint main() {\n    std::cout << "BigO Runner Container Diagnostic OK (C++)" << std::endl;\n    return 0;\n}');
+      setTestCode(
+        '#include <iostream>\nint main() {\n    std::cout << "BigO Runner Container Diagnostic OK (C++)" << std::endl;\n    return 0;\n}'
+      );
     } else {
-      setTestCode('public class Main {\n    public static void main(String[] args) {\n        System.out.println("BigO Runner Container Diagnostic OK (Java)");\n    }\n}');
+      setTestCode(
+        'public class Main {\n    public static void main(String[] args) {\n        System.out.println("BigO Runner Container Diagnostic OK (Java)");\n    }\n}'
+      );
     }
   };
 
@@ -128,343 +124,366 @@ export default function RunnerOperationsPage() {
 
   const statusPieData = [
     { name: 'Accepted', value: stats?.acceptedCount || 0, color: '#10b981' },
-    { name: 'Wrong Answer', value: stats?.wrongAnswerCount || 0, color: '#ef4444' },
+    { name: 'Wrong Answer', value: stats?.wrongAnswerCount || 0, color: '#f43f5e' },
     { name: 'Time Limit', value: stats?.tleCount || 0, color: '#f59e0b' },
   ].filter((d) => d.value > 0);
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Top Header */}
-      <PageHeading
-        title="Runner & Operations Center"
-        description="Real-time container execution telemetry, sandbox diagnostics, and infrastructure latency monitor."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              disabled={isRefetching || isLoading}
+    <div className="w-full pb-20 space-y-8">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Runner &amp; Operations
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Container execution telemetry, infrastructure latency, sandbox diagnostics, and automation endpoints.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isRefetching || isLoading}
+            className="h-9 px-3.5 rounded-md border border-border bg-card hover:bg-surface-sunken/50 text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={cn('size-3.5', (isRefetching || isLoading) && 'animate-spin')} />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRunBenchmark}
+            disabled={testExecutionMutation.isPending}
+            className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Play className="size-3.5 fill-current" />
+            <span>Run Sandbox Ping</span>
+          </button>
+        </div>
+      </header>
+
+      {/* 4-Column Hairline Topology Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        <div className="bg-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+              Piston Runner
+            </span>
+            <span
+              className={cn(
+                'text-[10px] font-mono font-semibold uppercase',
+                runner?.status === 'online' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+              )}
             >
-              <RefreshCw className={cn('mr-2 h-4 w-4', (isRefetching || isLoading) && 'animate-spin')} />
-              Refresh Telemetry
-            </Button>
-            <Button size="sm" onClick={handleRunBenchmark} disabled={testExecutionMutation.isPending}>
-              <Play className="mr-2 h-4 w-4 fill-current" />
-              Run Sandbox Ping
-            </Button>
+              {runner?.status || 'Checking'}
+            </span>
           </div>
-        }
-      />
+          <div className="font-mono text-2xl font-bold tabular-nums text-foreground">
+            {runner?.latencyMs ?? 0} ms
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground truncate" title={runner?.url}>
+            {runner?.runtimesCount ?? 0} runtimes · {runner?.url || 'http://localhost:2000'}
+          </p>
+        </div>
 
-
-      {/* Topology / Infrastructure Connectivity Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Piston Runner Card */}
-        <Card className="border-border/60 bg-card/60 backdrop-blur">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-primary" />
-              Docker Piston Runner
-            </CardTitle>
-            <Badge
-              variant="outline"
-              className={cn(
-                runner?.status === 'online'
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                  : 'border-rose-500/40 bg-rose-500/10 text-rose-500'
-              )}
-            >
-              {runner?.status === 'online' ? (
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-              ) : (
-                <XCircle className="mr-1 h-3 w-3" />
-              )}
-              {runner?.status?.toUpperCase() || 'CHECKING'}
-            </Badge>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-baseline justify-between">
-              <div className="text-2xl font-bold">{runner?.latencyMs ?? 0} ms</div>
-              <span className="text-xs text-muted-foreground">
-                {runner?.runtimesCount ?? 0} runtimes loaded
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground truncate" title={runner?.url}>
-              Endpoint: {runner?.url || 'http://localhost:2000'}
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* MongoDB Atlas Card */}
-        <Card className="border-border/60 bg-card/60 backdrop-blur">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Database className="h-4 w-4 text-emerald-500" />
+        <div className="bg-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
               MongoDB Atlas
-            </CardTitle>
-            <Badge
-              variant="outline"
+            </span>
+            <span
               className={cn(
+                'text-[10px] font-mono font-semibold uppercase',
                 db?.status === 'connected'
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-500'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400'
               )}
             >
-              {db?.status === 'connected' ? (
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-              ) : (
-                <Activity className="mr-1 h-3 w-3" />
-              )}
-              {db?.status?.toUpperCase() || 'CHECKING'}
-            </Badge>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-baseline justify-between">
-              <div className="text-2xl font-bold">{db?.latencyMs ?? 0} ms</div>
-              <span className="text-xs text-muted-foreground">Round-trip ping</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">Cluster Primary Replica</p>
-          </CardContent>
-        </Card>
+              {db?.status || 'Checking'}
+            </span>
+          </div>
+          <div className="font-mono text-2xl font-bold tabular-nums text-foreground">
+            {db?.latencyMs ?? 0} ms
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground">Round-trip ping</p>
+        </div>
 
-        {/* Upstash Redis Card */}
-        <Card className="border-border/60 bg-card/60 backdrop-blur">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Zap className="h-4 w-4 text-amber-500" />
+        <div className="bg-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
               Upstash Redis
-            </CardTitle>
-            <Badge
-              variant="outline"
+            </span>
+            <span
               className={cn(
+                'text-[10px] font-mono font-semibold uppercase',
                 redis?.status === 'online'
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                  : 'border-muted bg-muted/20 text-muted-foreground'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-muted-foreground'
               )}
             >
-              {redis?.status === 'online' ? 'ACTIVE' : 'STANDBY'}
-            </Badge>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {redis?.configured ? 'Connected' : 'In-Memory'}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {redis?.configured ? 'Distributed Rate Limiting' : 'Local Fallback'}
-            </p>
-          </CardContent>
-        </Card>
+              {redis?.status === 'online' ? 'Active' : 'Standby'}
+            </span>
+          </div>
+          <div className="font-mono text-2xl font-bold text-foreground">
+            {redis?.configured ? 'Connected' : 'In-Memory'}
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground">
+            {redis?.configured ? 'Distributed rate limit' : 'Local fallback'}
+          </p>
+        </div>
 
-        {/* Execution Throughput Card */}
-        <Card className="border-border/60 bg-card/60 backdrop-blur">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Activity className="h-4 w-4 text-blue-500" />
+        <div className="bg-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
               Execution Pass Rate
-            </CardTitle>
-            <Badge variant="outline" className="border-blue-500/40 bg-blue-500/10 text-blue-500">
-              {passRate}% PASSED
-            </Badge>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{total.toLocaleString()} runs</div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {accepted.toLocaleString()} successful candidate submissions
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+            </span>
+            <span className="text-[10px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              {passRate}% passed
+            </span>
+          </div>
+          <div className="font-mono text-2xl font-bold tabular-nums text-foreground">
+            {total.toLocaleString()} runs
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground">
+            {accepted.toLocaleString()} accepted submissions
+          </p>
+        </div>
+      </section>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Language Distribution */}
-        <Card className="border-border/60 bg-card/60 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-primary" />
+      {/* Charts */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="lg:col-span-8 border border-border rounded-lg bg-card p-5 sm:p-6 space-y-4">
+          <div className="pb-3 border-b border-border flex items-baseline justify-between">
+            <h2 className="font-display text-base font-bold text-foreground">
               Execution Volume by Language
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[260px] w-full">
-              {stats?.languageDistribution && stats.languageDistribution.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stats.languageDistribution} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                    <XAxis dataKey="language" stroke="#888888" fontSize={12} tickLine={false} />
-                    <YAxis stroke="#888888" fontSize={12} tickLine={false} />
+            </h2>
+            <span className="text-[11px] font-mono text-muted-foreground">All time</span>
+          </div>
+          <div className="h-[240px] w-full">
+            {stats?.languageDistribution && stats.languageDistribution.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={stats.languageDistribution}
+                  margin={{ top: 10, right: 8, left: -20, bottom: 0 }}
+                >
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="language"
+                    stroke="var(--muted-foreground)"
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke="var(--muted-foreground)"
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                    contentStyle={{
+                      backgroundColor: 'var(--card)',
+                      borderColor: 'var(--border)',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="count" fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={44} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs font-mono text-muted-foreground">
+                No submissions recorded yet.
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="lg:col-span-4 border border-border rounded-lg bg-card p-5 sm:p-6 space-y-4">
+          <div className="pb-3 border-b border-border">
+            <h2 className="font-display text-base font-bold text-foreground">Verdict Split</h2>
+          </div>
+          <div className="h-[240px] w-full flex flex-col items-center justify-center gap-3">
+            {statusPieData.length > 0 ? (
+              <>
+                <ResponsiveContainer width="100%" height={175}>
+                  <PieChart>
+                    <Pie
+                      data={statusPieData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={74}
+                      paddingAngle={3}
+                    >
+                      {statusPieData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.color} />
+                      ))}
+                    </Pie>
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: 'hsl(var(--card))',
-                        borderColor: 'hsl(var(--border))',
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
                         borderRadius: '8px',
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                  </BarChart>
+                  </PieChart>
                 </ResponsiveContainer>
+                <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono">
+                  {statusPieData.map((item) => (
+                    <div key={item.name} className="flex items-center gap-1.5">
+                      <span
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-muted-foreground">{item.name}</span>
+                      <span className="font-bold text-foreground tabular-nums">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <span className="text-xs font-mono text-muted-foreground">
+                No executions to summarize.
+              </span>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Sandbox Workbench */}
+      <section className="border border-border rounded-lg bg-card overflow-hidden">
+        <div className="px-5 sm:px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-base font-bold text-foreground">
+              Live Sandbox Diagnostic
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Run a probe inside the isolated container to verify stdout, exit code, and round-trip latency.
+            </p>
+          </div>
+          <div className="inline-flex items-center rounded-md border border-border overflow-hidden text-xs font-mono shrink-0">
+            {(['python', 'cpp', 'java'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => handleLanguageChange(lang)}
+                className={cn(
+                  'px-3 py-1.5 capitalize transition-colors cursor-pointer',
+                  selectedLanguage === lang
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-5 sm:p-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+              <span>Source Code</span>
+              <span>{selectedLanguage}</span>
+            </div>
+            <textarea
+              value={testCode}
+              onChange={(e) => setTestCode(e.target.value)}
+              className="w-full h-44 rounded-md border border-border bg-[#0a1410] p-3.5 font-mono text-xs text-emerald-50 focus:outline-none focus:border-emerald-500/70 resize-none"
+              spellCheck={false}
+            />
+            <button
+              type="button"
+              onClick={handleRunBenchmark}
+              disabled={testExecutionMutation.isPending}
+              className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Play className="size-3.5 fill-current" />
+              <span>
+                {testExecutionMutation.isPending ? 'Executing...' : 'Execute Diagnostic'}
+              </span>
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+              <span>Container Output</span>
+              {benchmarkResult && (
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  {benchmarkResult.latencyMs} ms · Exit {benchmarkResult.exitCode}
+                </span>
+              )}
+            </div>
+            <div className="w-full h-44 rounded-md border border-border bg-[#07100c] p-3.5 font-mono text-xs overflow-auto">
+              {benchmarkResult ? (
+                <div className="space-y-2">
+                  {benchmarkResult.stdout && (
+                    <div>
+                      <div className="text-emerald-400 text-[10px] uppercase tracking-wider mb-1">
+                        STDOUT
+                      </div>
+                      <pre className="text-emerald-200 whitespace-pre-wrap">
+                        {benchmarkResult.stdout}
+                      </pre>
+                    </div>
+                  )}
+                  {benchmarkResult.stderr && (
+                    <div>
+                      <div className="text-rose-400 text-[10px] uppercase tracking-wider mb-1">
+                        STDERR
+                      </div>
+                      <pre className="text-rose-300 whitespace-pre-wrap">
+                        {benchmarkResult.stderr}
+                      </pre>
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No submissions recorded yet for language breakdown
+                <div className="flex h-full items-center justify-center text-emerald-100/40 text-xs">
+                  Run a probe to inspect container output.
                 </div>
               )}
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Verdict Distribution */}
-        <Card className="border-border/60 bg-card/60">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Layers className="h-4 w-4 text-primary" />
-              Submission Verdicts
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[260px] w-full flex flex-col items-center justify-center">
-              {statusPieData.length > 0 ? (
-                <>
-                  <ResponsiveContainer width="100%" height={180}>
-                    <PieChart>
-                      <Pie
-                        data={statusPieData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={50}
-                        outerRadius={80}
-                        paddingAngle={4}
-                      >
-                        {statusPieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'hsl(var(--card))',
-                          borderColor: 'hsl(var(--border))',
-                          borderRadius: '8px',
-                          fontSize: '12px',
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
-                    {statusPieData.map((item) => (
-                      <div key={item.name} className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                        <span className="text-muted-foreground">{item.name}:</span>
-                        <span className="font-semibold">{item.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="text-sm text-muted-foreground">No executions to summarize</div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Sandbox Test Execution Workbench */}
-      <Card className="border-border/60 bg-card/60">
-        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-primary" />
-              Live Runner Sandbox Diagnostic
-            </CardTitle>
-            <Text tone="muted" className="text-xs mt-0.5">
-              Execute test payloads directly in the isolated Docker container to measure real-time latency and container output.
-            </Text>
           </div>
-          <div className="flex items-center gap-2">
-            {(['python', 'cpp', 'java'] as const).map((lang) => (
-              <Button
-                key={lang}
-                variant={selectedLanguage === lang ? 'default' : 'outline'}
-                size="sm"
-                className="h-7 text-xs capitalize"
-                onClick={() => handleLanguageChange(lang)}
-              >
-                {lang}
-              </Button>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Code Input */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Code2 className="h-3.5 w-3.5" /> Benchmark Source Code
-                </span>
-                <span className="font-mono">{selectedLanguage}</span>
-              </div>
-              <textarea
-                value={testCode}
-                onChange={(e) => setTestCode(e.target.value)}
-                className="w-full h-44 rounded-md border border-border/70 bg-black/40 p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                spellCheck={false}
-              />
-              <Button
-                onClick={handleRunBenchmark}
-                disabled={testExecutionMutation.isPending}
-                className="w-full sm:w-auto"
-                size="sm"
-              >
-                <Play className="mr-2 h-3.5 w-3.5 fill-current" />
-                {testExecutionMutation.isPending ? 'Executing in Container...' : 'Execute Diagnostic'}
-              </Button>
-            </div>
+        </div>
+      </section>
 
-            {/* Execution Result Terminal */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Terminal className="h-3.5 w-3.5" /> Container Console Output
-                </span>
-                {benchmarkResult && (
-                  <span className="font-mono text-emerald-400">
-                    {benchmarkResult.latencyMs} ms | Exit: {benchmarkResult.exitCode}
-                  </span>
-                )}
+      {/* Cron & Worker Registry */}
+      <section className="border border-border rounded-lg bg-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+          <h2 className="font-display text-sm font-bold text-foreground">
+            Scheduled Jobs &amp; Workers
+          </h2>
+          <span className="text-[11px] font-mono text-muted-foreground">
+            {AUTOMATION_JOBS.length} endpoints
+          </span>
+        </div>
+        <ul className="divide-y divide-border">
+          {AUTOMATION_JOBS.map((job) => (
+            <li
+              key={job.path}
+              className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="font-medium text-foreground">{job.name}</span>
+                <code className="text-[11px] font-mono text-muted-foreground truncate">
+                  {job.path}
+                </code>
               </div>
-              <div className="w-full h-44 rounded-md border border-border/70 bg-black/80 p-3 font-mono text-xs overflow-auto">
-                {benchmarkResult ? (
-                  <div className="space-y-2">
-                    {benchmarkResult.stdout && (
-                      <div>
-                        <div className="text-emerald-400 text-[10px] font-semibold uppercase tracking-wider mb-0.5">
-                          STDOUT
-                        </div>
-                        <pre className="text-emerald-300 whitespace-pre-wrap">{benchmarkResult.stdout}</pre>
-                      </div>
-                    )}
-                    {benchmarkResult.stderr && (
-                      <div>
-                        <div className="text-rose-400 text-[10px] font-semibold uppercase tracking-wider mb-0.5">
-                          STDERR
-                        </div>
-                        <pre className="text-rose-300 whitespace-pre-wrap">{benchmarkResult.stderr}</pre>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground text-xs">
-                    Click &ldquo;Execute Diagnostic&rdquo; to test container response
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+              <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                {job.schedule}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -17,9 +17,11 @@ export async function GET(req: NextRequest) {
       kind?: string;
       createdAt?: { $gte?: Date; $lte?: Date };
       _id?: { $lt: mongoose.Types.ObjectId };
+      $or?: Array<Record<string, unknown>>;
     } = {};
     const actorIdParam = searchParams.get('actorId');
     const targetUserIdParam = searchParams.get('targetUserId');
+    const q = searchParams.get('q')?.trim();
 
     if (actorIdParam && mongoose.Types.ObjectId.isValid(actorIdParam)) {
       query.actorId = new mongoose.Types.ObjectId(actorIdParam);
@@ -29,6 +31,14 @@ export async function GET(req: NextRequest) {
     }
     const kindParam = searchParams.get('kind');
     if (kindParam) query.kind = kindParam;
+    if (q) {
+      const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { kind: { $regex: safeQ, $options: 'i' } },
+        { 'entity.title': { $regex: safeQ, $options: 'i' } },
+        { ip: { $regex: safeQ, $options: 'i' } },
+      ];
+    }
     if (searchParams.get('from')) query.createdAt = { $gte: new Date(searchParams.get('from')!) };
     if (searchParams.get('to')) query.createdAt = { ...query.createdAt, $lte: new Date(searchParams.get('to')!) };
     if (cursor && mongoose.Types.ObjectId.isValid(cursor)) {

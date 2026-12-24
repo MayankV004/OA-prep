@@ -1,6 +1,12 @@
 import { apiFetch } from './client';
 
 export const adminApi = {
+  // ── Overview & Settings ───────────────────────────────────────────────────
+  getOverview: <T = unknown>() => apiFetch<T>('/api/admin/overview'),
+  getSettings: <T = unknown>() => apiFetch<T>('/api/admin/settings'),
+  saveSettings: <T = unknown>(payload: Record<string, unknown>) =>
+    apiFetch<T>('/api/admin/settings', { method: 'PATCH', json: payload }),
+
   // ── Users ─────────────────────────────────────────────────────────────────
   listUsers: <T = unknown>(params?: { search?: string; limit?: number }) => {
     const sp = new URLSearchParams();
@@ -34,11 +40,12 @@ export const adminApi = {
     apiFetch<void>(`/api/admin/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // ── Activity & Feedback & Runner ──────────────────────────────────────────
-  listActivity: <T = unknown>(filters?: { kind?: string; from?: string; to?: string }) => {
+  listActivity: <T = unknown>(filters?: { kind?: string; from?: string; to?: string; q?: string }) => {
     const sp = new URLSearchParams({ limit: '100' });
     if (filters?.kind) sp.set('kind', filters.kind);
     if (filters?.from) sp.set('from', filters.from);
     if (filters?.to) sp.set('to', filters.to);
+    if (filters?.q) sp.set('q', filters.q);
     return apiFetch<T>(`/api/admin/activity?${sp}`);
   },
   listFeedback: <T = unknown>(filters?: { type?: string; status?: string; search?: string }) => {
@@ -50,6 +57,11 @@ export const adminApi = {
   },
   updateFeedback: <T = unknown>(id: string, payload: { status: string; adminNotes?: string }) =>
     apiFetch<T>(`/api/admin/feedback/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      json: payload,
+    }),
+  bulkUpdateFeedback: <T = unknown>(payload: { ids: string[]; status: string; adminNotes?: string }) =>
+    apiFetch<T>('/api/admin/feedback', {
       method: 'PATCH',
       json: payload,
     }),

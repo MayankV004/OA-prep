@@ -1,67 +1,39 @@
-import { Skeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 
-/**
- * Route-level fallback for /admin. Mirrors the dashboard's rhythm — heading,
- * four stat cards, the signup chart, content shortcuts and the users table —
- * so nothing shifts when the real content lands.
- */
-export default function AdminDashboardLoading() {
+export default function AdminLoading() {
   return (
-    <div className="space-y-8" aria-busy role="status" aria-label="Loading dashboard">
-      {/* Page heading */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="w-full pb-20 space-y-8" aria-busy role="status" aria-label="Loading admin console">
+      <span className="sr-only">Loading admin console…</span>
+      <div className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2">
-          <Skeleton className="h-3 w-14" />
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-3.5 w-72" />
+          <Skeleton className="h-3.5 w-64 rounded" />
+          <Skeleton className="h-10 w-56 rounded" />
+          <Skeleton className="h-4 w-80 rounded" />
         </div>
-        <Skeleton className="h-9 w-32 shrink-0" />
+        <div className="flex gap-2">
+          <Skeleton className="h-9 w-24 rounded-md" />
+          <Skeleton className="h-9 w-28 rounded-md" />
+        </div>
       </div>
-
-      {/* Stats — 1 → 2 → 4 columns, same as the dashboard */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonCard key={i} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px bg-border border border-border rounded-lg overflow-hidden">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="bg-card p-5 space-y-2.5">
+            <Skeleton className="h-3 w-20 rounded" />
+            <Skeleton className="h-7 w-16 rounded" />
+            <Skeleton className="h-3 w-28 rounded" />
+          </div>
         ))}
       </div>
-
-      {/* Signup chart */}
-      <div className="space-y-4 rounded-xl bg-card p-4 shadow-e2">
-        <div className="space-y-1.5">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-56" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
+          <Skeleton className="h-64 w-full rounded-lg" />
+          <Skeleton className="h-56 w-full rounded-lg" />
         </div>
-        <Skeleton className="h-48 w-full" />
-      </div>
-
-      {/* Content quick links */}
-      <div className="space-y-3">
-        <Skeleton className="h-3 w-40" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-[4.25rem] w-full rounded-xl" />
-          ))}
+        <div className="lg:col-span-4 space-y-6">
+          <Skeleton className="h-72 w-full rounded-lg" />
+          <Skeleton className="h-48 w-full rounded-lg" />
         </div>
       </div>
-
-      {/* Users table */}
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-3 w-20" />
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Skeleton className="h-9 w-full sm:max-w-xs sm:flex-1" />
-          <Skeleton className="h-7 w-32 sm:ml-auto" />
-        </div>
-
-        <div className="rounded-xl bg-card p-3 shadow-e2">
-          <SkeletonRows rows={6} />
-        </div>
-      </div>
-
-      <span className="sr-only">Loading dashboard…</span>
     </div>
   );
 }

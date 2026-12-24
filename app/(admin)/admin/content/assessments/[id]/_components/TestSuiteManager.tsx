@@ -129,7 +129,7 @@ export function TestSuiteManager({
       </div>
 
       {testSuiteMode === 'raw_txt' ? (
-        <div className="p-4 rounded-xl border border-border/70 bg-[#090D12] space-y-3">
+        <div className="p-4 rounded-lg border border-border bg-[#0a1410] space-y-3">
           <div className="p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] text-xs space-y-1.5 font-mono">
             <div className="flex items-center justify-between font-bold text-foreground">
               <span className="flex items-center gap-1.5 text-emerald-400">
@@ -186,7 +186,7 @@ export function TestSuiteManager({
               rows={14}
               value={rawTxtInput}
               onChange={(e) => onRawTxtChange(e.target.value)}
-              className="font-mono text-xs leading-relaxed bg-[#0c1017] text-emerald-300 border-border/80 selection:bg-emerald-500/20"
+              className="font-mono text-xs leading-relaxed bg-[#07100c] text-emerald-100 border-border selection:bg-emerald-500/20"
               placeholder="=== CASE 1 ===&#10;[SAMPLE]&#10;--- INPUT ---&#10;5&#10;1 2 3 4 5&#10;--- OUTPUT ---&#10;15&#10;&#10;=== CASE 2 ===&#10;[HIDDEN]&#10;--- INPUT ---&#10;3&#10;10 20 30&#10;--- OUTPUT ---&#10;60"
             />
           </div>
