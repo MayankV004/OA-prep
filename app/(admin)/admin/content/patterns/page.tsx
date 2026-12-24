@@ -3,8 +3,8 @@
 import { useMemo, useState, type SetStateAction } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { relativeTime as relative } from '@/lib/format';
 import { Blocks, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
@@ -60,15 +60,6 @@ const EMPTY_FORM: PatternFormState = {
   templateCode: '',
   explanation: '',
 };
-
-function relative(value?: string) {
-  if (!value) return '—';
-  try {
-    return formatDistanceToNow(parseISO(value), { addSuffix: true });
-  } catch {
-    return '—';
-  }
-}
 
 export default function AdminPatternsPage() {
   const queryClient = useQueryClient();

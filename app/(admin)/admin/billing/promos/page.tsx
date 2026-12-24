@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { fieldClassName, labelClassName } from '@/components/ui/form-styles';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -33,12 +34,6 @@ interface PromoCodeRow {
   isActive: boolean;
   createdAt: string;
 }
-
-const fieldClassName =
-  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
-
-const labelClassName =
-  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
 export default function AdminPromosPage() {
   const queryClient = useQueryClient();

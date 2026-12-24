@@ -10,66 +10,13 @@ import { cn } from '@/lib/utils';
 import { groupQueries, questionQueries } from '@/lib/queries/content';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SubjectFlashcardStats } from '@/types/interview';
+import { ProgressRing } from '@/components/ui/progress-ring';
 
 interface Group {
   _id: string;
   name: string;
   slug: string;
   description?: string;
-}
-
-function ProgressRing({
-  pct,
-  size = 34,
-  stroke = 2.5,
-  completed = false,
-}: {
-  pct: number;
-  size?: number;
-  stroke?: number;
-  completed?: boolean;
-}) {
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
-
-  return (
-    <span
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-      aria-label={`${pct}% mastered`}
-    >
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
-        />
-      </svg>
-      <span
-        className={cn(
-          'absolute font-mono text-[9px] font-semibold tabular-nums',
-          completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
-        )}
-      >
-        {completed ? '✓' : pct}
-      </span>
-    </span>
-  );
 }
 
 export default function InterviewPage() {

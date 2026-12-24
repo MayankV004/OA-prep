@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 import { Mail, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { relativeTime as relative } from '@/lib/format';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
@@ -26,20 +26,7 @@ interface Invite {
 
 const STATUS_TABS = ['pending', 'accepted', 'revoked'] as const;
 
-function relative(iso: string | undefined) {
-  if (!iso) return '—';
-  try {
-    return formatDistanceToNow(parseISO(iso), { addSuffix: true });
-  } catch {
-    return '—';
-  }
-}
-
-const fieldClassName =
-  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
-
-const labelClassName =
-  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
+import { fieldClassName, labelClassName } from '@/components/ui/form-styles';
 
 export default function AdminInvitesPage() {
   const queryClient = useQueryClient();

@@ -34,8 +34,3 @@ export async function GET(req: NextRequest) {
     return { data: results, nextCursor: hasMore ? results[results.length - 1]._id : null };
   });
 }
-
-export async function POST(req: NextRequest) {
-  // Alias for POST /api/admin/invites — handled there; this can 307 redirect
-  return Response.redirect(new URL('/api/admin/invites', req.url), 307);
-}

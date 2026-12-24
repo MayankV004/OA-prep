@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
+import { relativeTime as relative } from '@/lib/format';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { cn } from '@/lib/utils';
 import { adminQueries } from '@/lib/queries/admin';
@@ -39,15 +39,6 @@ interface SubmissionItem {
   tabSwitchCount: number;
   gazeDivertedCount: number;
   createdAt: string;
-}
-
-function relative(value?: string) {
-  if (!value) return '—';
-  try {
-    return formatDistanceToNow(parseISO(value), { addSuffix: true });
-  } catch {
-    return '—';
-  }
 }
 
 export default function AdminProctoringPage() {

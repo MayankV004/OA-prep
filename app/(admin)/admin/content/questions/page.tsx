@@ -13,7 +13,8 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDistanceToNow, parseISO } from 'date-fns';
+import { relativeTime as relative } from '@/lib/format';
+import { fieldClassName, labelClassName } from '@/components/ui/form-styles';
 import { MarkdownView } from '@/components/markdown/View';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { SlideOver } from '@/components/admin/SlideOver';
@@ -52,21 +53,6 @@ interface ImportItem {
   companyTags?: string[];
   tags?: string[];
 }
-
-function relative(value?: string) {
-  if (!value) return '—';
-  try {
-    return formatDistanceToNow(parseISO(value), { addSuffix: true });
-  } catch {
-    return '—';
-  }
-}
-
-const fieldClassName =
-  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
-
-const labelClassName =
-  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
 
 function parseBulkInput(raw: string): { items: ImportItem[]; error?: string } {
   const trimmed = raw.trim();

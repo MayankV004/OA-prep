@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   Bar,
   BarChart,
@@ -13,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { ArrowUpRight, Mail, RefreshCw } from 'lucide-react';
+import { relativeTime } from '@/lib/format';
 import { adminQueries } from '@/lib/queries/admin';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -92,15 +92,6 @@ interface AdminOverviewResponse {
     eventType: string;
     receivedAt: string;
   }>;
-}
-
-function relativeTime(iso?: string): string {
-  if (!iso) return '—';
-  try {
-    return formatDistanceToNow(parseISO(iso), { addSuffix: true });
-  } catch {
-    return '—';
-  }
 }
 
 export default function AdminDashboard() {
@@ -575,7 +566,7 @@ export default function AdminDashboard() {
                 Content Inventory
               </h2>
               <Link
-                href="/admin/content"
+                href="/admin/content/problems"
                 className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline"
               >
                 Hub ↗

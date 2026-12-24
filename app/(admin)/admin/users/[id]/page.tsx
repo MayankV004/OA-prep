@@ -4,7 +4,6 @@ import { use, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { formatDistanceToNow, parseISO } from 'date-fns';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -18,10 +17,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
+import { fieldClassName, labelClassName } from '@/components/ui/form-styles';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { adminApi } from '@/lib/api/admin';
+import { relativeTime as rel } from '@/lib/format';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
@@ -90,21 +91,6 @@ interface UserDetail {
 
 type TabKey = 'overview' | 'submissions' | 'cp' | 'activity' | 'controls';
 type PendingAction = 'demote' | 'disable' | 'delete' | 'revoke';
-
-const fieldClassName =
-  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
-
-const labelClassName =
-  'text-[11px] font-mono uppercase tracking-wider text-muted-foreground block';
-
-function rel(iso?: string) {
-  if (!iso) return '—';
-  try {
-    return formatDistanceToNow(parseISO(iso), { addSuffix: true });
-  } catch {
-    return '—';
-  }
-}
 
 export default function AdminUserDetailPage({
   params,

@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { fieldClassName } from '@/components/ui/form-styles';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import type { CheckoutPlanKey } from '@/lib/payments/types';
@@ -83,9 +84,6 @@ const DEFAULT_PLANS: Record<CheckoutPlanKey, PricingPlanData> = {
     isActive: true,
   },
 };
-
-const fieldClassName =
-  'w-full h-9 px-3 rounded-md bg-surface-sunken/40 border border-border text-xs text-foreground placeholder:text-muted-foreground/65 outline-none focus:border-emerald-500/70 transition-colors';
 
 const labelClassName =
   'text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground block';

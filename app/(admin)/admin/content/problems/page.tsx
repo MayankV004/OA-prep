@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, ListChecks } from 'lucide-react';
-import { formatDistanceToNow, parseISO } from 'date-fns';
+import { relativeTime as relative } from '@/lib/format';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import { cn } from '@/lib/utils';
 import { adminQueries } from '@/lib/queries/admin';
@@ -23,15 +23,6 @@ interface Problem {
 interface PatternOption {
   slug: string;
   title: string;
-}
-
-function relative(value?: string) {
-  if (!value) return '—';
-  try {
-    return formatDistanceToNow(parseISO(value), { addSuffix: true });
-  } catch {
-    return '—';
-  }
 }
 
 export default function AdminProblemsPage() {

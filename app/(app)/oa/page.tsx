@@ -9,6 +9,7 @@ import { PaywallModal } from '@/components/pricing/PaywallModal';
 import { ProBadge } from '@/components/pricing/ProBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { ProgressRing } from '@/components/ui/progress-ring';
 import { STALE_TIMES } from '@/lib/query-keys';
 import { oaQueries } from '@/lib/queries/oa';
 
@@ -59,53 +60,6 @@ function getCompanyDot(company: string): string {
   if (c.includes('uber')) return 'bg-violet-500';
   if (c.includes('meta')) return 'bg-blue-500';
   return 'bg-emerald-500';
-}
-
-function ProgressRing({
-  pct,
-  size = 44,
-  stroke = 3,
-}: {
-  pct: number;
-  size?: number;
-  stroke?: number;
-}) {
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.min(100, Math.max(0, pct)) / 100) * circumference;
-
-  return (
-    <span
-      className="relative inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
-      aria-label={`${pct}% pass rate`}
-    >
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          className="stroke-emerald-500/15 dark:stroke-emerald-500/20"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className="stroke-emerald-500 transition-[stroke-dashoffset] duration-500 ease-out"
-        />
-      </svg>
-      <span className="absolute font-mono text-[10px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-        {pct}%
-      </span>
-    </span>
-  );
 }
 
 export default function OACatalogPage() {
@@ -207,7 +161,14 @@ export default function OACatalogPage() {
         <div className="lg:col-span-5 lg:border-l lg:border-border/70 lg:pl-8">
           {completedAttempts.length > 0 ? (
             <div className="flex items-center gap-6">
-              <ProgressRing pct={passRate} size={48} stroke={3} />
+              <ProgressRing
+                pct={passRate}
+                size={48}
+                stroke={3}
+                label={`${passRate}% pass rate`}
+                showPercentSymbol
+                textClassName="text-[10px] text-emerald-600 dark:text-emerald-400"
+              />
               <div className="grid grid-cols-3 gap-5 sm:gap-7 font-mono flex-1">
                 <div>
                   <span className="block text-[10px] text-muted-foreground">Attempted</span>
