@@ -247,7 +247,7 @@ async function seedAdvanced() {
         description: track.description,
         order: track.order,
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     console.log(`✅ Track created/updated: ${groupDoc.name} (ID: ${groupDoc._id})`);
@@ -262,7 +262,7 @@ async function seedAdvanced() {
           body: t.body,
           tags: [track.slug, 'advanced'],
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
       console.log(`   └─ Note added: "${t.title}"`);
     }

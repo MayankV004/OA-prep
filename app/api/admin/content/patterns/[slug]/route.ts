@@ -51,7 +51,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug
     const { slug } = await params;
     const body = await req.json();
     const parsed = patternSchema.parse(body);
-    const pattern = await Pattern.findOneAndUpdate({ slug }, parsed, { new: true });
+    const pattern = await Pattern.findOneAndUpdate({ slug }, parsed, { returnDocument: 'after' });
     if (!pattern) throw { status: 404, message: 'Pattern not found' };
     return pattern;
   });

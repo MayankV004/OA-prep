@@ -35,11 +35,14 @@ export async function withCache<T>(
     return mem.val as T;
   }
 
-  // L2: Upstash Redis (shared across Lambdas)
+  // L2: Upstash Redis (shared across Lambdas) with short timeout so a stalled endpoint never blocks API routes
   const r = getRedis();
   if (r) {
     try {
-      const cached = await r.get<T>(key);
+      const cached = await Promise.race([
+        r.get<T>(key),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
       if (cached !== null) {
         memoryCache.set(key, { val: cached, exp: now + ttlSeconds * 1000 });
         return cached;
@@ -51,14 +54,12 @@ export async function withCache<T>(
 
   const fresh = await fn();
 
-  // Update L1 and L2
+  // Update L1 immediately and write L2 without blocking the response
   memoryCache.set(key, { val: fresh, exp: now + ttlSeconds * 1000 });
   if (r) {
-    try {
-      await r.set(key, fresh, { ex: ttlSeconds });
-    } catch {
+    void r.set(key, fresh, { ex: ttlSeconds }).catch(() => {
       // Non-blocking cache set error
-    }
+    });
   }
 
   return fresh;

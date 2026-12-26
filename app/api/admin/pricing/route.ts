@@ -37,7 +37,7 @@ export async function PUT(req: NextRequest) {
     const updated = await PricingPlan.findOneAndUpdate(
       { planKey: validated.planKey },
       { $set: validated },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
     return { success: true, plan: updated };

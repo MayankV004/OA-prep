@@ -60,7 +60,7 @@ export async function PATCH(
     const updated = await AssessmentSubmission.findByIdAndUpdate(
       id,
       { $set: updateFields },
-      { new: true }
+      { returnDocument: 'after' }
     )
       .populate('userId', 'name email image')
       .populate('assessmentId', 'title company difficulty slug')

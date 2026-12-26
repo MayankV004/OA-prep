@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
     const progress = await UserProgress.findOneAndUpdate(
       { userId, problemId },
       { completed, completedAt: completed ? new Date() : null },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     const problem = await Problem.findById(problemId);

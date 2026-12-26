@@ -32,7 +32,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
           tags: body.tags || [],
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updated) {

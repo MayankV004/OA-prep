@@ -32,7 +32,7 @@ export async function PUT(
     const pattern = await Pattern.findOneAndUpdate(
       { slug, 'variations._id': variationId },
       { $set: setObj },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!pattern) throw { status: 404, message: 'Variation not found' };
@@ -55,7 +55,7 @@ export async function DELETE(
     const pattern = await Pattern.findOneAndUpdate(
       { slug },
       { $pull: { variations: { _id: variationId } } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!pattern) throw { status: 404, message: 'Pattern not found' };

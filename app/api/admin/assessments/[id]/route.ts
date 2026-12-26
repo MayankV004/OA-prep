@@ -83,7 +83,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     const updated = await Assessment.findOneAndUpdate(
       query,
       { $set: validated },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {

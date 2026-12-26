@@ -110,7 +110,7 @@ export async function PATCH(req: NextRequest) {
     if (notes !== undefined) updates.notes = notes.trim();
     if (Array.isArray(tags)) updates.tags = tags;
 
-    const updated = await Problem.findByIdAndUpdate(id, { $set: updates }, { new: true }).lean();
+    const updated = await Problem.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after' }).lean();
     if (!updated) {
       return NextResponse.json({ error: 'Problem not found' }, { status: 404 });
     }

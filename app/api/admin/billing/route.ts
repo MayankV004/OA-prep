@@ -247,7 +247,7 @@ export async function POST(req: NextRequest) {
             },
           },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       recordActivity({
@@ -291,7 +291,7 @@ export async function POST(req: NextRequest) {
           },
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     recordActivity({

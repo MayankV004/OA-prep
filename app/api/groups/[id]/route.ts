@@ -54,7 +54,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
     }
 
-    const updated = await Group.findByIdAndUpdate(id, parsed, { new: true });
+    const updated = await Group.findByIdAndUpdate(id, parsed, { returnDocument: 'after' });
     if (!updated) throw { status: 404, message: 'Subject not found' };
 
     // Sync to Taxonomy model if subject

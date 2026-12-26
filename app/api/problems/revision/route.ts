@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       const progress = await UserProgress.findOneAndUpdate(
         { userId, problemId },
         { $set: { nextReviewAt, revision: true } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
       return {
         problemId,
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       const progress = await UserProgress.findOneAndUpdate(
         { userId, problemId },
         updateOps,
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
 
       return {
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     const progress = await UserProgress.findOneAndUpdate(
       { userId, problemId },
       updateOps,
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     return {

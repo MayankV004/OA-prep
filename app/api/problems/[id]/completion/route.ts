@@ -20,7 +20,7 @@ export async function PATCH(
     const progress = await UserProgress.findOneAndUpdate(
       { userId, problemId: id },
       { completed, completedAt: completed ? new Date() : null },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     // 2. Keep Problem document in sync if present

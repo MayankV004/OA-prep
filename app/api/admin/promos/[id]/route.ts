@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     const updated = await PromoCode.findByIdAndUpdate(
       id,
       { $set: updatePayload },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {

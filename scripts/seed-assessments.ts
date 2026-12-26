@@ -38,7 +38,7 @@ async function main() {
           problems: seed.problems,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     console.log(`✓ Seeded: ${result.title} (${result.slug}) [${result.isProOnly ? 'PRO' : 'FREE'}]`);
   }

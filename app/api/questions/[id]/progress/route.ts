@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
           $set: { status: 'unseen', bookmarked: false, confidence: 0 },
           $unset: { nextReviewAt: 1 },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
       return Response.json(removed ?? { removed: true });
     }
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
             status: 'reviewing',
           },
         },
-        { new: true, upsert: true }
+        { returnDocument: 'after', upsert: true }
       );
       return Response.json(snoozed);
     }
@@ -136,7 +136,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
           subjectId: questionMeta.subjectId,
         },
       },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     return Response.json(progress);

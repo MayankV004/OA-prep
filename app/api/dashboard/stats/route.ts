@@ -1,92 +1,76 @@
 import { NextRequest } from 'next/server';
-import { withAuth } from '@/lib/auth';
-import { Activity } from '@/models';
-import dbConnect from '@/lib/db';
 import mongoose from 'mongoose';
+import { withAuth } from '@/lib/auth';
+import { Activity, Pattern, UserProgress } from '@/models';
+import { withCache } from '@/lib/cache';
+import dbConnect from '@/lib/db';
 
 export async function GET(req: NextRequest) {
   return withAuth(req, async ({ userId, role }) => {
     await dbConnect();
     const { searchParams } = new URL(req.url);
-    const targetUserId = searchParams.get('userId') === 'me' || !searchParams.get('userId')
-      ? userId
-      : searchParams.get('userId')!;
+    const targetUserId =
+      searchParams.get('userId') === 'me' || !searchParams.get('userId')
+        ? userId
+        : searchParams.get('userId')!;
     if (targetUserId !== userId && role !== 'admin') throw { status: 403, message: 'Forbidden' };
 
     const uid = new mongoose.Types.ObjectId(targetUserId);
-    const now = new Date();
-    const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+    const oneYearAgoMs = Date.now() - 365 * 24 * 60 * 60 * 1000;
 
-    const [patternStats, trend, recent] = await Promise.all([
-      (async () => {
-        const { UserProgress } = await import('@/models');
-        const { withCache } = await import('@/lib/cache');
-
-        // Cached for 5 min — this map only changes when admin seeds new patterns
-        const problemDifficultyMap = await withCache<Record<string, string>>(
-          'global:problemDifficultyMap',
-          300,
-          async () => {
-            const { Pattern } = await import('@/models');
-            const flat = await Pattern.aggregate<{ _id: mongoose.Types.ObjectId; difficulty: string }>([
-              { $unwind: { path: '$variations', preserveNullAndEmptyArrays: false } },
-              { $unwind: { path: '$variations.problems', preserveNullAndEmptyArrays: false } },
-              {
-                $project: {
-                  _id: '$variations.problems._id',
-                  difficulty: '$variations.problems.difficulty',
-                },
-              },
-            ]);
-            return Object.fromEntries(
-              flat.map((p) => [p._id.toString(), p.difficulty])
-            );
+    // Fetch problem difficulty map (cached L1/L2 for 5 min), user progress (projection only), and recent activity in parallel
+    const [problemDifficultyMap, userProgress, recent] = await Promise.all([
+      withCache<Record<string, string>>('global:problemDifficultyMap', 300, async () => {
+        const patterns = await Pattern.find()
+          .select('variations.problems._id variations.problems.difficulty')
+          .lean();
+        const map: Record<string, string> = {};
+        for (const pat of patterns) {
+          for (const v of pat.variations || []) {
+            for (const p of v.problems || []) {
+              if (p._id) map[String(p._id)] = p.difficulty;
+            }
           }
-        );
-
-        const totalPatternProblems = Object.keys(problemDifficultyMap).length;
-
-        const userProgress = await UserProgress.find({ userId: uid, completed: true }).lean<Array<{ problemId: string }>>();
-
-        let completedPatternProblems = 0;
-        const difficultyMix: Record<string, number> = { Easy: 0, Medium: 0, Hard: 0 };
-
-        userProgress.forEach((up) => {
-          const difficulty = problemDifficultyMap[up.problemId];
-          if (difficulty !== undefined) {
-            completedPatternProblems++;
-            difficultyMix[difficulty] = (difficultyMix[difficulty] || 0) + 1;
-          }
-        });
-
-        return {
-          totalsByKind: [
-            { kind: 'pattern', total: totalPatternProblems, completed: completedPatternProblems },
-          ],
-          difficultyMix,
-        };
-      })(),
-
-      // Trend (last 365 days completed problems)
-      (async () => {
-        const { UserProgress } = await import('@/models');
-        return UserProgress.aggregate([
-          { $match: { userId: uid, completed: true, completedAt: { $gte: oneYearAgo } } },
-          { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$completedAt' } }, completed: { $sum: 1 } } },
-          { $project: { date: '$_id', completed: 1, _id: 0 } },
-          { $sort: { date: 1 } }
-        ]);
-      })(),
-
-      // Last 10 activity entries
+        }
+        return map;
+      }),
+      UserProgress.find({ userId: uid, completed: true })
+        .select('problemId completedAt -_id')
+        .lean<Array<{ problemId: string; completedAt?: Date }>>(),
       Activity.find({ targetUserId: uid }).sort({ createdAt: -1 }).limit(10).lean(),
     ]);
 
-    return { 
-      totalsByKind: patternStats.totalsByKind, 
-      difficultyMix: patternStats.difficultyMix, 
-      trend, 
-      recent 
+    const totalPatternProblems = Object.keys(problemDifficultyMap).length;
+    let completedPatternProblems = 0;
+    const difficultyMix: Record<string, number> = { Easy: 0, Medium: 0, Hard: 0 };
+    const dailyCounts = new Map<string, number>();
+
+    for (const up of userProgress) {
+      const difficulty = problemDifficultyMap[up.problemId];
+      if (difficulty !== undefined) {
+        completedPatternProblems++;
+        difficultyMix[difficulty] = (difficultyMix[difficulty] || 0) + 1;
+      }
+      if (up.completedAt) {
+        const dt = new Date(up.completedAt);
+        if (dt.getTime() >= oneYearAgoMs) {
+          const key = dt.toISOString().slice(0, 10);
+          dailyCounts.set(key, (dailyCounts.get(key) ?? 0) + 1);
+        }
+      }
+    }
+
+    const trend = [...dailyCounts.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, completed]) => ({ date, completed }));
+
+    return {
+      totalsByKind: [
+        { kind: 'pattern', total: totalPatternProblems, completed: completedPatternProblems },
+      ],
+      difficultyMix,
+      trend,
+      recent,
     };
   });
 }

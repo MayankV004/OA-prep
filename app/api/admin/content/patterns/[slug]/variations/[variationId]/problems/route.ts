@@ -59,7 +59,7 @@ export async function POST(
     const pattern = await Pattern.findOneAndUpdate(
       { slug, 'variations._id': variationId },
       { $push: { 'variations.$.problems': newProblem } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!pattern) throw { status: 404, message: 'Variation not found' };
@@ -93,7 +93,7 @@ export async function PUT(
           { 'v._id': new mongoose.Types.ObjectId(variationId) },
           { 'p._id': new mongoose.Types.ObjectId(problemId) },
         ],
-        new: true,
+        returnDocument: 'after',
       }
     );
 
@@ -117,7 +117,7 @@ export async function DELETE(
     const pattern = await Pattern.findOneAndUpdate(
       { slug, 'variations._id': variationId },
       { $pull: { 'variations.$.problems': { _id: new mongoose.Types.ObjectId(problemId) } } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!pattern) throw { status: 404, message: 'Variation not found' };

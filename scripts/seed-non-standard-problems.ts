@@ -59,7 +59,7 @@ async function main() {
             platform: prob.platform,
             tags: ['nonstandard', cat.slug],
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         );
         totalInserted++;
       } catch (err) {

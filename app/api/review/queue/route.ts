@@ -1,8 +1,17 @@
 import { NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import { withAuth } from '@/lib/auth';
+import { withCache } from '@/lib/cache';
 import dbConnect from '@/lib/db';
 import { Group, Pattern, Problem, Question, UserProgress, UserQuestionProgress } from '@/models';
+
+interface PatternProblemMeta {
+  title: string;
+  difficulty: string;
+  url: string;
+  patternTitle: string;
+  href: string;
+}
 
 interface ReviewProblemItem {
   kind: 'problem';
@@ -49,9 +58,9 @@ export async function GET(req: NextRequest) {
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
 
-    const [problemRows, questionRows, patterns] = await Promise.all([
+    const [problemRows, questionRows, patternProblemObj] = await Promise.all([
       UserProgress.find({ userId: uid, revision: true })
-        .select('problemId timesRevised lastRevisedAt nextReviewAt revisionConfidence userNotes')
+        .select('problemId timesRevised lastRevisedAt nextReviewAt revisionConfidence userNotes -_id')
         .lean(),
       UserQuestionProgress.find({
         userId: uid,
@@ -61,51 +70,78 @@ export async function GET(req: NextRequest) {
           { bookmarked: true },
         ],
       })
-        .select('questionId subjectId status confidence timesReviewed lastReviewedAt nextReviewAt userNotes')
+        .select('questionId subjectId status confidence timesReviewed lastReviewedAt nextReviewAt userNotes -_id')
         .lean(),
-      Pattern.find().select('title slug variations.variation variations._id variations.problems').lean(),
+      withCache<Record<string, PatternProblemMeta>>('global:patternProblemMap', 300, async () => {
+        const patterns = await Pattern.find()
+          .select(
+            'title slug variations.variation variations.problems._id variations.problems.name variations.problems.difficulty variations.problems.link'
+          )
+          .lean();
+        const map: Record<string, PatternProblemMeta> = {};
+        for (const pat of patterns) {
+          for (const v of pat.variations || []) {
+            for (const p of v.problems || []) {
+              if (!p._id) continue;
+              map[String(p._id)] = {
+                title: p.name,
+                difficulty: p.difficulty,
+                url: p.link || '',
+                patternTitle: `${pat.title} · ${v.variation}`,
+                href: `/dsa/${encodeURIComponent(pat.slug)}`,
+              };
+            }
+          }
+        }
+        return map;
+      }),
     ]);
 
-    // Build lookup map for Pattern-embedded problems
-    const patternProblemMap = new Map<
-      string,
-      { title: string; difficulty: string; url: string; patternTitle: string; href: string }
-    >();
-    for (const pat of patterns) {
-      for (const v of pat.variations || []) {
-        for (const p of v.problems || []) {
-          if (!p._id) continue;
-          patternProblemMap.set(String(p._id), {
-            title: p.name,
-            difficulty: p.difficulty,
-            url: p.link || '',
-            patternTitle: `${pat.title} · ${v.variation}`,
-            href: `/dsa/${encodeURIComponent(pat.slug)}`,
-          });
-        }
-      }
-    }
-
-    // Fallback lookup in Problem collection for non-pattern / custom problem IDs
     const missingProblemIds = problemRows
       .map((r) => String(r.problemId))
-      .filter((id) => !patternProblemMap.has(id) && mongoose.Types.ObjectId.isValid(id));
+      .filter((id) => !(id in patternProblemObj) && mongoose.Types.ObjectId.isValid(id));
 
-    const fallbackProblems = missingProblemIds.length
-      ? await Problem.find({ _id: { $in: missingProblemIds } })
-          .select('title difficulty url')
-          .lean()
-      : [];
+    const qIds = questionRows
+      .map((r) => String(r.questionId))
+      .filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+    const gIds = new Set<string>();
+    for (const r of questionRows) {
+      if (r.subjectId) gIds.add(String(r.subjectId));
+    }
+    const validGIds = [...gIds].filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+    // Resolve all metadata lookups in a single parallel batch
+    const [fallbackProblems, qDocs, gDocs] = await Promise.all([
+      missingProblemIds.length
+        ? Problem.find({ _id: { $in: missingProblemIds } })
+            .select('title difficulty url')
+            .lean()
+        : Promise.resolve([]),
+      qIds.length
+        ? Question.find({ _id: { $in: qIds } })
+            .select('question answer keyPoints difficulty companyTags subjectId')
+            .lean()
+        : Promise.resolve([]),
+      validGIds.length
+        ? Group.find({ _id: { $in: validGIds } }).select('name slug').lean()
+        : Promise.resolve([]),
+    ]);
+
     const fallbackMap = new Map(
       fallbackProblems.map((p) => [
         String(p._id),
         { title: p.title as string, difficulty: p.difficulty as string, url: (p.url as string) || '' },
       ])
     );
+    const qMap = new Map(qDocs.map((q) => [String(q._id), q]));
+    const gMap = new Map(
+      gDocs.map((g) => [String(g._id), { name: g.name as string, slug: g.slug as string }])
+    );
 
     const problems: ReviewProblemItem[] = problemRows.map((row) => {
       const id = String(row.problemId);
-      const patInfo = patternProblemMap.get(id);
+      const patInfo = patternProblemObj[id];
       const fb = fallbackMap.get(id);
       const nextAt = row.nextReviewAt ? new Date(row.nextReviewAt) : undefined;
       const isDue = !nextAt || nextAt <= endOfToday;
@@ -126,27 +162,6 @@ export async function GET(req: NextRequest) {
         isDue,
       };
     });
-
-    // Resolve question details and group slugs
-    const qIds = questionRows
-      .map((r) => String(r.questionId))
-      .filter((id) => mongoose.Types.ObjectId.isValid(id));
-    const qDocs = qIds.length
-      ? await Question.find({ _id: { $in: qIds } })
-          .select('question answer keyPoints difficulty companyTags subjectId')
-          .lean()
-      : [];
-    const qMap = new Map(qDocs.map((q) => [String(q._id), q]));
-
-    const gIds = new Set<string>();
-    for (const r of questionRows) {
-      if (r.subjectId) gIds.add(String(r.subjectId));
-    }
-    const validGIds = [...gIds].filter((id) => mongoose.Types.ObjectId.isValid(id));
-    const gDocs = validGIds.length
-      ? await Group.find({ _id: { $in: validGIds } }).select('name slug').lean()
-      : [];
-    const gMap = new Map(gDocs.map((g) => [String(g._id), { name: g.name as string, slug: g.slug as string }]));
 
     const questions: ReviewQuestionItem[] = [];
     for (const row of questionRows) {

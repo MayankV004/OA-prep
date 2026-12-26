@@ -22,7 +22,7 @@ export async function PUT(req: NextRequest) {
     const progress = await UserProgress.findOneAndUpdate(
       { userId, problemId },
       { userNotes },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     return { problemId, userNotes: progress.userNotes, notes: progress.userNotes };

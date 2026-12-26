@@ -34,7 +34,7 @@ export async function PATCH(req: NextRequest) {
     const updated = await SiteSettings.findOneAndUpdate(
       { key: 'global' },
       { $set: { ...parsed, updatedBy: userId } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     ).lean();
 
     recordActivity({

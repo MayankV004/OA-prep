@@ -27,7 +27,7 @@ export async function POST(
     const pattern = await Pattern.findOneAndUpdate(
       { slug },
       { $push: { variations: { ...parsed, _id: new mongoose.Types.ObjectId() } } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!pattern) throw { status: 404, message: 'Pattern not found' };
