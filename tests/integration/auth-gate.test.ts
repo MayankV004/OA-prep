@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockGetSession = vi.fn();
 
 vi.mock('better-auth', () => ({
+  APIError: class APIError extends Error {
+    constructor(public status: string, public body?: { message?: string }) {
+      super(body?.message ?? status);
+    }
+  },
   betterAuth: vi.fn(() => ({
     api: {
       getSession: (...args: any[]) => mockGetSession(...args),

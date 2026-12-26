@@ -72,6 +72,22 @@ interface AssessmentReport {
   };
   problemResults: ReportProblemResult[];
   patternDiagnostic: ReportPatternDiagnostic[];
+  cohort?: {
+    totalAttempts: number;
+    avgScorePct: number;
+    passRatePct: number;
+    medianTimeSeconds: number;
+    userRank: number;
+    percentileIsEstimated: boolean;
+    scoreDistribution: Array<{ label: string; count: number }>;
+    topEntries: Array<{
+      rank: number;
+      scorePct: number;
+      timeSpentSeconds: number;
+      passed: boolean;
+      isYou: boolean;
+    }>;
+  };
 }
 
 export default function AssessmentReportPage({
@@ -275,7 +291,9 @@ export default function AssessmentReportPage({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border pt-2 font-mono">
           <div className="py-3 sm:py-0 sm:pr-6">
-            <span className="block text-[10px] text-muted-foreground">Percentile</span>
+            <span className="block text-[10px] text-muted-foreground">
+              Percentile{report.cohort?.percentileIsEstimated ? ' (est.)' : ''}
+            </span>
             <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {report.percentile}th
             </span>
@@ -300,6 +318,90 @@ export default function AssessmentReportPage({
           </div>
         </div>
       </section>
+
+      {/* ── Anonymized cohort benchmark ─────────────────────────────── */}
+      {report.cohort && report.cohort.totalAttempts > 0 && (
+        <section className="space-y-6 pb-10 border-b border-border">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                Cohort benchmark
+              </span>
+              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                Rank #{report.cohort.userRank}{' '}
+                <span className="text-base font-mono font-normal text-muted-foreground">
+                  of {report.cohort.totalAttempts} attempts
+                </span>
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-mono text-muted-foreground tabular-nums">
+              <span>Avg {report.cohort.avgScorePct}%</span>
+              <span className="text-border">·</span>
+              <span>Pass rate {report.cohort.passRatePct}%</span>
+              <span className="text-border">·</span>
+              <span>Median {formatTimeSpent(report.cohort.medianTimeSeconds)}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-6 space-y-3">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                Score distribution
+              </span>
+              <div className="space-y-2.5">
+                {(() => {
+                  const maxCount = Math.max(1, ...report.cohort.scoreDistribution.map((b) => b.count));
+                  return report.cohort.scoreDistribution.map((b) => (
+                    <div key={b.label} className="grid grid-cols-12 items-center gap-3 font-mono text-xs">
+                      <span className="col-span-3 text-muted-foreground">{b.label}</span>
+                      <div className="col-span-7 h-2 rounded-full bg-surface-sunken overflow-hidden">
+                        <div
+                          style={{ width: `${Math.round((b.count / maxCount) * 100)}%` }}
+                          className="h-full rounded-full bg-emerald-500/80"
+                        />
+                      </div>
+                      <span className="col-span-2 text-right text-foreground tabular-nums">
+                        {b.count}
+                      </span>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-3">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+                Top anonymized attempts
+              </span>
+              <div className="border border-border rounded-lg divide-y divide-border/70 bg-card/50 font-mono text-xs">
+                {report.cohort.topEntries.map((entry) => (
+                  <div
+                    key={entry.rank}
+                    className={cn(
+                      'px-4 py-2.5 flex items-center justify-between gap-3 tabular-nums',
+                      entry.isYou && 'bg-emerald-500/10'
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-muted-foreground w-6">#{entry.rank}</span>
+                      <span className={cn('font-semibold', entry.isYou ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground')}>
+                        {entry.isYou ? 'You' : 'Candidate'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-muted-foreground">{formatTimeSpent(entry.timeSpentSeconds)}</span>
+                      <span className={cn('font-bold w-10 text-right', entry.passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground')}>
+                        {entry.scorePct}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── Integrity audit ledger ──────────────────────────────────── */}
       <section className="space-y-6 pb-10 border-b border-border">

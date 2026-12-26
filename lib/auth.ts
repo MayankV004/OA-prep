@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { APIError, betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { MongoClient } from 'mongodb';
 import { env } from '@/lib/config';
@@ -64,6 +64,40 @@ export const auth = betterAuth({
       disabled: { type: 'boolean', defaultValue: false, input: false },
       lastSeenAt: { type: 'date', required: false, input: false },
       invitedBy: { type: 'string', required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const { getSiteSettings } = await import('@/lib/site-settings');
+          const settings = await getSiteSettings();
+          if (settings.signupsOpen && !settings.inviteOnly) {
+            return { data: user };
+          }
+
+          const { Invite } = await import('@/models/invite');
+          const normalizedEmail = typeof user.email === 'string' ? user.email.toLowerCase().trim() : '';
+          const hasValidInvite = normalizedEmail
+            ? Boolean(
+                await Invite.exists({
+                  email: normalizedEmail,
+                  status: 'pending',
+                  expiresAt: { $gt: new Date() },
+                })
+              )
+            : false;
+
+          if (!hasValidInvite) {
+            const message = !settings.signupsOpen
+              ? 'New sign-ups are currently closed.'
+              : 'Sign-ups are currently invite-only. Please use an invitation link.';
+            throw new APIError('FORBIDDEN', { message });
+          }
+
+          return { data: user };
+        },
+      },
     },
   },
   secret: env.BETTER_AUTH_SECRET,

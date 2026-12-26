@@ -24,7 +24,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { PageHeading } from '@/components/ui/typography';
 import { DataTable, type Column } from '@/components/admin/DataTable';
 import {
   Dialog,
@@ -276,40 +275,44 @@ export default function AdminNonStandardPage() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Page Header */}
-      <PageHeading
-        title="Non-Standard DSA Challenges"
-        description="Curate and manage tricky OA curveballs, quant puzzles, and single-trick observation problems that defy classical patterns."
-        actions={
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              onClick={() => refetch()}
-              disabled={isRefetching || isLoading}
-              className="h-10 px-4 text-sm font-medium rounded-xl border-border/80 shadow-xs hover:bg-muted"
-            >
-              <RefreshCw className={cn('mr-2 h-4 w-4', (isRefetching || isLoading) && 'animate-spin')} />
-              Refresh
-            </Button>
-            <Dialog
-              open={isDialogOpen}
-              onOpenChange={(open) => {
-                setIsDialogOpen(open);
-                if (!open) resetForm();
-              }}
-            >
-              <DialogTrigger
-                render={
-                  <Button className="h-10 px-5 text-sm font-semibold rounded-xl shadow-xs gap-2">
-                    <Plus className="h-4 w-4" />
-                    Add Non-Standard Problem
-                  </Button>
-                }
-              />
-              <DialogContent className="sm:max-w-2xl md:max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
-                <DialogHeader className="space-y-1.5 pb-3 border-b border-border/40">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 rounded-xl bg-primary/10 text-primary">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Non-Standard DSA Challenges
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+            Curate and manage tricky OA curveballs, quant puzzles, and single-trick observation problems that defy classical patterns.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isRefetching || isLoading}
+            className="h-9 px-3.5 text-xs font-medium rounded-md border-border"
+          >
+            <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', (isRefetching || isLoading) && 'animate-spin')} />
+            Refresh
+          </Button>
+          <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) resetForm();
+            }}
+          >
+            <DialogTrigger
+              render={
+                <Button className="h-9 px-4 text-xs font-semibold rounded-md gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-black">
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Non-Standard Problem
+                </Button>
+              }
+            />
+            <DialogContent className="sm:max-w-2xl md:max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+              <DialogHeader className="space-y-1.5 pb-3 border-b border-border/40">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 rounded-xl bg-primary/10 text-primary">
                       <Layers className="h-5 w-5" />
                     </span>
                     <DialogTitle className="text-xl font-bold tracking-tight">
@@ -464,8 +467,7 @@ export default function AdminNonStandardPage() {
               </DialogContent>
             </Dialog>
           </div>
-        }
-      />
+      </header>
 
       {/* Aggregate Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

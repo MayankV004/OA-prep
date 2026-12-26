@@ -224,9 +224,33 @@ export async function POST(
       integrityVerdict = 'suspicious';
     }
 
-    // Calculate Percentile Score (dynamic curve based on score vs company cut-off)
+    // Calculate Percentile Score against real completed cohort submissions when >= 3 exist
     const scoreRatio = totalScore / Math.max(1, maxScore);
-    const percentile = Math.min(99, Math.max(15, Math.round(scoreRatio * 85 + (totalScore >= assessment.passingScore ? 12 : 0))));
+    const peerScores = await AssessmentSubmission.find({
+      assessmentId: assessment._id,
+      status: 'completed',
+      _id: { $ne: submission._id },
+    })
+      .select('totalScore')
+      .lean<Array<{ totalScore: number }>>();
+
+    const percentile =
+      peerScores.length >= 2
+        ? Math.min(
+            99,
+            Math.max(
+              1,
+              Math.round(
+                (peerScores.filter((p) => p.totalScore <= totalScore).length /
+                  (peerScores.length + 1)) *
+                  100
+              )
+            )
+          )
+        : Math.min(
+            99,
+            Math.max(15, Math.round(scoreRatio * 85 + (totalScore >= assessment.passingScore ? 12 : 0)))
+          );
     const passed = totalScore >= assessment.passingScore;
 
     const submittedAt = new Date();

@@ -11,6 +11,7 @@ import {
   ListChecks,
   Mail,
   MessageSquare,
+  RotateCcw,
   Server,
   Settings,
   Shield,
@@ -45,6 +46,7 @@ export const APP_NAV: NavSection[] = [
     label: 'Practice',
     items: [
       { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
+      { name: 'Daily Review', href: '/review', icon: RotateCcw, exact: true },
       { name: 'Pattern DSA', href: '/dsa', icon: Code2 },
       { name: 'OA Simulator', href: '/oa', icon: Timer },
       { name: 'Non-standard', href: '/non-standard', icon: Layers },
@@ -147,6 +149,7 @@ const LABEL_OVERRIDES: Record<string, string> = {
   proctoring: 'Incident Desk',
   institutions: 'Campus Partners',
   runner: 'Runner & Queues',
+  review: 'Daily Review',
 };
 
 /** Turn a URL segment into readable breadcrumb text. */

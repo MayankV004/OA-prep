@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth';
+import { getSiteSettings } from '@/lib/site-settings';
 import { toNextJsHandler } from 'better-auth/next-js';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { NextRequest } from 'next/server';
@@ -36,6 +37,17 @@ export async function POST(req: NextRequest) {
           false
         );
         return rateLimit.response;
+      }
+    }
+
+    if (pathname.includes('/sign-up')) {
+      const settings = await getSiteSettings();
+      if (!settings.signupsOpen || settings.inviteOnly) {
+        recordAuthAttempt('sign_up', false);
+        const message = !settings.signupsOpen
+          ? 'New sign-ups are currently closed.'
+          : 'Sign-ups are currently invite-only. Please use an invitation link.';
+        return Response.json({ message, error: { code: 'SIGNUPS_RESTRICTED', message } }, { status: 403 });
       }
     }
 

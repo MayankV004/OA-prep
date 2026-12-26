@@ -15,7 +15,7 @@ import { DataTable, type Column } from '@/components/admin/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { Text } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { adminApi } from '@/lib/api/admin';
@@ -168,22 +168,25 @@ export default function AdminAssessmentsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Content Management"
-        title="Company OA Simulations"
-        description="Configure realistic, timed company online assessments, coding challenges, and test suites."
-        actions={
-          <Button
-            size="lg"
-            className="h-10 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-xl shadow-xs"
-            render={<Link href="/admin/content/assessments/new" />}
-          >
-            <Plus className="size-4 mr-1.5" />
-            Create Company OA
-          </Button>
-        }
-      />
+    <div className="space-y-6 pb-16">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Company OA Simulations
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Configure realistic, timed company online assessments, coding challenges, and test suites.
+          </p>
+        </div>
+        <Button
+          size="lg"
+          className="h-10 bg-emerald-500 hover:bg-emerald-400 text-black font-semibold rounded-md shrink-0"
+          render={<Link href="/admin/content/assessments/new" />}
+        >
+          <Plus className="size-4 mr-1.5" />
+          Create Company OA
+        </Button>
+      </header>
 
       {isLoading ? (
         <div className="rounded-xl bg-card p-4 shadow-xs">

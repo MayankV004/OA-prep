@@ -21,6 +21,8 @@ interface SearchHit {
   _type: string;
   title?: string;
   question?: string;
+  slug?: string;
+  href?: string;
   difficulty?: string;
   kind?: string;
 }
@@ -48,11 +50,13 @@ const chipClass =
 function HitLink({ hit }: { hit: SearchHit }) {
   const Icon = KIND_ICONS[hit._type] ?? FileText;
   const label = hit.title ?? hit.question ?? 'Untitled';
-  let href = '#';
-  if (hit._type === 'problem') href = `/dsa`;
-  if (hit._type === 'topic') href = `/subjects`;
-  if (hit._type === 'cheatsheet') href = `/cheatsheets`;
-  if (hit._type === 'question') href = `/interview`;
+  let href = hit.href || '#';
+  if (!hit.href) {
+    if (hit._type === 'problem') href = `/dsa`;
+    if (hit._type === 'topic') href = `/subjects`;
+    if (hit._type === 'cheatsheet') href = hit.slug ? `/cheatsheets/${encodeURIComponent(hit.slug)}` : `/cheatsheets`;
+    if (hit._type === 'question') href = `/interview`;
+  }
 
   return (
     <Link href={href} className="group block outline-none">

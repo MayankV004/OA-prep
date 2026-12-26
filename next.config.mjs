@@ -74,7 +74,27 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https: blob:; font-src 'self' https: data:; connect-src 'self' https:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none';",
+            value: (() => {
+              let customPosthogOrigin = '';
+              if (process.env.NEXT_PUBLIC_POSTHOG_HOST) {
+                try {
+                  customPosthogOrigin = ` ${new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST).origin}`;
+                } catch {}
+              }
+              return [
+                "default-src 'self'",
+                `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://www.googletagmanager.com https://app.posthog.com https://sdk.cashfree.com https://tfhub.dev${customPosthogOrigin}`,
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+                "img-src 'self' data: https: blob:",
+                "font-src 'self' https://fonts.gstatic.com data:",
+                `connect-src 'self' https://cdn.jsdelivr.net https://tfhub.dev https://storage.googleapis.com https://www.google-analytics.com https://app.posthog.com https://us.i.posthog.com https://eu.i.posthog.com https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com${customPosthogOrigin}`,
+                "worker-src 'self' blob:",
+                "frame-ancestors 'none'",
+                "base-uri 'self'",
+                "form-action 'self' https://payments.cashfree.com https://payments-test.cashfree.com",
+                "object-src 'none'",
+              ].join('; ') + ';';
+            })(),
           },
         ],
       },

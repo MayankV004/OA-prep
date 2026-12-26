@@ -34,7 +34,9 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
       metadata: { email: invite.email },
     });
 
-    return { success: true, invite };
+    const safeInvite = invite.toObject();
+    delete safeInvite.tokenHash;
+    return { success: true, invite: safeInvite };
   });
 }
 
@@ -74,6 +76,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       metadata: { email: invite.email },
     });
 
-    return { success: true, invite };
+    const safeInvite = invite.toObject();
+    delete safeInvite.tokenHash;
+    return { success: true, invite: safeInvite };
   });
 }

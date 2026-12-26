@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
@@ -41,6 +41,26 @@ export default function DashboardPage() {
   const queryClient = useQueryClient();
   const verifiedRef = useRef(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'patterns'>('overview');
+  const [sprintOverride, setSprintOverride] = useState<14 | 30 | 60 | null>(null);
+  const storedSprint = useSyncExternalStore<14 | 30 | 60>(
+    (onStoreChange) => {
+      window.addEventListener('storage', onStoreChange);
+      return () => window.removeEventListener('storage', onStoreChange);
+    },
+    () => {
+      const saved = Number(window.localStorage.getItem('bigo:sprintDays'));
+      return saved === 14 || saved === 30 || saved === 60 ? saved : 30;
+    },
+    () => 30
+  );
+  const sprintDays = sprintOverride ?? storedSprint;
+
+  const handleSprintChange = (days: 14 | 30 | 60) => {
+    setSprintOverride(days);
+    try {
+      window.localStorage.setItem('bigo:sprintDays', String(days));
+    } catch {}
+  };
 
   const orderId = searchParams.get('order_id');
   const subscriptionId = searchParams.get('subscription_id');
@@ -174,7 +194,7 @@ export default function DashboardPage() {
             </p>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/dsa"
               className="group inline-flex items-center gap-1.5 whitespace-nowrap h-10 px-5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-black transition-colors active:scale-[0.98]"
@@ -183,15 +203,56 @@ export default function DashboardPage() {
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
-              href="/oa/free-universal-diagnostic-oa"
+              href="/review"
               className="group inline-flex items-center gap-1 whitespace-nowrap h-10 px-4 rounded-full text-xs sm:text-sm font-semibold text-foreground border border-border hover:border-emerald-500/40 transition-colors"
             >
-              <span>Mock OA</span>
+              <span>Daily review</span>
               <ArrowUpRight className="size-3.5 text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
             </Link>
           </div>
         </div>
       </header>
+
+      {/* ── Study Sprint Pacing Strip ───────────────────────────────── */}
+      <section className="py-4 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+            Sprint pace
+          </span>
+          <div className="inline-flex items-center rounded-md border border-border p-0.5 font-mono text-[11px]">
+            {([14, 30, 60] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => handleSprintChange(days)}
+                className={cn(
+                  'px-2.5 py-1 rounded transition-colors cursor-pointer',
+                  sprintDays === days
+                    ? 'bg-emerald-500 text-black font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {days}d
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="text-xs font-mono text-muted-foreground tabular-nums">
+          {(() => {
+            const remaining = Math.max(0, totalProblems - totalCompleted);
+            const perDay = remaining > 0 ? Math.max(1, Math.ceil(remaining / sprintDays)) : 0;
+            return remaining > 0 ? (
+              <>
+                <span className="text-foreground font-semibold">{perDay} / day</span> to finish {remaining} remaining in {sprintDays} days
+              </>
+            ) : (
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                All tracked problems completed
+              </span>
+            );
+          })()}
+        </div>
+      </section>
 
       {/* ── Hairline Tab Switcher ────────────────────────────────────── */}
       <div className="flex items-center gap-6 border-b border-border/70">

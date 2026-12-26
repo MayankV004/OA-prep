@@ -35,7 +35,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PageHeading } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import type { ITelemetryEvent } from '@/models/assessmentSubmission';
@@ -187,11 +186,17 @@ export default function ProctoringDetailPage() {
         </div>
       </div>
 
-      <PageHeading
-        overline="Forensic Audit"
-        title={`${sub.userId?.name || 'Candidate'} — ${sub.assessmentId?.company || 'Company'} OA`}
-        description={`Submitted ${sub.submittedAt ? format(new Date(sub.submittedAt), 'PPP p') : 'In Progress'}. Duration: ${Math.round(sub.timeSpentSeconds / 60)} mins.`}
-      />
+      <header className="pt-1 pb-6 border-b border-border space-y-1.5">
+        <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+          Forensic Audit
+        </span>
+        <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+          {sub.userId?.name || 'Candidate'} — {sub.assessmentId?.company || 'Company'} OA
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground font-mono">
+          Submitted {sub.submittedAt ? format(new Date(sub.submittedAt), 'PPP p') : 'In Progress'} · Duration: {Math.round(sub.timeSpentSeconds / 60)} mins
+        </p>
+      </header>
 
       {/* ── Top Grid: Baseline Identity & Forensic Telemetry ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

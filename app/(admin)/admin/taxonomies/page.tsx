@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { Text } from '@/components/ui/typography';
 import { useToast } from '@/components/ui/toast';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
@@ -144,19 +144,11 @@ export default function AdminTaxonomiesPage() {
     },
   });
 
-  // TODO: backend — bulk endpoint would replace this client-side loop
   const bulkArchive = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(
-        ids.map((id) => adminApi.archiveTaxonomy(id))
-      );
-      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-      return { succeeded, failed: results.length - succeeded };
-    },
-    onSuccess: ({ succeeded, failed }) => {
-      toast.add(`${succeeded} succeeded, ${failed} failed`, {
-        type: failed ? 'error' : 'success',
-      });
+    mutationFn: (ids: string[]) =>
+      adminApi.bulkArchiveTaxonomies<{ archivedCount: number }>(ids),
+    onSuccess: ({ archivedCount }) => {
+      toast.add(`${archivedCount} archived`, { type: 'success' });
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.taxonomies() });
     },
     onError: (e: unknown) => {
@@ -253,18 +245,21 @@ export default function AdminTaxonomiesPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Content"
-        title="Taxonomies"
-        description="Patterns, subjects, groups, platforms and buckets used to organise problems."
-        actions={
-          <Button onClick={() => setIsCreating(true)}>
-            <Plus className="size-4" aria-hidden />
-            New taxonomy
-          </Button>
-        }
-      />
+    <div className="space-y-6 pb-16">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Taxonomies
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Patterns, subjects, groups, platforms and buckets used to organise problems.
+          </p>
+        </div>
+        <Button onClick={() => setIsCreating(true)} className="shrink-0">
+          <Plus className="size-4" aria-hidden />
+          New taxonomy
+        </Button>
+      </header>
 
       <DataTable
         data={rows}

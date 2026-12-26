@@ -128,6 +128,8 @@ export const adminApi = {
     }),
   archiveTaxonomy: <T = unknown>(id: string) =>
     apiFetch<T>(`/api/admin/taxonomies/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  bulkArchiveTaxonomies: <T = unknown>(ids: string[]) =>
+    apiFetch<T>('/api/admin/taxonomies/bulk', { method: 'DELETE', json: { ids } }),
 
   // ── Proctoring ────────────────────────────────────────────────────────────
   listProctoring: <T = unknown>(filters?: { verdict?: string; search?: string }) => {
@@ -281,6 +283,8 @@ export const adminApi = {
     }),
   deletePattern: <T = unknown>(slug: string) =>
     apiFetch<T>(`/api/admin/content/patterns/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
+  bulkDeletePatterns: <T = unknown>(slugs: string[]) =>
+    apiFetch<T>('/api/admin/content/patterns/bulk', { method: 'DELETE', json: { slugs } }),
   wipePatterns: <T = unknown>() =>
     apiFetch<T>('/api/admin/content/patterns/wipe', {
       method: 'DELETE',

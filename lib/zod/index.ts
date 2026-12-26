@@ -91,6 +91,8 @@ export const questionProgressUpdateSchema = z.object({
   confidence: z.number().min(0).max(4).optional(),
   bookmarked: z.boolean().optional(),
   userNotes: z.string().optional(),
+  removeFromReview: z.boolean().optional(),
+  snoozeDays: z.number().int().min(1).max(30).optional(),
 });
 
 

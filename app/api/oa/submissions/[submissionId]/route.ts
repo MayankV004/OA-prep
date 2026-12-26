@@ -25,6 +25,70 @@ export async function GET(
       );
     }
 
+    // Build anonymized cohort benchmarks for the same assessment
+    const rawAssessmentId =
+      typeof submission.assessmentId === 'object' && submission.assessmentId !== null && '_id' in submission.assessmentId
+        ? (submission.assessmentId as { _id: unknown })._id
+        : submission.assessmentId;
+
+    const peers = await AssessmentSubmission.find({
+      assessmentId: rawAssessmentId,
+      status: 'completed',
+    })
+      .select('totalScore maxScore timeSpentSeconds passed integrityVerdict')
+      .sort({ totalScore: -1, timeSpentSeconds: 1 })
+      .limit(200)
+      .lean();
+
+    const totalAttempts = peers.length;
+    const scorePcts = peers.map((p) =>
+      Math.round((p.totalScore / Math.max(1, p.maxScore || submission.maxScore || 100)) * 100)
+    );
+    const avgScorePct =
+      totalAttempts > 0 ? Math.round(scorePcts.reduce((a, b) => a + b, 0) / totalAttempts) : 0;
+    const passRatePct =
+      totalAttempts > 0 ? Math.round((peers.filter((p) => p.passed).length / totalAttempts) * 100) : 0;
+    const sortedTimes = peers.map((p) => p.timeSpentSeconds || 0).sort((a, b) => a - b);
+    const medianTimeSeconds =
+      totalAttempts > 0 ? sortedTimes[Math.floor(sortedTimes.length / 2)] : 0;
+
+    const buckets = [
+      { label: '0–25%', count: 0 },
+      { label: '26–50%', count: 0 },
+      { label: '51–75%', count: 0 },
+      { label: '76–100%', count: 0 },
+    ];
+    for (const pct of scorePcts) {
+      if (pct <= 25) buckets[0].count++;
+      else if (pct <= 50) buckets[1].count++;
+      else if (pct <= 75) buckets[2].count++;
+      else buckets[3].count++;
+    }
+
+    const userIdx = peers.findIndex((p) => String(p._id) === String(submission._id));
+    const userRank = userIdx >= 0 ? userIdx + 1 : totalAttempts;
+    const computedPercentile =
+      totalAttempts >= 3
+        ? Math.min(
+            99,
+            Math.max(
+              1,
+              Math.round(
+                (peers.filter((p) => p.totalScore <= submission.totalScore).length / totalAttempts) *
+                  100
+              )
+            )
+          )
+        : submission.percentile;
+
+    const topAnonymized = peers.slice(0, 5).map((p, idx) => ({
+      rank: idx + 1,
+      scorePct: scorePcts[idx],
+      timeSpentSeconds: p.timeSpentSeconds || 0,
+      passed: Boolean(p.passed),
+      isYou: String(p._id) === String(submission._id),
+    }));
+
     return NextResponse.json({
       success: true,
       report: {
@@ -38,8 +102,18 @@ export async function GET(
         totalScore: submission.totalScore,
         maxScore: submission.maxScore,
         passed: submission.passed,
-        percentile: submission.percentile,
+        percentile: computedPercentile,
         problemResults: submission.problemResults || [],
+        cohort: {
+          totalAttempts,
+          avgScorePct,
+          passRatePct,
+          medianTimeSeconds,
+          userRank,
+          percentileIsEstimated: totalAttempts < 3,
+          scoreDistribution: buckets,
+          topEntries: topAnonymized,
+        },
         // Integrity & Cheating Telemetry
         integrity: {
           cheatingRiskPercentage: submission.cheatingRiskPercentage ?? 0,

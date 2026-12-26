@@ -8,6 +8,11 @@ const mockExecuteTestCases = vi.fn();
 const mockGenerateActivityAnalysis = vi.fn();
 
 vi.mock('better-auth', () => ({
+  APIError: class APIError extends Error {
+    constructor(public status: string, public body?: { message?: string }) {
+      super(body?.message ?? status);
+    }
+  },
   betterAuth: vi.fn(() => ({
     api: {
       getSession: (...args: any[]) => mockGetSession(...args),
@@ -34,6 +39,11 @@ vi.mock('@/models', () => ({
   },
   AssessmentSubmission: {
     findOne: (...args: any[]) => mockSubmissionFindOne(...args),
+    find: () => ({
+      select: () => ({
+        lean: vi.fn().mockResolvedValue([]),
+      }),
+    }),
   },
 }));
 

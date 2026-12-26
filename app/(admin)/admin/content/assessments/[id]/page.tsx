@@ -4,7 +4,6 @@ import { use } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PageHeading } from '@/components/ui/typography';
 import { useAssessmentEditor } from './_hooks/useAssessmentEditor';
 import { AssessmentMetadataCard } from './_components/AssessmentMetadataCard';
 import { CompanyInstructionsCard } from './_components/CompanyInstructionsCard';
@@ -28,26 +27,26 @@ export default function AdminAssessmentEditorPage({
 
   return (
     <form onSubmit={editor.handleSubmit} className="space-y-8 max-w-5xl mx-auto pb-16">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
           <Link
             href="/admin/content/assessments"
-            className="inline-flex items-center text-xs font-semibold text-muted-foreground hover:text-foreground mb-2"
+            className="inline-flex items-center text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="size-3.5 mr-1" />
             Back to Company OAs
           </Link>
-          <PageHeading
-            title={
-              editor.isNew
-                ? 'Create Company Assessment'
-                : `Edit: ${editor.formData.title || 'OA'}`
-            }
-            description="Configure assessment metadata, instructions, problem statements, starter codes, and test cases."
-          />
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            {editor.isNew
+              ? 'Create Company Assessment'
+              : `Edit: ${editor.formData.title || 'OA'}`}
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Configure assessment metadata, instructions, problem statements, starter codes, and test cases.
+          </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Button
             type="button"
             variant="outline"
@@ -59,13 +58,13 @@ export default function AdminAssessmentEditorPage({
           <Button
             type="submit"
             disabled={editor.isSaving}
-            className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold h-10 px-6 rounded-xl shadow-xs"
+            className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold h-10 px-6 rounded-md"
           >
             <Save className="size-4 mr-2" />
             {editor.isSaving ? 'Saving...' : 'Save Assessment'}
           </Button>
         </div>
-      </div>
+      </header>
 
       <AssessmentMetadataCard
         formData={editor.formData}

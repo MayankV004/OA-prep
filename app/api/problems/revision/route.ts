@@ -7,9 +7,10 @@ import { z } from 'zod';
 const revisionSchema = z.object({
   problemId: z.string().min(1),
   revision: z.boolean().optional(),
-  action: z.enum(['toggle', 'mark_revised', 'set']).optional(),
+  action: z.enum(['toggle', 'mark_revised', 'set', 'snooze']).optional(),
   confidence: z.enum(['struggled', 'good', 'mastered']).optional(),
   clearBookmark: z.boolean().optional(),
+  snoozeDays: z.number().int().min(1).max(30).optional(),
 });
 
 /** POST /api/problems/revision — toggle or mark problem as revised */
@@ -19,6 +20,22 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = revisionSchema.parse(body);
     const { problemId, action, confidence, clearBookmark } = parsed;
+
+    if (action === 'snooze') {
+      const days = parsed.snoozeDays ?? 1;
+      const nextReviewAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+      const progress = await UserProgress.findOneAndUpdate(
+        { userId, problemId },
+        { $set: { nextReviewAt, revision: true } },
+        { upsert: true, new: true }
+      );
+      return {
+        problemId,
+        revision: progress.revision,
+        timesRevised: progress.timesRevised ?? 0,
+        nextReviewAt: progress.nextReviewAt,
+      };
+    }
 
     if (action === 'mark_revised') {
       const now = new Date();
@@ -56,7 +73,7 @@ export async function POST(req: NextRequest) {
         revision: progress.revision,
         timesRevised: progress.timesRevised,
         lastRevisedAt: progress.lastRevisedAt,
-        nextReviewAt: progress.nextReview = progress.nextReviewAt,
+        nextReviewAt: progress.nextReviewAt,
       };
     }
 

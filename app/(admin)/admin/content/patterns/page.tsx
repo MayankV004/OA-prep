@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
-import { PageHeading, Text } from '@/components/ui/typography';
+import { Text } from '@/components/ui/typography';
 import { adminApi } from '@/lib/api/admin';
 import { adminQueries } from '@/lib/queries/admin';
 import { queryKeys } from '@/lib/query-keys';
@@ -191,22 +191,12 @@ export default function AdminPatternsPage() {
     },
   });
 
-  // TODO: backend — bulk endpoint would replace this client-side loop
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (slugs: string[]) => {
-      const results = await Promise.allSettled(
-        slugs.map((slug) => adminApi.deletePattern(slug))
-      );
-      return {
-        succeeded: results.filter((r) => r.status === 'fulfilled').length,
-        failed: results.filter((r) => r.status === 'rejected').length,
-      };
-    },
-    onSuccess: ({ succeeded, failed }) => {
+    mutationFn: (slugs: string[]) =>
+      adminApi.bulkDeletePatterns<{ deletedCount: number }>(slugs),
+    onSuccess: ({ deletedCount }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.patterns() });
-      toast.add(`${succeeded} deleted, ${failed} failed`, {
-        type: failed > 0 ? 'error' : 'success',
-      });
+      toast.add(`${deletedCount} deleted`, { type: 'success' });
       bulkConfirm?.clear();
       setBulkConfirm(null);
     },
@@ -277,13 +267,18 @@ export default function AdminPatternsPage() {
   const canSubmit = form.title.trim().length > 0 && form.slug.trim().length > 0;
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        overline="Content"
-        title="Patterns"
-        description="DSA patterns, their templates and variations."
-        actions={newPatternButton}
-      />
+    <div className="space-y-6 pb-16">
+      <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground">
+            Patterns
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            DSA patterns, their templates and variations.
+          </p>
+        </div>
+        <div className="shrink-0">{newPatternButton}</div>
+      </header>
 
       <DataTable
         data={patterns}

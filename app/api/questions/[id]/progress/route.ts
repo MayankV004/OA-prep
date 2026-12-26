@@ -24,6 +24,42 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const body = await req.json();
     const parsed = questionProgressUpdateSchema.parse(body);
 
+    if (parsed.removeFromReview) {
+      const removed = await UserQuestionProgress.findOneAndUpdate(
+        {
+          userId: new mongoose.Types.ObjectId(userId),
+          questionId: new mongoose.Types.ObjectId(id),
+        },
+        {
+          $set: { status: 'unseen', bookmarked: false, confidence: 0 },
+          $unset: { nextReviewAt: 1 },
+        },
+        { new: true }
+      );
+      return Response.json(removed ?? { removed: true });
+    }
+
+    if (parsed.snoozeDays !== undefined) {
+      const nextReviewAt = new Date(Date.now() + parsed.snoozeDays * 24 * 60 * 60 * 1000);
+      const snoozed = await UserQuestionProgress.findOneAndUpdate(
+        {
+          userId: new mongoose.Types.ObjectId(userId),
+          questionId: new mongoose.Types.ObjectId(id),
+        },
+        {
+          $set: { nextReviewAt },
+          $setOnInsert: {
+            userId: new mongoose.Types.ObjectId(userId),
+            questionId: new mongoose.Types.ObjectId(id),
+            subjectId: (question as unknown as { subjectId?: unknown }).subjectId,
+            status: 'reviewing',
+          },
+        },
+        { new: true, upsert: true }
+      );
+      return Response.json(snoozed);
+    }
+
     const updateDoc: {
       bookmarked?: boolean;
       userNotes?: string;

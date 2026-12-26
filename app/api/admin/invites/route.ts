@@ -17,7 +17,10 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status');
     const query: Record<string, string> = {};
     if (status) query.status = status;
-    const invites = await Invite.find(query).sort({ createdAt: -1 }).limit(100);
+    const invites = await Invite.find(query)
+      .select('-tokenHash')
+      .sort({ createdAt: -1 })
+      .limit(100);
     return invites;
   });
 }
@@ -48,7 +51,9 @@ export async function POST(req: NextRequest) {
         token,
         expiresInHours: TTL_HOURS,
       });
-      return existing;
+      const safeExisting = existing.toObject();
+      delete safeExisting.tokenHash;
+      return safeExisting;
     }
 
     const token = crypto.randomBytes(32).toString('base64url');
@@ -81,6 +86,8 @@ export async function POST(req: NextRequest) {
       metadata: { email: parsed.email, role: parsed.role ?? 'user' },
     });
 
-    return Response.json(invite, { status: 201 });
+    const safeInvite = invite.toObject();
+    delete safeInvite.tokenHash;
+    return Response.json(safeInvite, { status: 201 });
   });
 }

@@ -169,8 +169,6 @@ function CommandPalette({
       group: 'Search',
       icon: Search,
       hint: 'Enter',
-      // TODO: backend — /search currently ignores a ?q= param; wire it up to
-      // prefill the query server-side.
       run: () => go(`/search?q=${encodeURIComponent(trimmed)}`),
     };
     return [fullTextCommand, ...results];

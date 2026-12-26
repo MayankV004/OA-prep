@@ -13,6 +13,8 @@ const MAX_REQUESTS = 100;    // 100 requests per minute per IP
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
+  '/review',
+  '/profile',
   '/subjects',
   '/dsa',
   '/interview',
@@ -23,6 +25,8 @@ const PROTECTED_PREFIXES = [
   '/search',
   '/admin',
 ];
+
+const PROTECTED_OA_RUNNER_RE = /^\/oa\/[^/]+\/(test|report)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -59,9 +63,10 @@ export async function proxy(request: NextRequest) {
   }
 
   // ── Server-side auth check for protected application routes ─────────────────
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  const isProtected =
+    PROTECTED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    ) || PROTECTED_OA_RUNNER_RE.test(pathname);
 
   if (isProtected) {
     const sessionToken =
@@ -82,6 +87,9 @@ export const config = {
   matcher: [
     '/api/:path*',
     '/dashboard/:path*',
+    '/review/:path*',
+    '/profile/:path*',
+    '/oa/:path*',
     '/subjects/:path*',
     '/dsa/:path*',
     '/interview/:path*',

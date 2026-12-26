@@ -4,6 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AssessmentTestRunnerPage from '@/app/(app)/oa/[slug]/test/page';
 import type { ProctorViolationEvent } from '@/components/oa/ProctorCameraPip';
 
+if (typeof globalThis.localStorage === 'undefined' || typeof globalThis.localStorage.clear !== 'function') {
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, String(value)); },
+      removeItem: (key: string) => { store.delete(key); },
+      clear: () => { store.clear(); },
+      get length() { return store.size; },
+      key: (index: number) => [...store.keys()][index] ?? null,
+    },
+  });
+}
+
 const mockReplace = vi.fn();
 const mockStartAssessment = vi.fn();
 const mockExecuteCode = vi.fn();

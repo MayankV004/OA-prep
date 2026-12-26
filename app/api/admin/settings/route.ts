@@ -1,21 +1,11 @@
 import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { withRole } from '@/lib/auth';
 import dbConnect from '@/lib/db';
+import { DEFAULT_SITE_SETTINGS, getSiteSettings } from '@/lib/site-settings';
 import { SiteSettings } from '@/models/siteSettings';
 import { recordActivity } from '@/lib/activity';
-
-const DEFAULT_SETTINGS = {
-  siteName: 'BigO',
-  tagline: 'Master DSA Patterns & Core CS',
-  supportEmail: '',
-  announcementEnabled: false,
-  announcementTone: 'info' as const,
-  announcementMessage: '',
-  signupsOpen: true,
-  inviteOnly: false,
-  exportEnabled: true,
-};
 
 const patchSettingsSchema = z.object({
   siteName: z.string().min(1).max(80).optional(),
@@ -31,26 +21,8 @@ const patchSettingsSchema = z.object({
 
 export async function GET(req: NextRequest) {
   return withRole(req, 'admin', async () => {
-    await dbConnect();
-    const doc = await SiteSettings.findOne({ key: 'global' }).lean();
-    if (!doc) {
-      return { data: DEFAULT_SETTINGS };
-    }
-    return {
-      data: {
-        siteName: doc.siteName ?? DEFAULT_SETTINGS.siteName,
-        tagline: doc.tagline ?? DEFAULT_SETTINGS.tagline,
-        supportEmail: doc.supportEmail ?? DEFAULT_SETTINGS.supportEmail,
-        announcementEnabled: Boolean(doc.announcementEnabled),
-        announcementTone: doc.announcementTone ?? 'info',
-        announcementMessage: doc.announcementMessage ?? '',
-        signupsOpen: doc.signupsOpen ?? true,
-        inviteOnly: Boolean(doc.inviteOnly),
-        exportEnabled: doc.exportEnabled ?? true,
-        updatedAt: doc.updatedAt,
-        updatedBy: doc.updatedBy,
-      },
-    };
+    const data = await getSiteSettings();
+    return { data };
   });
 }
 
@@ -73,12 +45,14 @@ export async function PATCH(req: NextRequest) {
       metadata: { fields: Object.keys(parsed) },
     });
 
+    revalidatePath('/api/settings/public');
+
     return {
       success: true,
       data: {
-        siteName: updated?.siteName ?? DEFAULT_SETTINGS.siteName,
-        tagline: updated?.tagline ?? DEFAULT_SETTINGS.tagline,
-        supportEmail: updated?.supportEmail ?? DEFAULT_SETTINGS.supportEmail,
+        siteName: updated?.siteName ?? DEFAULT_SITE_SETTINGS.siteName,
+        tagline: updated?.tagline ?? DEFAULT_SITE_SETTINGS.tagline,
+        supportEmail: updated?.supportEmail ?? DEFAULT_SITE_SETTINGS.supportEmail,
         announcementEnabled: Boolean(updated?.announcementEnabled),
         announcementTone: updated?.announcementTone ?? 'info',
         announcementMessage: updated?.announcementMessage ?? '',

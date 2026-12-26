@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { buildCrumbs } from './nav';
 import { useSidebar } from './use-sidebar';
 import { AnimatedThemeToggle } from '@/components/ui/animated-theme-toggle';
+import { NotificationsBell } from './NotificationsBell';
 
 /** Sticky header. The shadow appears only once the page has actually scrolled. */
 function Topbar({ onSearch }: { onSearch: () => void }) {
@@ -89,6 +90,8 @@ function Topbar({ onSearch }: { onSearch: () => void }) {
         >
           <Search className="size-5" />
         </button>
+
+        <NotificationsBell />
 
         {/* Ripple Theme Toggle positioned on Top Right */}
         <AnimatedThemeToggle />
