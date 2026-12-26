@@ -2,7 +2,7 @@ const ALARM_NAME = 'bigo-focus-sync';
 const RULE_ID_BASE = 1000;
 
 async function syncFocusState() {
-  const { apiBase = 'http://localhost:3000', pairingToken = '' } =
+  const { apiBase = 'https://bigoprep.tech', pairingToken = '' } =
     await chrome.storage.local.get(['apiBase', 'pairingToken']);
 
   if (!pairingToken) {

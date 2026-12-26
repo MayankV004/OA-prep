@@ -3,7 +3,7 @@ const tokenInput = document.getElementById('token');
 const statusEl = document.getElementById('status');
 
 async function render() {
-  const { apiBase = 'http://localhost:3000', pairingToken = '', state = {} } =
+  const { apiBase = 'https://bigoprep.tech', pairingToken = '', state = {} } =
     await chrome.storage.local.get(['apiBase', 'pairingToken', 'state']);
   apiBaseInput.value = apiBase;
   tokenInput.value = pairingToken;
@@ -21,7 +21,7 @@ async function render() {
 
 document.getElementById('save').addEventListener('click', async () => {
   await chrome.storage.local.set({
-    apiBase: apiBaseInput.value.trim() || 'http://localhost:3000',
+    apiBase: apiBaseInput.value.trim() || 'https://bigoprep.tech',
     pairingToken: tokenInput.value.trim(),
   });
   chrome.runtime.sendMessage({ type: 'SYNC_NOW' }, () => void render());

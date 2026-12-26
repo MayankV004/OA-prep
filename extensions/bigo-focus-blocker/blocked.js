@@ -10,7 +10,7 @@ function formatLeft(ms) {
 }
 
 async function init() {
-  const { apiBase = 'http://localhost:3000', state = {} } =
+  const { apiBase = 'https://bigoprep.tech', state = {} } =
     await chrome.storage.local.get(['apiBase', 'state']);
   backLink.href = `${apiBase.replace(/\/$/, '')}/focus`;
 

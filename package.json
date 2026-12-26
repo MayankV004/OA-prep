@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:tunnel": "bash scripts/dev-tunnel.sh",
+    "pack:extension": "mkdir -p public/downloads && rm -f public/downloads/bigo-focus-blocker.zip && (cd extensions/bigo-focus-blocker && zip -r ../../public/downloads/bigo-focus-blocker.zip manifest.json service_worker.js blocked.html blocked.js popup.html popup.js README.md)",
     "build": "next build",
     "start": "next start",
     "prepare": "git config core.hooksPath .githooks || true",
