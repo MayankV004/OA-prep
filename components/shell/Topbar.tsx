@@ -9,10 +9,11 @@ import { cn } from '@/lib/utils';
 import { buildCrumbs } from './nav';
 import { useSidebar } from './use-sidebar';
 import { AnimatedThemeToggle } from '@/components/ui/animated-theme-toggle';
+import { TopbarTimerPill } from '@/components/focus/TopbarTimerPill';
 import { NotificationsBell } from './NotificationsBell';
 
 /** Sticky header. The shadow appears only once the page has actually scrolled. */
-function Topbar({ onSearch }: { onSearch: () => void }) {
+function Topbar({ onSearch, showTimer = false }: { onSearch: () => void; showTimer?: boolean }) {
   const pathname = usePathname();
   const { setMobileOpen } = useSidebar();
   const [scrolled, setScrolled] = React.useState(false);
@@ -91,6 +92,7 @@ function Topbar({ onSearch }: { onSearch: () => void }) {
           <Search className="size-5" />
         </button>
 
+        {showTimer && <TopbarTimerPill />}
         <NotificationsBell />
 
         {/* Ripple Theme Toggle positioned on Top Right */}

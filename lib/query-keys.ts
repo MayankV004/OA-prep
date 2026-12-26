@@ -59,6 +59,15 @@ export const queryKeys = {
     stats: (userId: string) => ['dashboard', 'stats', userId] as const,
   },
 
+  // ── Focus & Productivity ──────────────────────────────────────────────────
+  focus: {
+    summary: () => ['focus', 'summary'] as const,
+    settings: () => ['focus', 'settings'] as const,
+    milestones: () => ['focus', 'milestones'] as const,
+    leaderboard: (scope: string = 'global', week: string = 'current') =>
+      ['focus', 'leaderboard', scope, week] as const,
+  },
+
   // ── Patterns / Taxonomy (admin-seeded, rarely changes) ───────────────────
   patterns: {
     all: () => ['patterns'] as const,

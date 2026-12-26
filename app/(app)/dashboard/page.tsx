@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { subscriptionApi } from '@/lib/api/subscription';
+import { focusApi } from '@/lib/api/focus';
+import { queryKeys } from '@/lib/query-keys';
 import { logger } from '@/lib/telemetry/logger';
 import { authClient } from '@/lib/auth-client';
 import { dashboardQueries } from '@/lib/queries/dashboard';
@@ -96,6 +98,12 @@ export default function DashboardPage() {
 
   const { data: stats, isLoading } = useQuery(dashboardQueries.stats('me'));
   const { data: rawPatternProgress } = useQuery(problemQueries.progressStats('pattern'));
+  const { data: focusSummary } = useQuery({
+    queryKey: queryKeys.focus.summary(),
+    queryFn: () => focusApi.getSummary(),
+    staleTime: 60 * 1000,
+    retry: false,
+  });
 
   const patternProgress = useMemo<ProgressGroupStat[]>(() => {
     if (Array.isArray(rawPatternProgress)) return rawPatternProgress;
@@ -237,20 +245,35 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
-        <div className="text-xs font-mono text-muted-foreground tabular-nums">
-          {(() => {
-            const remaining = Math.max(0, totalProblems - totalCompleted);
-            const perDay = remaining > 0 ? Math.max(1, Math.ceil(remaining / sprintDays)) : 0;
-            return remaining > 0 ? (
-              <>
-                <span className="text-foreground font-semibold">{perDay} / day</span> to finish {remaining} remaining in {sprintDays} days
-              </>
-            ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                All tracked problems completed
-              </span>
-            );
-          })()}
+        <div className="text-xs font-mono text-muted-foreground tabular-nums flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>
+            {(() => {
+              const remaining = Math.max(0, totalProblems - totalCompleted);
+              const perDay = remaining > 0 ? Math.max(1, Math.ceil(remaining / sprintDays)) : 0;
+              return remaining > 0 ? (
+                <>
+                  <span className="text-foreground font-semibold">{perDay} / day</span> to finish {remaining} remaining in {sprintDays} days
+                </>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                  All tracked problems completed
+                </span>
+              );
+            })()}
+          </span>
+          {focusSummary && (
+            <>
+              <span className="text-border">·</span>
+              <Link href="/focus" className="hover:text-foreground transition-colors">
+                Focus today:{' '}
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                  {focusSummary.todayMinutes}m
+                </span>{' '}
+                / {focusSummary.dailyGoalMinutes}m
+                {focusSummary.streak > 0 ? ` (${focusSummary.streak}d streak)` : ''}
+              </Link>
+            </>
+          )}
         </div>
       </section>
 

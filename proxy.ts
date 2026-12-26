@@ -13,6 +13,7 @@ const MAX_REQUESTS = 100;    // 100 requests per minute per IP
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
+  '/focus',
   '/review',
   '/profile',
   '/subjects',
@@ -87,6 +88,7 @@ export const config = {
   matcher: [
     '/api/:path*',
     '/dashboard/:path*',
+    '/focus/:path*',
     '/review/:path*',
     '/profile/:path*',
     '/oa/:path*',

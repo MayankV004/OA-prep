@@ -17,6 +17,7 @@ import {
   Shield,
   ShieldAlert,
   Tags,
+  Target,
   Timer,
   Trophy,
   User,
@@ -46,6 +47,7 @@ export const APP_NAV: NavSection[] = [
     label: 'Practice',
     items: [
       { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
+      { name: 'Focus Mode', href: '/focus', icon: Target, exact: true },
       { name: 'Daily Review', href: '/review', icon: RotateCcw, exact: true },
       { name: 'Pattern DSA', href: '/dsa', icon: Code2 },
       { name: 'OA Simulator', href: '/oa', icon: Timer },
@@ -150,6 +152,7 @@ const LABEL_OVERRIDES: Record<string, string> = {
   institutions: 'Campus Partners',
   runner: 'Runner & Queues',
   review: 'Daily Review',
+  focus: 'Focus Mode',
 };
 
 /** Turn a URL segment into readable breadcrumb text. */

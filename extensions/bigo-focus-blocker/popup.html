@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BigO Focus Blocker</title>
+    <style>
+      body {
+        margin: 0;
+        width: 280px;
+        padding: 16px;
+        background: #09090b;
+        color: #f4f4f5;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12px;
+      }
+      h2 { margin: 0 0 8px; font-size: 14px; }
+      label { display: block; color: #a1a1aa; margin: 10px 0 4px; font-size: 11px; }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 9px;
+        border-radius: 6px;
+        border: 1px solid #27272a;
+        background: #111113;
+        color: #f4f4f5;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+      }
+      button {
+        margin-top: 10px;
+        width: 100%;
+        padding: 8px;
+        border: 0;
+        border-radius: 6px;
+        background: #10b981;
+        color: #050505;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #18181b;
+        color: #e4e4e7;
+        border: 1px solid #27272a;
+      }
+      #status { color: #a1a1aa; margin-top: 8px; font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <h2>BigO Focus Blocker</h2>
+    <label for="apiBase">BigO URL</label>
+    <input id="apiBase" type="url" placeholder="https://bigoprep.tech" />
+    <label for="token">Pairing Token</label>
+    <input id="token" type="password" placeholder="bigo_fx_..." />
+    <button id="save">Save &amp; Sync</button>
+    <button id="disconnect" class="secondary">Disconnect</button>
+    <div id="status">Not connected</div>
+    <script src="popup.js"></script>
+  </body>
+</html>

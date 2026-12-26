@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import { Sidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './Sidebar';
 import { Topbar } from './Topbar';
 import { AnnouncementBanner } from './AnnouncementBanner';
+import { FocusTimerProvider } from '@/components/focus/FocusTimerProvider';
 import { SidebarProvider, useSidebar } from './use-sidebar';
 import { APP_NAV, ADMIN_NAV, type NavSection } from './nav';
 
@@ -18,12 +19,14 @@ const CommandPalette = dynamic(
 );
 
 function ShellFrame({
+  variant,
   sections,
   isAdmin,
   homeHref,
   idPrefix,
   children,
 }: {
+  variant: 'app' | 'admin';
   sections: NavSection[];
   isAdmin: boolean;
   homeHref: string;
@@ -53,7 +56,7 @@ function ShellFrame({
     return <div className="h-screen w-screen overflow-hidden bg-background">{children}</div>;
   }
 
-  return (
+  const body = (
     <div className="min-h-screen bg-background">
       <Sidebar
         sections={sections}
@@ -75,7 +78,7 @@ function ShellFrame({
           ready && 'transition-[padding] duration-250 ease-out-quart'
         )}
       >
-        <Topbar onSearch={openPalette} />
+        <Topbar onSearch={openPalette} showTimer={variant === 'app'} />
         <AnnouncementBanner />
 
         <main className="flex flex-1 flex-col p-4 lg:p-6">
@@ -102,6 +105,8 @@ function ShellFrame({
       />
     </div>
   );
+
+  return variant === 'app' ? <FocusTimerProvider>{body}</FocusTimerProvider> : body;
 }
 
 /**
@@ -128,6 +133,7 @@ function AppShell({
   return (
     <SidebarProvider>
       <ShellFrame
+        variant={variant}
         sections={activeSections}
         isAdmin={isAdmin}
         homeHref={homeHref}

@@ -3,13 +3,13 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, Calendar, Check, CheckCheck, MessageSquare, RotateCcw } from 'lucide-react';
+import { Bell, Calendar, Check, CheckCheck, MessageSquare, RotateCcw, Target } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 
 interface NotificationItem {
   id: string;
-  kind: 'review' | 'contest' | 'feedback';
+  kind: 'review' | 'contest' | 'feedback' | 'milestone';
   title: string;
   detail: string;
   href: string;
@@ -25,6 +25,7 @@ const ICONS = {
   review: RotateCcw,
   contest: Calendar,
   feedback: MessageSquare,
+  milestone: Target,
 };
 
 const READ_STORAGE_KEY = 'bigo:notifications:read';
