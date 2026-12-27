@@ -2,14 +2,21 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { Redis } from '@upstash/redis';
 
-// Edge-compatible Redis client (HTTP-based, no TCP — works in Edge runtime)
+// Reuse HTTP-based Redis client across requests within the same runtime instance
+let cachedRedis: Redis | null | undefined;
 function getRedis(): Redis | null {
-  if (!process.env.UPSTASH_REDIS_REST_URL) return null;
-  return Redis.fromEnv();
+  if (cachedRedis !== undefined) return cachedRedis;
+  if (!process.env.UPSTASH_REDIS_REST_URL) {
+    cachedRedis = null;
+    return null;
+  }
+  cachedRedis = Redis.fromEnv();
+  return cachedRedis;
 }
 
 const WINDOW_MS = 60 * 1000; // 1 minute
 const MAX_REQUESTS = 100;    // 100 requests per minute per IP
+const REDIS_TIMEOUT_MS = 400;
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -43,24 +50,39 @@ export async function proxy(request: NextRequest) {
     else if (xRealIp) ip = xRealIp.trim();
     else if (xForwardedFor) ip = xForwardedFor.split(',')[0].trim();
 
-    const redis = getRedis();
+    // Skip remote Redis HTTP round-trip in local dev (per-route checks in lib/rate-limit.ts still run)
+    const redis = process.env.NODE_ENV === 'production' ? getRedis() : null;
 
     if (redis) {
-      // Redis-backed rate limit — shared across all Lambda invocations
-      const redisKey = `proxy:rl:${ip}`;
-      const count = await redis.incr(redisKey);
-      if (count === 1) await redis.pexpire(redisKey, WINDOW_MS);
+      try {
+        // Single pipelined HTTP round-trip with short timeout so Redis never stalls API calls
+        const redisKey = `proxy:rl:${ip}`;
+        const pipe = redis.pipeline();
+        pipe.incr(redisKey);
+        pipe.pttl(redisKey);
+        const result = await Promise.race([
+          pipe.exec<[number, number]>(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), REDIS_TIMEOUT_MS)),
+        ]);
 
-      if (count > MAX_REQUESTS) {
-        const ttlMs = await redis.pttl(redisKey);
-        const retryAfter = Math.ceil(Math.max(ttlMs, 0) / 1000);
-        return NextResponse.json(
-          { error: { message: 'Too many requests' } },
-          { status: 429, headers: { 'Retry-After': retryAfter.toString() } }
-        );
+        if (result) {
+          const [count, ttlMs] = result;
+          if (count === 1 || ttlMs < 0) {
+            void redis.pexpire(redisKey, WINDOW_MS).catch(() => {});
+          }
+
+          if (count > MAX_REQUESTS) {
+            const retryAfter = Math.ceil(Math.max(ttlMs, WINDOW_MS) / 1000);
+            return NextResponse.json(
+              { error: { message: 'Too many requests' } },
+              { status: 429, headers: { 'Retry-After': retryAfter.toString() } }
+            );
+          }
+        }
+      } catch {
+        // Fail open on transient Redis errors so legitimate API traffic keeps flowing
       }
     }
-    // No Redis in dev — skip rate limiting (per-route checks in lib/rate-limit.ts still run)
   }
 
   // ── Server-side auth check for protected application routes ─────────────────

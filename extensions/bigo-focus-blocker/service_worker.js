@@ -19,7 +19,8 @@ async function syncFocusState() {
 
     if (res.status === 401) {
       await clearRules();
-      await chrome.storage.local.set({ state: { active: false, paired: false, error: 'Token revoked' } });
+      await chrome.storage.local.remove(['pairingToken']);
+      await chrome.storage.local.set({ state: { active: false, paired: false, error: 'Token revoked — re-pair to resume' } });
       return;
     }
 
