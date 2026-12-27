@@ -142,7 +142,7 @@ export default function DashboardPage() {
   const tier1Ratio = diffTotal > 0 ? Math.round(((medSolved + hardSolved) / diffTotal) * 100) : 0;
 
   return (
-    <div className="max-w-7xl mx-auto pb-16">
+    <div className="w-full pb-16">
       {/* ── Top Readiness Band (echoes hero hairline ruler) ─────────── */}
       <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-8 space-y-4">

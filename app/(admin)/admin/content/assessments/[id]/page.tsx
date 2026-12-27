@@ -26,7 +26,7 @@ export default function AdminAssessmentEditorPage({
   }
 
   return (
-    <form onSubmit={editor.handleSubmit} className="space-y-8 max-w-5xl mx-auto pb-16">
+    <form onSubmit={editor.handleSubmit} className="space-y-8 w-full pb-16">
       <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <Link

@@ -108,7 +108,7 @@ export default function FocusPage() {
   return (
     <div
       className={cn(
-        'w-full max-w-6xl mx-auto pb-20 space-y-8',
+        'w-full pb-20 space-y-8',
         fullscreen && 'fixed inset-0 z-50 max-w-none bg-background p-6 sm:p-12 overflow-y-auto flex flex-col justify-center'
       )}
     >

@@ -20,7 +20,7 @@ export default function CPPlatformPage({ params }: { params: Promise<{ platform:
   const platformName = slugToPlatform(slug);
 
   return (
-    <div className="max-w-7xl mx-auto w-full pb-20 space-y-8">
+    <div className="w-full pb-20 space-y-8">
       <header className="pt-2 pb-8 border-b border-border space-y-3">
         <Link
           href="/cp"

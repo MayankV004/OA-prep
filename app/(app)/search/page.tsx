@@ -134,7 +134,7 @@ function SearchSurface() {
   const isTooShort = debouncedQuery.trim().length > 0 && debouncedQuery.trim().length < 2;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-12">
+    <div className="w-full space-y-6 pb-12">
       <Heading level="page">Search</Heading>
 
       {/* Search input */}
@@ -260,7 +260,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-2xl space-y-6 pb-12" aria-busy role="status" aria-label="Loading search">
+        <div className="w-full space-y-6 pb-12" aria-busy role="status" aria-label="Loading search">
           <span className="sr-only">Loading search…</span>
           <Skeleton className="h-8 w-32" />
           <Skeleton className="h-12 w-full rounded-lg" />

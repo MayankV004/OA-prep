@@ -137,7 +137,7 @@ export default function CPPage() {
   }, [latestContest]);
 
   return (
-    <div className="max-w-7xl mx-auto w-full pb-20 space-y-10">
+    <div className="w-full pb-20 space-y-10">
       {/* ── Header band ─────────────────────────────────────────────── */}
       <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         <div className="lg:col-span-8 space-y-3">

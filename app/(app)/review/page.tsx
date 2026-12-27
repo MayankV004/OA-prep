@@ -576,7 +576,7 @@ export default function DailyReviewPage() {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto pb-20 space-y-6">
+    <div className="w-full pb-20 space-y-6">
       <header className="pt-1 pb-6 border-b border-border flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground">

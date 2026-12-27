@@ -196,7 +196,7 @@ function PricingContent() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto pb-20">
+    <div className="w-full pb-20">
       {/* Payment feedback notices */}
       {paymentStatus === 'success' && (
         <div className="mb-8 border-l-2 border-emerald-500 bg-surface-sunken/50 px-5 py-4">

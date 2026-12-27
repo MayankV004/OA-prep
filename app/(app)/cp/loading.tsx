@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 /** Mirrors the CP editorial ledger layout while data loads. */
 export default function CPLoading() {
   return (
-    <div className="max-w-7xl mx-auto w-full pb-20 space-y-10" aria-busy role="status" aria-label="Loading competitive programming hub">
+    <div className="w-full pb-20 space-y-10" aria-busy role="status" aria-label="Loading competitive programming hub">
       <span className="sr-only">Loading competitive programming hub…</span>
 
       <header className="pt-2 pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">

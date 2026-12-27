@@ -116,7 +116,7 @@ export default function ContestsPage() {
   }, [contests, nowTs]);
 
   return (
-    <div className="max-w-7xl mx-auto w-full pb-20 space-y-8">
+    <div className="w-full pb-20 space-y-8">
       {/* ── Header band ─────────────────────────────────────────────── */}
       <header className="pt-2 pb-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         <div className="lg:col-span-7 space-y-3">
