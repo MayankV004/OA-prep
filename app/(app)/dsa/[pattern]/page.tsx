@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -13,6 +14,12 @@ import { MarkdownView } from '@/components/markdown/View';
 
 export const revalidate = 60;
 
+const getPatternBySlug = cache(async (slug: string) => {
+  await dbConnect();
+  const patternDoc = await Pattern.findOne({ slug }).lean();
+  return patternDoc ? JSON.parse(JSON.stringify(patternDoc)) : null;
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -22,17 +29,7 @@ export async function generateMetadata({
   const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bigoprep.tech';
 
   try {
-    await dbConnect();
-    interface LeanPatternMeta {
-      title: string;
-      description?: string;
-      concept?: string;
-      timeComplexity?: string;
-      spaceComplexity?: string;
-    }
-    const pattern = await Pattern.findOne({ slug })
-      .select('title description concept timeComplexity spaceComplexity')
-      .lean<LeanPatternMeta | null>();
+    const pattern = await getPatternBySlug(slug);
 
     if (!pattern) {
       return { title: 'Pattern Not Found' };
@@ -71,10 +68,7 @@ export default async function DSAPatternPage({
   params: Promise<{ pattern: string }>;
 }) {
   const { pattern: slug } = await params;
-
-  await dbConnect();
-  const patternDoc = await Pattern.findOne({ slug }).lean();
-  const pattern = patternDoc ? JSON.parse(JSON.stringify(patternDoc)) : null;
+  const pattern = await getPatternBySlug(slug);
 
   if (!pattern) {
     notFound();

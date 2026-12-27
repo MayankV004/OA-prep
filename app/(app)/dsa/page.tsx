@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import DSAPageClient from './DSAPageClient';
-import dbConnect from '@/lib/db';
-import { Pattern } from '@/models';
+import { getPatternIndexSummaries } from '@/lib/patterns-cache';
 import { logger } from '@/lib/telemetry/logger';
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bigoprep.tech';
@@ -31,13 +30,7 @@ export const revalidate = 60;
 
 async function getPatterns() {
   try {
-    await dbConnect();
-    const patterns = await Pattern.find()
-      .select('title slug timeComplexity spaceComplexity useCases description concept variations')
-      .sort({ title: 1 })
-      .lean();
-    
-    return JSON.parse(JSON.stringify(patterns));
+    return await getPatternIndexSummaries();
   } catch (error) {
     logger.error('Failed to fetch patterns during build/rendering', {
       error: error instanceof Error ? error.message : String(error),

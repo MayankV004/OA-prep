@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -8,6 +9,12 @@ import PracticePageClient from '@/components/dsa/PracticePageClient';
 
 export const revalidate = 60;
 
+const getPatternBySlug = cache(async (slug: string) => {
+  await dbConnect();
+  const patternDoc = await Pattern.findOne({ slug }).lean();
+  return patternDoc ? JSON.parse(JSON.stringify(patternDoc)) : null;
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -17,23 +24,18 @@ export async function generateMetadata({
   const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://bigoprep.tech';
 
   try {
-    await dbConnect();
-    interface PracticePatternLean {
-      title: string;
-      variations?: Array<{
+    const pattern = await getPatternBySlug(patternSlug);
+
+    if (!pattern) return { title: 'Practice Session' };
+
+    const variation = (
+      (pattern.variations || []) as Array<{
         _id?: { toString(): string };
         id?: string;
         variation?: string;
         title?: string;
-      }>;
-    }
-    const pattern = await Pattern.findOne({ slug: patternSlug }).lean<PracticePatternLean | null>();
-
-    if (!pattern) return { title: 'Practice Session' };
-
-    const variation = (pattern.variations || []).find(
-      (v) => (v._id?.toString() || v.id?.toString()) === variationId
-    );
+      }>
+    ).find((v) => (v._id?.toString() || v.id?.toString()) === variationId);
 
     const varTitle = variation?.variation || variation?.title || 'Practice Session';
     const title = `${varTitle} - ${pattern.title} Practice`;
@@ -63,10 +65,7 @@ export default async function PracticePage({
   params: Promise<{ pattern: string; variation: string }>;
 }) {
   const { pattern: patternSlug, variation: variationId } = await params;
-
-  await dbConnect();
-  const patternDoc = await Pattern.findOne({ slug: patternSlug }).lean();
-  const pattern = patternDoc ? JSON.parse(JSON.stringify(patternDoc)) : null;
+  const pattern = await getPatternBySlug(patternSlug);
 
   if (!pattern) notFound();
 

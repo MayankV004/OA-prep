@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { withAuth } from '@/lib/auth';
-import { UserProgress, Activity, Pattern, Problem } from '@/models';
-import type { IPattern } from '@/models/pattern';
+import { UserProgress, Activity, Problem } from '@/models';
+import { getPatternStatsCatalog } from '@/lib/patterns-cache';
 import dbConnect from '@/lib/db';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -60,10 +60,16 @@ export async function GET(req: NextRequest) {
 
     // 2. Compute stats in parallel
     const [patterns, userProgress, nonStandardProblems, cpProblems, recentActivity, revisionCount, notesCount] = await Promise.all([
-      Pattern.find().lean<IPattern[]>(),
-      UserProgress.find({ $or: [{ userId: uid }, { userId: userId }] }).lean<LeanUserProgress[]>(),
-      Problem.find({ kind: 'nonstandard' }).lean<LeanStandaloneProblem[]>(),
-      Problem.find({ kind: 'cp' }).lean<LeanStandaloneProblem[]>(),
+      getPatternStatsCatalog(),
+      UserProgress.find({ $or: [{ userId: uid }, { userId: userId }] })
+        .select('problemId completed -_id')
+        .lean<LeanUserProgress[]>(),
+      Problem.find({ kind: 'nonstandard' })
+        .select('_id completed')
+        .lean<LeanStandaloneProblem[]>(),
+      Problem.find({ kind: 'cp' })
+        .select('_id completed')
+        .lean<LeanStandaloneProblem[]>(),
       Activity.find({ $or: [{ targetUserId: uid }, { targetUserId: userId }] }).sort({ createdAt: -1 }).limit(15).lean(),
       UserProgress.countDocuments({ $or: [{ userId: uid }, { userId: userId }], revision: true }),
       UserProgress.countDocuments({ $or: [{ userId: uid }, { userId: userId }], userNotes: { $exists: true, $ne: '' } }),
@@ -85,27 +91,19 @@ export async function GET(req: NextRequest) {
     };
 
     const patternBreakdown = patterns.map((p) => {
-      let patternTotal = 0;
+      const patternTotal = p.problems.length;
       let patternCompleted = 0;
+      totalPatternProblems += patternTotal;
 
-      p.variations?.forEach((v) => {
-        v.problems?.forEach((prob) => {
-          if (prob._id) {
-            const pid = prob._id.toString();
-            patternTotal++;
-            totalPatternProblems++;
-
-            const diff = (prob.difficulty || 'Easy') as 'Easy' | 'Medium' | 'Hard';
-            if (difficultyMix[diff]) difficultyMix[diff].total++;
-
-            if (completedSet.has(pid)) {
-              patternCompleted++;
-              completedPatternProblems++;
-              if (difficultyMix[diff]) difficultyMix[diff].completed++;
-            }
-          }
-        });
-      });
+      for (const prob of p.problems) {
+        const diff = prob.difficulty || 'Easy';
+        if (difficultyMix[diff]) difficultyMix[diff].total++;
+        if (completedSet.has(prob.id)) {
+          patternCompleted++;
+          completedPatternProblems++;
+          if (difficultyMix[diff]) difficultyMix[diff].completed++;
+        }
+      }
 
       return {
         title: p.title,

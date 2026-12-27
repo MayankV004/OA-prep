@@ -35,15 +35,19 @@ export async function GET(req: NextRequest) {
     if (kind === 'pattern') {
       const cacheKey = `user:progress:${targetUserId}:pattern:stats`;
       return withCache(cacheKey, 60, async () => {
-        const { Pattern } = await import('@/models');
-        const patterns = await Pattern.find().select('title slug variations').lean();
+        const { getPatternStatsCatalog } = await import('@/lib/patterns-cache');
+        const [patterns, completedProgress] = await Promise.all([
+          getPatternStatsCatalog(),
+          UserProgress.find({
+            userId: targetUserId,
+            completed: true,
+          })
+            .select('problemId updatedAt -_id')
+            .sort({ updatedAt: -1 })
+            .lean(),
+        ]);
 
-        const completedProgress = await UserProgress.find({ 
-          userId: targetUserId,
-          completed: true 
-        }).select('problemId updatedAt').sort({ updatedAt: -1 }).lean();
-
-        const completedIds = new Set(completedProgress.map(p => p.problemId));
+        const completedIds = new Set(completedProgress.map((p) => p.problemId));
 
         let lastPracticedPattern: {
           title: string;
@@ -57,32 +61,15 @@ export async function GET(req: NextRequest) {
 
         const stats = patterns.map((p) => {
           let completedCount = 0;
-          let total = 0;
+          const total = p.problems.length;
           let isMatchingLatest = false;
-          
-          if (p.variations) {
-            p.variations.forEach((v) => {
-              if (v.problems) {
-                total += v.problems.length;
-                v.problems.forEach((prob) => {
-                  const probIdStr = prob._id ? prob._id.toString() : '';
-                  if (completedIds.has(probIdStr)) {
-                    completedCount++;
-                  }
-                  if (latestProgressItem && probIdStr === latestProgressItem.problemId) {
-                    isMatchingLatest = true;
-                  }
-                });
-              }
-            });
-          }
 
-          const patternStat = {
-            group: p.title,
-            slug: p.slug,
-            total,
-            completed: completedCount,
-          };
+          for (const prob of p.problems) {
+            if (completedIds.has(prob.id)) completedCount++;
+            if (latestProgressItem && prob.id === latestProgressItem.problemId) {
+              isMatchingLatest = true;
+            }
+          }
 
           if (isMatchingLatest && !lastPracticedPattern) {
             lastPracticedPattern = {
@@ -90,11 +77,18 @@ export async function GET(req: NextRequest) {
               slug: p.slug,
               completed: completedCount,
               total,
-              updatedAt: latestProgressItem.updatedAt ? new Date(latestProgressItem.updatedAt).toISOString() : new Date().toISOString(),
+              updatedAt: latestProgressItem.updatedAt
+                ? new Date(latestProgressItem.updatedAt).toISOString()
+                : new Date().toISOString(),
             };
           }
 
-          return patternStat;
+          return {
+            group: p.title,
+            slug: p.slug,
+            total,
+            completed: completedCount,
+          };
         });
 
         return {

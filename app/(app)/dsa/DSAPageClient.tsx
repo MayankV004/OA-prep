@@ -69,6 +69,8 @@ interface PatternCardItem {
   timeComplexity?: string;
   spaceComplexity?: string;
   variations?: Array<{ _id?: string; id?: string; problems?: unknown[] }>;
+  variationCount?: number;
+  problemCount?: number;
 }
 
 type ProgressApiResponse =
@@ -393,7 +395,7 @@ export default function DSAPageClient({ initialPatterns }: { initialPatterns: Pa
             const pct = stat.total > 0 ? Math.round((stat.completed / stat.total) * 100) : 0;
             const isMastered = stat.total > 0 && stat.completed >= stat.total;
             const isInProgress = stat.completed > 0 && stat.completed < stat.total;
-            const variationsCount = pattern.variations?.length || 0;
+            const variationsCount = pattern.variationCount ?? pattern.variations?.length ?? 0;
 
             return (
               <Link
